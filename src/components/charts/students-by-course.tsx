@@ -30,12 +30,12 @@ export function StudentsByCourse({ students }: StudentsByCourseProps) {
         <BarChart data={data} layout="vertical" margin={{ bottom: 0, left: 0, right: 20, top: 0 }}>
           <CartesianGrid
             horizontal={false}
-            stroke={isDarkMode ? 'var(--primary-foreground)' : 'var(--foreground)'}
+            stroke={isDarkMode ? 'var(--muted-foreground)' : 'var(--foreground)'}
             strokeDasharray="3 3"
           />
           <XAxis
             axisLine={false}
-            stroke={isDarkMode ? 'var(--primary-foreground)' : 'var(--foreground)'}
+            stroke={isDarkMode ? 'var(--muted-foreground)' : 'var(--foreground)'}
             tick={{ fontSize: 11 }}
             tickLine={false}
             type="number"
@@ -43,7 +43,7 @@ export function StudentsByCourse({ students }: StudentsByCourseProps) {
           <YAxis
             axisLine={false}
             dataKey="name"
-            stroke={isDarkMode ? 'var(--primary-foreground)' : 'var(--foreground)'}
+            stroke={isDarkMode ? 'var(--muted-foreground)' : 'var(--foreground)'}
             tick={{ fontSize: 11 }}
             tickLine={false}
             type="category"

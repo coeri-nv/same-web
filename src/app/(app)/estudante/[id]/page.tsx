@@ -69,7 +69,7 @@ export default function EstudanteProfilePage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-sm font-medium">
-              <User className="h-4 w-4" />
+              <User className="size-4" />
               Informações Pessoais
             </CardTitle>
           </CardHeader>
@@ -111,7 +111,7 @@ export default function EstudanteProfilePage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-sm font-medium">
-              <Calendar className="h-4 w-4" />
+              <Calendar className="size-4" />
               Informações Acadêmicas
             </CardTitle>
           </CardHeader>

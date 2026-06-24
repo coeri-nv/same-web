@@ -78,7 +78,7 @@ export function StatsCards({ students }: StatsCardsProps) {
                 {stat.title}
               </CardTitle>
               <Icon
-                className={`h-4 w-4 ${
+                className={`size-4 ${
                   stat.variant === 'emerald'
                     ? 'text-emerald-500'
                     : stat.variant === 'amber'

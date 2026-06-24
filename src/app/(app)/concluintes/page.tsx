@@ -44,7 +44,7 @@ export default function ConcluintesPage() {
             <CardTitle className="text-muted-foreground text-xs font-medium">
               Total de Concluintes
             </CardTitle>
-            <GraduationCap className="h-4 w-4 text-blue-500" />
+            <GraduationCap className="size-4 text-blue-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-blue-500">{stats.total}</div>
@@ -57,7 +57,7 @@ export default function ConcluintesPage() {
             <CardTitle className="text-muted-foreground text-xs font-medium">
               Conclusão Prevista este Semestre
             </CardTitle>
-            <CalendarCheck className="h-4 w-4 text-emerald-500" />
+            <CalendarCheck className="size-4 text-emerald-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-emerald-500">{stats.previstosEsteSemestre}</div>
@@ -70,7 +70,7 @@ export default function ConcluintesPage() {
             <CardTitle className="text-muted-foreground text-xs font-medium">
               TCC Aprovado
             </CardTitle>
-            <Trophy className="h-4 w-4 text-amber-500" />
+            <Trophy className="size-4 text-amber-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-amber-500">{stats.tccAprovado}</div>

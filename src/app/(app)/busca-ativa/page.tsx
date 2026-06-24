@@ -67,7 +67,7 @@ export default function BuscaAtivaPage() {
             <CardTitle className="text-muted-foreground text-xs font-medium">
               Estudantes em Atenção
             </CardTitle>
-            <Bell className="h-4 w-4 text-red-500" />
+            <Bell className="size-4 text-red-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-red-500">{stats.estudantesEmAtencao}</div>
@@ -80,7 +80,7 @@ export default function BuscaAtivaPage() {
             <CardTitle className="text-muted-foreground text-xs font-medium">
               Integralização Baixa
             </CardTitle>
-            <TrendingDown className="h-4 w-4 text-amber-500" />
+            <TrendingDown className="size-4 text-amber-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-amber-500">{stats.integralizacaoBaixa}</div>
@@ -93,7 +93,7 @@ export default function BuscaAtivaPage() {
             <CardTitle className="text-muted-foreground text-xs font-medium">
               Possíveis Concluintes
             </CardTitle>
-            <GraduationCap className="h-4 w-4 text-blue-500" />
+            <GraduationCap className="size-4 text-blue-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-blue-500">{stats.possiveisConcluintes}</div>

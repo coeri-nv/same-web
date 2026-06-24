@@ -2,6 +2,7 @@
 
 import {
   BarChart3,
+  BookOpen,
   FileSpreadsheet,
   GraduationCap,
   LayoutDashboard,
@@ -22,6 +23,7 @@ const sidebarItems = [
   { href: '/estudante', icon: Users, label: 'Estudantes' },
   { href: '/integralizacao', icon: BarChart3, label: 'Integralização' },
   { href: '/concluintes', icon: GraduationCap, label: 'Concluintes' },
+  { href: '/cursos', icon: BookOpen, label: 'Cursos' },
   { href: '/busca-ativa', icon: Search, label: 'Busca Ativa' },
   { href: '/importacoes', icon: FileSpreadsheet, label: 'Importações' },
 ]

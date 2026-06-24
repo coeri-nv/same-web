@@ -54,7 +54,7 @@ export default function IntegralizacaoPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-muted-foreground text-xs font-medium">Média Geral</CardTitle>
-            <BarChart3 className="text-muted-foreground h-4 w-4" />
+            <BarChart3 className="text-muted-foreground size-4" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats.media.toFixed(1)}%</div>
@@ -66,7 +66,7 @@ export default function IntegralizacaoPage() {
             <CardTitle className="text-muted-foreground text-xs font-medium">
               Acima de 75%
             </CardTitle>
-            <TrendingUp className="h-4 w-4 text-emerald-500" />
+            <TrendingUp className="size-4 text-emerald-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-emerald-500">{stats.acima75}</div>
@@ -81,7 +81,7 @@ export default function IntegralizacaoPage() {
             <CardTitle className="text-muted-foreground text-xs font-medium">
               Entre 50% e 75%
             </CardTitle>
-            <Users className="h-4 w-4 text-amber-500" />
+            <Users className="size-4 text-amber-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-amber-500">{stats.entre50e75}</div>
@@ -96,7 +96,7 @@ export default function IntegralizacaoPage() {
             <CardTitle className="text-muted-foreground text-xs font-medium">
               Abaixo de 50%
             </CardTitle>
-            <TrendingDown className="h-4 w-4 text-red-500" />
+            <TrendingDown className="size-4 text-red-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-red-500">{stats.abaixo50}</div>

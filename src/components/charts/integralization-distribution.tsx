@@ -39,21 +39,21 @@ export function IntegralizationDistribution({ students }: IntegralizationDistrib
       <ResponsiveContainer height="100%" width="100%">
         <BarChart data={data} margin={{ bottom: 0, left: 0, right: 20, top: 0 }}>
           <CartesianGrid
-            stroke={isDarkMode ? 'var(--primary-foreground)' : 'var(--foreground)'}
+            stroke={isDarkMode ? 'var(--muted-foreground)' : 'var(--foreground)'}
             strokeDasharray="3 3"
             vertical={false}
           />
           <XAxis
             axisLine={false}
             dataKey="name"
-            stroke={isDarkMode ? 'var(--primary-foreground)' : 'var(--foreground)'}
+            stroke={isDarkMode ? 'var(--muted-foreground)' : 'var(--foreground)'}
             tick={{ fontSize: 11 }}
             tickLine={false}
           />
           <YAxis
             allowDecimals={false}
             axisLine={false}
-            stroke={isDarkMode ? 'var(--primary-foreground)' : 'var(--foreground)'}
+            stroke={isDarkMode ? 'var(--muted-foreground)' : 'var(--foreground)'}
             tick={{ fontSize: 11 }}
             tickLine={false}
           />

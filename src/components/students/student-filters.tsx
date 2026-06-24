@@ -39,7 +39,7 @@ export function StudentFilters({ filters, onFilterChange }: StudentFiltersProps)
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
       <div className="relative">
-        <Search className="text-muted-foreground absolute top-2.5 left-2.5 h-4 w-4" />
+        <Search className="text-muted-foreground absolute top-2.5 left-2.5 size-4" />
         <Input
           className="pl-8 text-xs"
           onChange={(e) => onFilterChange('nome', e.target.value)}
@@ -49,7 +49,7 @@ export function StudentFilters({ filters, onFilterChange }: StudentFiltersProps)
       </div>
 
       <div className="relative">
-        <Search className="text-muted-foreground absolute top-2.5 left-2.5 h-4 w-4" />
+        <Search className="text-muted-foreground absolute top-2.5 left-2.5 size-4" />
         <Input
           className="pl-8 text-xs"
           onChange={(e) => onFilterChange('matricula', e.target.value)}
