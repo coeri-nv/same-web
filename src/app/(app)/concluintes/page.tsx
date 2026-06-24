@@ -3,7 +3,7 @@
 import { CalendarCheck, GraduationCap, Trophy } from 'lucide-react'
 import { useMemo } from 'react'
 
-import { IntegralizationBar } from '@/components/students/integralization-bar'
+import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {

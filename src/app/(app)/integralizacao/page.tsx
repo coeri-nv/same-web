@@ -4,7 +4,7 @@ import { BarChart3, TrendingDown, TrendingUp, Users } from 'lucide-react'
 import { useMemo } from 'react'
 
 import { IntegralizationFaixaChart } from '@/components/charts/integralization-faixa-chart'
-import { IntegralizationBar } from '@/components/students/integralization-bar'
+import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Table,

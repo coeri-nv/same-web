@@ -5,8 +5,8 @@ import Link from 'next/link'
 import { notFound, useParams } from 'next/navigation'
 import { useMemo } from 'react'
 
-import { IntegralizationBar } from '@/components/students/integralization-bar'
-import { SituationBadge } from '@/components/students/situation-badge'
+import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
+import { SituationBadge } from '@/components/estudantes/situation-badge'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -37,8 +37,8 @@ export default function EstudanteProfilePage() {
     <div className="space-y-6">
       {/* Back button */}
       <Button asChild className="gap-1 text-xs" size="sm" variant="ghost">
-        <Link href="/estudante">
-          <ArrowLeft className="h-3.5 w-3.5" />
+        <Link href="/estudantes">
+          <ArrowLeft className="size-3.5" />
           Voltar para lista
         </Link>
       </Button>

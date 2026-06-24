@@ -6,8 +6,8 @@ import { useMemo } from 'react'
 
 import type { Student } from '@/types'
 
-import { IntegralizationBar } from '@/components/students/integralization-bar'
-import { SituationBadge } from '@/components/students/situation-badge'
+import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
+import { SituationBadge } from '@/components/estudantes/situation-badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -41,9 +41,9 @@ export function RecentStudentsTable({ students }: RecentStudentsTableProps) {
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="text-sm font-medium">Últimos Estudantes Atualizados</CardTitle>
         <Button asChild className="gap-1 text-xs" size="sm" variant="ghost">
-          <Link href="/estudante">
+          <Link href="/estudantes">
             Ver todos
-            <ArrowRight className="h-3 w-3" />
+            <ArrowRight className="size-3" />
           </Link>
         </Button>
       </CardHeader>

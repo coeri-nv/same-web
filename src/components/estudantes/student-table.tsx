@@ -6,8 +6,8 @@ import { useEffect, useMemo, useState } from 'react'
 
 import type { Student } from '@/types'
 
-import { IntegralizationBar } from '@/components/students/integralization-bar'
-import { SituationBadge } from '@/components/students/situation-badge'
+import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
+import { SituationBadge } from '@/components/estudantes/situation-badge'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -82,8 +82,8 @@ export function StudentTable({ students }: StudentTableProps) {
                   </TableCell>
                   <TableCell>
                     <Button asChild className="h-8 w-8" size="icon" variant="ghost">
-                      <Link href={`/estudante/${student.id}`}>
-                        <Eye className="h-3.5 w-3.5" />
+                      <Link href={`/estudantes/${student.id}`}>
+                        <Eye className="size-3.5" />
                         <span className="sr-only">Visualizar</span>
                       </Link>
                     </Button>

@@ -5,7 +5,7 @@ import { useMemo } from 'react'
 
 import type { AlertaNivel } from '@/types'
 
-import { IntegralizationBar } from '@/components/students/integralization-bar'
+import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {

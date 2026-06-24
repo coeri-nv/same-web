@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from 'react'
 
-import { StudentFilters, type StudentFiltersValues } from '@/components/students/student-filters'
-import { StudentTable } from '@/components/students/student-table'
+import { StudentFilters, type StudentFiltersValues } from '@/components/estudantes/student-filters'
+import { StudentTable } from '@/components/estudantes/student-table'
 import { students } from '@/lib/mocks/students'
 
 export default function StudentsPage() {

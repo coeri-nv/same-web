@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils'
 
 const sidebarItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-  { href: '/estudante', icon: Users, label: 'Estudantes' },
+  { href: '/estudantes', icon: Users, label: 'Estudantes' },
   { href: '/integralizacao', icon: BarChart3, label: 'Integralização' },
   { href: '/concluintes', icon: GraduationCap, label: 'Concluintes' },
   { href: '/cursos', icon: BookOpen, label: 'Cursos' },
