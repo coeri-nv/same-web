@@ -12,12 +12,15 @@ function ScrollArea({
 }: React.ComponentProps<typeof ScrollAreaPrimitive.Root>) {
   return (
     <ScrollAreaPrimitive.Root
-      className={cn('relative', className)}
+      className={cn('relative overflow-hidden', className)}
       data-slot="scroll-area"
       {...props}
     >
       <ScrollAreaPrimitive.Viewport
-        className="focus-visible:ring-ring/50 size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:outline-1"
+        className={cn(
+          'h-full w-full rounded-[inherit] outline-none',
+          'focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-1',
+        )}
         data-slot="scroll-area-viewport"
       >
         {children}
@@ -36,7 +39,12 @@ function ScrollBar({
   return (
     <ScrollAreaPrimitive.ScrollAreaScrollbar
       className={cn(
-        'flex touch-none p-px transition-colors select-none data-horizontal:h-2.5 data-horizontal:flex-col data-horizontal:border-t data-horizontal:border-t-transparent data-vertical:h-full data-vertical:w-2.5 data-vertical:border-l data-vertical:border-l-transparent',
+        'flex touch-none p-0.5 transition-colors select-none',
+        'data-[orientation=vertical]:h-full data-[orientation=vertical]:w-2',
+        'data-[orientation=vertical]:border-l data-[orientation=vertical]:border-l-transparent',
+        'data-[orientation=horizontal]:h-2 data-[orientation=horizontal]:flex-col',
+        'data-[orientation=horizontal]:border-t data-[orientation=horizontal]:border-t-transparent',
+
         className,
       )}
       data-orientation={orientation}
@@ -45,8 +53,11 @@ function ScrollBar({
       {...props}
     >
       <ScrollAreaPrimitive.ScrollAreaThumb
-        className="bg-border relative flex-1 rounded-full"
-        data-slot="scroll-area-thumb"
+        className={cn(
+          'relative flex-1 rounded-full transition-colors',
+          'bg-sidebar-foreground/20 hover:bg-sidebar-foreground/35',
+          'dark:bg-sidebar-foreground/25 dark:hover:bg-sidebar-foreground/45',
+        )}
       />
     </ScrollAreaPrimitive.ScrollAreaScrollbar>
   )
