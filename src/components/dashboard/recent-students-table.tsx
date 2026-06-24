@@ -1,0 +1,82 @@
+'use client'
+
+import { ArrowRight } from 'lucide-react'
+import Link from 'next/link'
+import { useMemo } from 'react'
+
+import type { Student } from '@/types'
+
+import { IntegralizationBar } from '@/components/students/integralization-bar'
+import { SituationBadge } from '@/components/students/situation-badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+
+interface RecentStudentsTableProps {
+  students: Student[]
+}
+
+export function RecentStudentsTable({ students }: RecentStudentsTableProps) {
+  const recentStudents = useMemo(
+    () =>
+      [...students]
+        .sort(
+          (a, b) =>
+            new Date(b.ultima_modificacao_status).getTime() -
+            new Date(a.ultima_modificacao_status).getTime(),
+        )
+        .slice(0, 5),
+    [students],
+  )
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <CardTitle className="text-sm font-medium">Últimos Estudantes Atualizados</CardTitle>
+        <Button asChild className="gap-1 text-xs" size="sm" variant="ghost">
+          <Link href="/estudante">
+            Ver todos
+            <ArrowRight className="h-3 w-3" />
+          </Link>
+        </Button>
+      </CardHeader>
+      <CardContent>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="text-xs">Matrícula</TableHead>
+              <TableHead className="text-xs">Nome</TableHead>
+              <TableHead className="text-xs">Curso</TableHead>
+              <TableHead className="text-xs">Situação</TableHead>
+              <TableHead className="text-xs">Integralização</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {recentStudents.map((student) => (
+              <TableRow key={student.id}>
+                <TableCell className="font-mono text-xs">{student.matricula}</TableCell>
+                <TableCell className="text-xs font-medium">{student.nome_estudante}</TableCell>
+                <TableCell className="text-muted-foreground max-w-30 truncate text-xs">
+                  {student.curso}
+                </TableCell>
+                <TableCell>
+                  <SituationBadge situacao={student.situacao} />
+                </TableCell>
+                <TableCell className="min-w-25">
+                  <IntegralizationBar value={student.integralizacao_porcentagem_disciplinas} />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
+  )
+}

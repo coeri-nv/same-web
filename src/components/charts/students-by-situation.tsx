@@ -1,0 +1,81 @@
+'use client'
+
+import { useMemo } from 'react'
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
+
+import type { Student } from '@/types'
+
+const COLORS = {
+  Concluinte: '#3b82f6',
+  Cursando: '#22c55e',
+  Evadido: '#ef4444',
+  Formado: '#8b5cf6',
+  Jubilado: '#6b7280',
+  Trancado: '#f59e0b',
+}
+
+interface StudentsBySituationProps {
+  students: Student[]
+}
+
+export function StudentsBySituation({ students }: StudentsBySituationProps) {
+  const data = useMemo(() => {
+    const counts: Record<string, number> = {}
+    students.forEach((s) => {
+      counts[s.situacao] = (counts[s.situacao] || 0) + 1
+    })
+    return Object.entries(counts).map(([name, value]) => ({
+      color: COLORS[name as keyof typeof COLORS] || '#6b7280',
+      name,
+      value,
+    }))
+  }, [students])
+
+  return (
+    <div className="h-62.5 w-full">
+      <ResponsiveContainer height="100%" width="100%">
+        <PieChart>
+          <Pie
+            cx="50%"
+            cy="50%"
+            data={data}
+            dataKey="value"
+            innerRadius={55}
+            nameKey="name"
+            outerRadius={85}
+            paddingAngle={2}
+            strokeWidth={0}
+          >
+            {data.map((entry, index) => (
+              <Cell fill={entry.color} key={`cell-${index}`} />
+            ))}
+          </Pie>
+          <Tooltip
+            content={({ active, payload }) => {
+              if (!active || !payload?.length) return null
+              const item = payload[0]
+              return (
+                <div className="bg-background rounded-lg border px-3 py-2 text-xs shadow-md">
+                  <p className="font-medium">{item.name}</p>
+                  <p className="text-muted-foreground">{item.value} estudante(s)</p>
+                </div>
+              )
+            }}
+          />
+        </PieChart>
+      </ResponsiveContainer>
+
+      {/* Legend */}
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
+        {data.map((item) => (
+          <div className="flex items-center gap-1.5" key={item.name}>
+            <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+            <span className="text-muted-foreground text-xs">
+              {item.name} ({item.value})
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,69 @@
+'use client'
+
+import { useMemo } from 'react'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+
+import type { Student } from '@/types'
+
+interface IntegralizationDistributionProps {
+  students: Student[]
+}
+
+export function IntegralizationDistribution({ students }: IntegralizationDistributionProps) {
+  const data = useMemo(() => {
+    const intervals = [
+      { max: 10, min: 0, name: '0-10%' },
+      { max: 25, min: 11, name: '11-25%' },
+      { max: 50, min: 26, name: '26-50%' },
+      { max: 75, min: 51, name: '51-75%' },
+      { max: 90, min: 76, name: '76-90%' },
+      { max: 100, min: 91, name: '91-100%' },
+    ]
+
+    return intervals.map((interval) => ({
+      name: interval.name,
+      value: students.filter(
+        (s) =>
+          s.integralizacao_porcentagem_disciplinas >= interval.min &&
+          s.integralizacao_porcentagem_disciplinas <= interval.max,
+      ).length,
+    }))
+  }, [students])
+
+  return (
+    <div className="h-62.5 w-full">
+      <ResponsiveContainer height="100%" width="100%">
+        <BarChart data={data} margin={{ bottom: 0, left: 0, right: 20, top: 0 }}>
+          <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" vertical={false} />
+          <XAxis
+            axisLine={false}
+            dataKey="name"
+            stroke="hsl(var(--muted-foreground))"
+            tick={{ fontSize: 11 }}
+            tickLine={false}
+          />
+          <YAxis
+            allowDecimals={false}
+            axisLine={false}
+            stroke="hsl(var(--muted-foreground))"
+            tick={{ fontSize: 11 }}
+            tickLine={false}
+          />
+          <Tooltip
+            content={({ active, payload }) => {
+              if (!active || !payload?.length) return null
+              const item = payload[0]
+              return (
+                <div className="bg-background rounded-lg border px-3 py-2 text-xs shadow-md">
+                  <p className="font-medium">Faixa: {item.payload.name}</p>
+                  <p className="text-muted-foreground">{item.value} estudante(s)</p>
+                </div>
+              )
+            }}
+          />
+          <Bar dataKey="value" fill="hsl(var(--chart-2))" maxBarSize={40} radius={[4, 4, 0, 0]} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  )
+}
