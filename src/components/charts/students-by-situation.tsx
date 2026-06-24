@@ -32,7 +32,7 @@ export function StudentsBySituation({ students }: StudentsBySituationProps) {
   }, [students])
 
   return (
-    <div className="h-62.5 w-full">
+    <div className="h-45 w-full">
       <ResponsiveContainer height="100%" width="100%">
         <PieChart>
           <Pie

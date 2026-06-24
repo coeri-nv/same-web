@@ -1,5 +1,6 @@
 'use client'
 
+import { useTheme } from 'next-themes'
 import { useMemo } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
@@ -30,22 +31,29 @@ export function IntegralizationDistribution({ students }: IntegralizationDistrib
     }))
   }, [students])
 
+  const { theme } = useTheme()
+  const isDarkMode = theme === 'dark'
+
   return (
     <div className="h-62.5 w-full">
       <ResponsiveContainer height="100%" width="100%">
         <BarChart data={data} margin={{ bottom: 0, left: 0, right: 20, top: 0 }}>
-          <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" vertical={false} />
+          <CartesianGrid
+            stroke={isDarkMode ? 'var(--primary-foreground)' : 'var(--foreground)'}
+            strokeDasharray="3 3"
+            vertical={false}
+          />
           <XAxis
             axisLine={false}
             dataKey="name"
-            stroke="hsl(var(--muted-foreground))"
+            stroke={isDarkMode ? 'var(--primary-foreground)' : 'var(--foreground)'}
             tick={{ fontSize: 11 }}
             tickLine={false}
           />
           <YAxis
             allowDecimals={false}
             axisLine={false}
-            stroke="hsl(var(--muted-foreground))"
+            stroke={isDarkMode ? 'var(--primary-foreground)' : 'var(--foreground)'}
             tick={{ fontSize: 11 }}
             tickLine={false}
           />
@@ -61,7 +69,7 @@ export function IntegralizationDistribution({ students }: IntegralizationDistrib
               )
             }}
           />
-          <Bar dataKey="value" fill="hsl(var(--chart-2))" maxBarSize={40} radius={[4, 4, 0, 0]} />
+          <Bar dataKey="value" fill="var(--chart-2)" maxBarSize={40} radius={[4, 4, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>

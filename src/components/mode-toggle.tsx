@@ -30,7 +30,6 @@ export function ModeToggle({ className }: ModeToggleProps) {
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => setTheme('light')}>Claro</DropdownMenuItem>
         <DropdownMenuItem onClick={() => setTheme('dark')}>Escuro</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setTheme('system')}>Sistema</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )

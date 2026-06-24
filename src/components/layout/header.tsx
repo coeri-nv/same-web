@@ -1,17 +1,31 @@
 'use client'
 
-import { Bell, Menu } from 'lucide-react'
+import { LogOut, Menu } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 
 import { ModeToggle } from '@/components/mode-toggle'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 
 interface HeaderProps {
   onMenuClick: () => void
 }
 
 export function Header({ onMenuClick }: HeaderProps) {
+  const router = useRouter()
+
+  function handleLogout() {
+    router.push('/login')
+  }
+
   return (
     <header className="bg-background/95 supports-backdrop-filter:bg-background/60 sticky top-0 z-30 flex h-14 items-center gap-4 border-b px-4 backdrop-blur lg:px-6">
       {/* Mobile menu button */}
@@ -33,27 +47,37 @@ export function Header({ onMenuClick }: HeaderProps) {
 
       {/* Right side */}
       <div className="flex items-center gap-2">
-        <Button className="relative" size="icon" variant="ghost">
-          <Bell className="h-4 w-4" />
-          <span className="bg-destructive text-destructive-foreground absolute -top-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-medium">
-            3
-          </span>
-          <span className="sr-only">Notifications</span>
-        </Button>
-
         <ModeToggle />
 
-        <div className="flex items-center gap-2 pl-2">
-          <Avatar className="h-8 w-8">
-            <AvatarFallback className="bg-primary text-primary-foreground text-xs font-medium">
-              AD
-            </AvatarFallback>
-          </Avatar>
-          <div className="hidden flex-col md:flex">
-            <span className="text-xs font-medium">Ana Dias</span>
-            <span className="text-muted-foreground text-[10px]">CEREL</span>
-          </div>
-        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              className="flex cursor-pointer items-center gap-2 p-0 pl-2 outline-none"
+              variant="ghost"
+            >
+              <Avatar className="size-8">
+                <AvatarFallback className="bg-primary text-primary-foreground text-xs font-medium">
+                  AD
+                </AvatarFallback>
+              </Avatar>
+              <div className="hidden flex-col text-left md:flex">
+                <span className="text-xs font-medium">Ana Dias</span>
+                <span className="text-muted-foreground text-[10px]">CEREL</span>
+              </div>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <div className="px-2 py-1.5">
+              <p className="text-sm font-medium">Ana Dias</p>
+              <p className="text-muted-foreground text-xs">ana.dias@ifms.edu.br</p>
+            </div>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={handleLogout} variant="destructive">
+              <LogOut className="size-4" />
+              Sair
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   )

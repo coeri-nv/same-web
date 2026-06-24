@@ -1,5 +1,6 @@
 'use client'
 
+import { useTheme } from 'next-themes'
 import { useMemo } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
@@ -20,14 +21,21 @@ export function StudentsByCourse({ students }: StudentsByCourseProps) {
       .sort((a, b) => b.value - a.value)
   }, [students])
 
+  const { theme } = useTheme()
+  const isDarkMode = theme === 'dark'
+
   return (
     <div className="h-62.5 w-full">
       <ResponsiveContainer height="100%" width="100%">
         <BarChart data={data} layout="vertical" margin={{ bottom: 0, left: 0, right: 20, top: 0 }}>
-          <CartesianGrid horizontal={false} stroke="hsl(var(--border))" strokeDasharray="3 3" />
+          <CartesianGrid
+            horizontal={false}
+            stroke={isDarkMode ? 'var(--primary-foreground)' : 'var(--foreground)'}
+            strokeDasharray="3 3"
+          />
           <XAxis
             axisLine={false}
-            stroke="hsl(var(--muted-foreground))"
+            stroke={isDarkMode ? 'var(--primary-foreground)' : 'var(--foreground)'}
             tick={{ fontSize: 11 }}
             tickLine={false}
             type="number"
@@ -35,7 +43,7 @@ export function StudentsByCourse({ students }: StudentsByCourseProps) {
           <YAxis
             axisLine={false}
             dataKey="name"
-            stroke="hsl(var(--muted-foreground))"
+            stroke={isDarkMode ? 'var(--primary-foreground)' : 'var(--foreground)'}
             tick={{ fontSize: 11 }}
             tickLine={false}
             type="category"
@@ -53,7 +61,7 @@ export function StudentsByCourse({ students }: StudentsByCourseProps) {
               )
             }}
           />
-          <Bar dataKey="value" fill="hsl(var(--chart-1))" maxBarSize={20} radius={[0, 4, 4, 0]} />
+          <Bar dataKey="value" fill="var(--chart-2)" maxBarSize={20} radius={[0, 4, 4, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>
