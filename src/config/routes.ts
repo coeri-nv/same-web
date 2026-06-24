@@ -1,0 +1,14 @@
+export const routes = {
+  buscaAtiva: '/busca-ativa',
+  concluintes: '/concluintes',
+  cursos: '/cursos',
+  dashboard: '/dashboard',
+  estudantes: '/estudantes',
+  home: '/',
+  importacoes: '/importacoes',
+  integralizacao: '/integralizacao',
+} as const
+
+export const dynamicRoutes = {
+  estudante: (id: number | string) => `/estudantes/${id}`,
+}

@@ -3,6 +3,7 @@
 import Link from 'next/link'
 
 import { Button } from '@/components/ui/button'
+import { routes } from '@/config/routes'
 import { cn } from '@/lib/utils'
 
 export default function Error({
@@ -48,7 +49,7 @@ export default function Error({
         <div className="flex items-center gap-3">
           <Button onClick={reset}>Tentar novamente</Button>
           <Button asChild variant="outline">
-            <Link href="/dashboard">Ir para o Dashboard</Link>
+            <Link href={routes.dashboard}>Ir para o Dashboard</Link>
           </Button>
         </div>
       </div>

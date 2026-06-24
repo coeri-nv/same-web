@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
+import { routes } from '@/config/routes'
 import { students } from '@/lib/mocks/students'
 
 export default function EstudanteProfilePage() {
@@ -37,7 +38,7 @@ export default function EstudanteProfilePage() {
     <div className="space-y-6">
       {/* Back button */}
       <Button asChild className="gap-1 text-xs" size="sm" variant="ghost">
-        <Link href="/estudantes">
+        <Link href={routes.estudantes}>
           <ArrowLeft className="size-3.5" />
           Voltar para lista
         </Link>

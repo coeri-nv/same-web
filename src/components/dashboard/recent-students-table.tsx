@@ -18,6 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { routes } from '@/config/routes'
 
 interface RecentStudentsTableProps {
   students: Student[]
@@ -41,7 +42,7 @@ export function RecentStudentsTable({ students }: RecentStudentsTableProps) {
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="text-sm font-medium">Últimos Estudantes Atualizados</CardTitle>
         <Button asChild className="gap-1 text-xs" size="sm" variant="ghost">
-          <Link href="/estudantes">
+          <Link href={routes.estudantes}>
             Ver todos
             <ArrowRight className="size-3" />
           </Link>

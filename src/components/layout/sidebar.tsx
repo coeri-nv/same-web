@@ -15,16 +15,17 @@ import { usePathname } from 'next/navigation'
 
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { routes } from '@/config/routes'
 import { cn } from '@/lib/utils'
 
 const sidebarItems = [
-  { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-  { href: '/estudantes', icon: Users, label: 'Estudantes' },
-  { href: '/integralizacao', icon: BarChart3, label: 'Integralização' },
-  { href: '/concluintes', icon: GraduationCap, label: 'Concluintes' },
-  { href: '/cursos', icon: BookOpen, label: 'Cursos' },
-  { href: '/busca-ativa', icon: Search, label: 'Busca Ativa' },
-  { href: '/importacoes', icon: FileSpreadsheet, label: 'Importações' },
+  { href: routes.dashboard, icon: LayoutDashboard, label: 'Dashboard' },
+  { href: routes.estudantes, icon: Users, label: 'Estudantes' },
+  { href: routes.integralizacao, icon: BarChart3, label: 'Integralização' },
+  { href: routes.concluintes, icon: GraduationCap, label: 'Concluintes' },
+  { href: routes.cursos, icon: BookOpen, label: 'Cursos' },
+  { href: routes.buscaAtiva, icon: Search, label: 'Busca Ativa' },
+  { href: routes.importacoes, icon: FileSpreadsheet, label: 'Importações' },
 ]
 
 interface SidebarProps {

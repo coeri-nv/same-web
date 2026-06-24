@@ -17,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { dynamicRoutes } from '@/config/routes'
 
 interface StudentTableProps {
   students: Student[]
@@ -82,7 +83,7 @@ export function StudentTable({ students }: StudentTableProps) {
                   </TableCell>
                   <TableCell>
                     <Button asChild className="h-8 w-8" size="icon" variant="ghost">
-                      <Link href={`/estudantes/${student.id}`}>
+                      <Link href={dynamicRoutes.estudante(student.id)}>
                         <Eye className="size-3.5" />
                         <span className="sr-only">Visualizar</span>
                       </Link>
