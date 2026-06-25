@@ -9,7 +9,9 @@ export type AlertaNivel = 'Alto' | 'Baixo' | 'Médio'
 export interface Curso {
   campus: string
   coordenacao: string
+  duracao_meses: number
   id: string
+  limite_maximo_meses: number
   nome: string
   polo: string
 }

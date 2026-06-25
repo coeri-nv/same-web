@@ -7,6 +7,7 @@ export const routes = {
   home: '/',
   importacoes: '/importacoes',
   integralizacao: '/integralizacao',
+  jubilamentos: '/jubilamentos',
   trancamentos: '/trancamentos',
 } as const
 
