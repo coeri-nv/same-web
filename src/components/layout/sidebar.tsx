@@ -9,7 +9,6 @@ import {
   Gavel,
   GraduationCap,
   LayoutDashboard,
-  Search,
   Users,
 } from 'lucide-react'
 import Image from 'next/image'
@@ -24,13 +23,12 @@ import { cn } from '@/lib/utils'
 const sidebarItems = [
   { href: routes.dashboard, icon: LayoutDashboard, label: 'Dashboard' },
   { href: routes.estudantes, icon: Users, label: 'Estudantes' },
-  { href: routes.integralizacao, icon: BarChart3, label: 'Integralização' },
-  { href: routes.jubilamentos, icon: Gavel, label: 'Jubilamentos' },
+  { href: routes.tempoIntegralizacao, icon: BarChart3, label: 'Tempo Integralização' },
+  { href: routes.riscoDePrazo, icon: Gavel, label: 'Risco de Prazo' },
   { href: routes.calendarios, icon: CalendarRange, label: 'Calendários' },
   { href: routes.concluintes, icon: GraduationCap, label: 'Concluintes' },
   { href: routes.cursos, icon: BookOpen, label: 'Cursos' },
   { href: routes.trancamentos, icon: Ban, label: 'Trancamentos' },
-  { href: routes.buscaAtiva, icon: Search, label: 'Busca Ativa' },
   { href: routes.importacoes, icon: FileSpreadsheet, label: 'Importações' },
 ]
 

@@ -1,5 +1,4 @@
 export const routes = {
-  buscaAtiva: '/busca-ativa',
   calendarios: '/calendarios',
   concluintes: '/concluintes',
   cursos: '/cursos',
@@ -7,8 +6,8 @@ export const routes = {
   estudantes: '/estudantes',
   home: '/',
   importacoes: '/importacoes',
-  integralizacao: '/integralizacao',
-  jubilamentos: '/jubilamentos',
+  riscoDePrazo: '/risco-de-prazo',
+  tempoIntegralizacao: '/tempo-integralizacao',
   trancamentos: '/trancamentos',
 } as const
 
