@@ -9,27 +9,51 @@ import {
   Gavel,
   GraduationCap,
   LayoutDashboard,
+  Search,
   Users,
 } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useMemo, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { routes } from '@/config/routes'
 import { cn } from '@/lib/utils'
 
-const sidebarItems = [
-  { href: routes.dashboard, icon: LayoutDashboard, label: 'Dashboard' },
-  { href: routes.estudantes, icon: Users, label: 'Estudantes' },
-  { href: routes.tempoIntegralizacao, icon: BarChart3, label: 'Tempo Integralização' },
-  { href: routes.riscoDePrazo, icon: Gavel, label: 'Risco de Prazo' },
-  { href: routes.calendarios, icon: CalendarRange, label: 'Calendários' },
-  { href: routes.concluintes, icon: GraduationCap, label: 'Concluintes' },
-  { href: routes.cursos, icon: BookOpen, label: 'Cursos' },
-  { href: routes.trancamentos, icon: Ban, label: 'Trancamentos' },
-  { href: routes.importacoes, icon: FileSpreadsheet, label: 'Importações' },
+interface SidebarItem {
+  href: string
+  icon: React.ComponentType<{ className?: string }>
+  label: string
+}
+
+interface SidebarSection {
+  items: SidebarItem[]
+  title: string
+}
+
+const sidebarSections: SidebarSection[] = [
+  {
+    items: [
+      { href: routes.dashboard, icon: LayoutDashboard, label: 'Dashboard' },
+      { href: routes.estudantes, icon: Users, label: 'Estudantes' },
+      { href: routes.tempoIntegralizacao, icon: BarChart3, label: 'Tempo Integralização' },
+      { href: routes.riscoDePrazo, icon: Gavel, label: 'Risco de Prazo' },
+      { href: routes.concluintes, icon: GraduationCap, label: 'Concluintes' },
+      { href: routes.trancamentos, icon: Ban, label: 'Trancamentos' },
+      { href: routes.importacoes, icon: FileSpreadsheet, label: 'Importações' },
+    ],
+    title: 'Navegação',
+  },
+  {
+    items: [
+      { href: routes.cursos, icon: BookOpen, label: 'Cursos' },
+      { href: routes.calendarios, icon: CalendarRange, label: 'Calendários' },
+    ],
+    title: 'Configurações',
+  },
 ]
 
 interface SidebarProps {
@@ -39,6 +63,23 @@ interface SidebarProps {
 
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname()
+  const [searchQuery, setSearchQuery] = useState('')
+
+  const filteredSections = useMemo(() => {
+    if (!searchQuery.trim()) return sidebarSections
+
+    const query = searchQuery.toLowerCase()
+
+    return sidebarSections
+      .map((section) => ({
+        ...section,
+        items: section.items.filter(
+          (item) =>
+            item.label.toLowerCase().includes(query) || item.href.toLowerCase().includes(query),
+        ),
+      }))
+      .filter((section) => section.items.length > 0)
+  }, [searchQuery])
 
   return (
     <>
@@ -71,46 +112,77 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
 
         {/* Conteúdo */}
         <div className="flex h-full min-h-0 flex-1 flex-col">
+          {/* Barra de pesquisa */}
+          <div className="shrink-0 border-b px-3 py-3">
+            <div className="relative">
+              <Search className="text-sidebar-foreground/40 pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+              <Input
+                className="bg-sidebar-foreground/5 border-sidebar-foreground/10 placeholder:text-sidebar-foreground/40 focus-visible:ring-sidebar-foreground/20 h-9 rounded-xl pl-9 text-sm"
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Buscar links…"
+                value={searchQuery}
+              />
+            </div>
+          </div>
+
           <ScrollArea className="flex h-0 flex-1">
             <div className="p-3">
-              <nav className="flex flex-col gap-1">
-                {sidebarItems.map((item) => {
-                  const isActive = pathname === item.href || pathname.startsWith(item.href + '/')
+              {filteredSections.length === 0 ? (
+                <p className="text-sidebar-foreground/40 px-3 py-8 text-center text-sm">
+                  Nenhum link encontrado para &ldquo;{searchQuery}&rdquo;
+                </p>
+              ) : (
+                filteredSections.map((section) => (
+                  <div className="mb-6 last:mb-0" key={section.title}>
+                    {/* Cabeçalho da seção */}
+                    <div className="mb-1 px-3 py-1.5">
+                      <span className="text-sidebar-foreground/40 text-[11px] font-semibold tracking-wider uppercase">
+                        {section.title}
+                      </span>
+                    </div>
 
-                  return (
-                    <Button
-                      asChild
-                      className={cn(
-                        'group relative h-11 w-full justify-start rounded-xl px-3 transition-all',
-                        isActive
-                          ? 'bg-sidebar-foreground/10 text-sidebar-foreground font-medium'
-                          : 'text-sidebar-foreground/65 hover:bg-sidebar-foreground/5 hover:text-sidebar-foreground',
-                      )}
-                      key={item.href}
-                      onClick={onClose}
-                      variant="ghost"
-                    >
-                      <Link className="flex w-full items-center gap-3" href={item.href}>
-                        <div
-                          className={cn(
-                            'bg-primary absolute top-1/2 left-0 h-5 w-1 -translate-y-1/2 rounded-r-full transition-all',
-                            isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-40',
-                          )}
-                        />
+                    <nav className="flex flex-col gap-0.5">
+                      {section.items.map((item) => {
+                        const isActive =
+                          pathname === item.href || pathname.startsWith(item.href + '/')
 
-                        <item.icon
-                          className={cn(
-                            'size-4 shrink-0',
-                            isActive ? 'text-primary' : 'text-sidebar-foreground/50',
-                          )}
-                        />
+                        return (
+                          <Button
+                            asChild
+                            className={cn(
+                              'group relative h-10 w-full justify-start rounded-xl px-3 transition-all',
+                              isActive
+                                ? 'bg-sidebar-foreground/10 text-sidebar-foreground font-medium'
+                                : 'text-sidebar-foreground/65 hover:bg-sidebar-foreground/5 hover:text-sidebar-foreground',
+                            )}
+                            key={item.href}
+                            onClick={onClose}
+                            variant="ghost"
+                          >
+                            <Link className="flex w-full items-center gap-3" href={item.href}>
+                              <div
+                                className={cn(
+                                  'bg-primary absolute top-1/2 left-0 h-5 w-1 -translate-y-1/2 rounded-r-full transition-all',
+                                  isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-40',
+                                )}
+                              />
 
-                        <span>{item.label}</span>
-                      </Link>
-                    </Button>
-                  )
-                })}
-              </nav>
+                              <item.icon
+                                className={cn(
+                                  'size-4 shrink-0',
+                                  isActive ? 'text-primary' : 'text-sidebar-foreground/50',
+                                )}
+                              />
+
+                              <span>{item.label}</span>
+                            </Link>
+                          </Button>
+                        )
+                      })}
+                    </nav>
+                  </div>
+                ))
+              )}
             </div>
           </ScrollArea>
 
