@@ -7,6 +7,7 @@ export const routes = {
   home: '/',
   importacoes: '/importacoes',
   integralizacao: '/integralizacao',
+  trancamentos: '/trancamentos',
 } as const
 
 export const dynamicRoutes = {

@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  Ban,
   BarChart3,
   BookOpen,
   FileSpreadsheet,
@@ -24,6 +25,7 @@ const sidebarItems = [
   { href: routes.integralizacao, icon: BarChart3, label: 'Integralização' },
   { href: routes.concluintes, icon: GraduationCap, label: 'Concluintes' },
   { href: routes.cursos, icon: BookOpen, label: 'Cursos' },
+  { href: routes.trancamentos, icon: Ban, label: 'Trancamentos' },
   { href: routes.buscaAtiva, icon: Search, label: 'Busca Ativa' },
   { href: routes.importacoes, icon: FileSpreadsheet, label: 'Importações' },
 ]
