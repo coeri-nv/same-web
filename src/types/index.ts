@@ -6,6 +6,13 @@ export interface AlertaEstudante {
 
 export type AlertaNivel = 'Alto' | 'Baixo' | 'Médio'
 
+export interface CalendarioSemestre {
+  data_fim: string
+  data_inicio: string
+  id: string
+  nome: string
+}
+
 export interface Curso {
   campus: string
   coordenacao: string

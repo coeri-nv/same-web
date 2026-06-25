@@ -1,0 +1,180 @@
+'use client'
+
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Pencil } from 'lucide-react'
+import * as React from 'react'
+import { useForm } from 'react-hook-form'
+import { z } from 'zod'
+
+import type { CalendarioSemestre } from '@/types'
+
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
+
+const formSchema = z.object({
+  data_fim: z.string().min(1, 'Data de fim é obrigatória'),
+  data_inicio: z.string().min(1, 'Data de início é obrigatória'),
+  nome: z
+    .string()
+    .min(1, 'Nome do semestre é obrigatório')
+    .regex(/^\d{4}\/\d$/, 'Formato inválido. Use ex: 2026/1'),
+})
+
+interface EditSemestreDialogProps {
+  onDelete?: (id: string) => void
+  onSave?: (data: CalendarioSemestre) => void
+  semestre?: CalendarioSemestre
+}
+
+type FormValues = z.infer<typeof formSchema>
+
+const defaultValues: FormValues = {
+  data_fim: '',
+  data_inicio: '',
+  nome: '',
+}
+
+export function EditSemestreDialog({ onDelete, onSave, semestre }: EditSemestreDialogProps) {
+  const [open, setOpen] = React.useState(false)
+  const isEditing = !!semestre
+
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
+    values: semestre
+      ? {
+          data_fim: semestre.data_fim,
+          data_inicio: semestre.data_inicio,
+          nome: semestre.nome,
+        }
+      : defaultValues,
+  })
+
+  function onSubmit(data: FormValues) {
+    onSave?.({
+      data_fim: data.data_fim,
+      data_inicio: data.data_inicio,
+      id: semestre?.id ?? crypto.randomUUID(),
+      nome: data.nome,
+    })
+    setOpen(false)
+  }
+
+  function handleDelete() {
+    if (semestre && onDelete) {
+      onDelete(semestre.id)
+      setOpen(false)
+    }
+  }
+
+  return (
+    <Dialog onOpenChange={setOpen} open={open}>
+      <DialogTrigger asChild>
+        {isEditing ? (
+          <button
+            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs font-medium transition-colors"
+            type="button"
+          >
+            <Pencil className="size-3.5" />
+            Editar
+          </button>
+        ) : (
+          <Button className="gap-1.5 text-xs" size="sm">
+            + Novo Semestre
+          </Button>
+        )}
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{isEditing ? 'Editar Semestre' : 'Novo Semestre'}</DialogTitle>
+          <DialogDescription>
+            {isEditing
+              ? `Altere as datas do semestre ${semestre.nome}.`
+              : 'Adicione um novo semestre letivo ao calendário acadêmico.'}
+          </DialogDescription>
+        </DialogHeader>
+
+        <Form {...form}>
+          <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
+            <FormField
+              control={form.control}
+              name="nome"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Semestre</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Ex: 2026/1" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="data_inicio"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Data de Início</FormLabel>
+                    <FormControl>
+                      <Input type="date" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="data_fim"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Data de Término</FormLabel>
+                    <FormControl>
+                      <Input type="date" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <DialogFooter className="gap-2 pt-2">
+              {isEditing && onDelete && (
+                <Button
+                  className="mr-auto"
+                  onClick={handleDelete}
+                  type="button"
+                  variant="destructive"
+                >
+                  Excluir
+                </Button>
+              )}
+              <Button onClick={() => setOpen(false)} type="button" variant="outline">
+                Cancelar
+              </Button>
+              <Button type="submit">{isEditing ? 'Salvar Alterações' : 'Adicionar'}</Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  )
+}
