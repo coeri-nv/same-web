@@ -1,5 +1,3 @@
-'use client'
-
 import { IntegralizationDistribution } from '@/components/charts/integralization-distribution'
 import { StudentsByCourse } from '@/components/charts/students-by-course'
 import { StudentsBySituation } from '@/components/charts/students-by-situation'

@@ -1,5 +1,3 @@
-'use client'
-
 import { AlertCircle, CheckCircle2, FileSpreadsheet, Loader2, Upload } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
@@ -22,9 +20,9 @@ const statusStyles: Record<string, string> = {
 }
 
 const statusIcons: Record<string, React.ReactNode> = {
-  Concluído: <CheckCircle2 className="h-3.5 w-3.5" />,
-  'Em andamento': <Loader2 className="h-3.5 w-3.5 animate-spin" />,
-  Erro: <AlertCircle className="h-3.5 w-3.5" />,
+  Concluído: <CheckCircle2 className="size-3.5" />,
+  'Em andamento': <Loader2 className="size-3.5 animate-spin" />,
+  Erro: <AlertCircle className="size-3.5" />,
 }
 
 export default function ImportacoesPage() {
@@ -55,7 +53,7 @@ export default function ImportacoesPage() {
               Formatos aceitos: .xlsx, .xls, .csv
             </p>
             <Button className="gap-2 text-xs" disabled size="sm" variant="outline">
-              <FileSpreadsheet className="h-3.5 w-3.5" />
+              <FileSpreadsheet className="size-3.5" />
               Selecionar Arquivo
             </Button>
             <p className="text-muted-foreground mt-3 text-[10px]">
@@ -85,7 +83,7 @@ export default function ImportacoesPage() {
                 <TableRow key={record.id}>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      <FileSpreadsheet className="text-muted-foreground h-3.5 w-3.5" />
+                      <FileSpreadsheet className="text-muted-foreground size-3.5" />
                       <span className="text-xs font-medium">{record.arquivo}</span>
                     </div>
                   </TableCell>

@@ -43,7 +43,6 @@ const sidebarSections: SidebarSection[] = [
       { href: routes.riscoDePrazo, icon: Gavel, label: 'Risco de Prazo' },
       { href: routes.concluintes, icon: GraduationCap, label: 'Concluintes' },
       { href: routes.trancamentos, icon: Ban, label: 'Trancamentos' },
-      { href: routes.importacoes, icon: FileSpreadsheet, label: 'Importações' },
     ],
     title: 'Navegação',
   },
@@ -51,6 +50,7 @@ const sidebarSections: SidebarSection[] = [
     items: [
       { href: routes.cursos, icon: BookOpen, label: 'Cursos' },
       { href: routes.calendarios, icon: CalendarRange, label: 'Calendários' },
+      { href: routes.importacoes, icon: FileSpreadsheet, label: 'Importações' },
     ],
     title: 'Configurações',
   },

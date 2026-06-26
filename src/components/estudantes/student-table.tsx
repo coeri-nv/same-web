@@ -82,7 +82,7 @@ export function StudentTable({ students }: StudentTableProps) {
                     {student.data_provavel_conclusao}
                   </TableCell>
                   <TableCell>
-                    <Button asChild className="h-8 w-8" size="icon" variant="ghost">
+                    <Button asChild className="size-8" size="icon" variant="ghost">
                       <Link href={dynamicRoutes.estudante(student.id)}>
                         <Eye className="size-3.5" />
                         <span className="sr-only">Visualizar</span>
@@ -111,7 +111,7 @@ export function StudentTable({ students }: StudentTableProps) {
               size="icon"
               variant="outline"
             >
-              <ChevronLeft className="h-3.5 w-3.5" />
+              <ChevronLeft className="size-3.5" />
             </Button>
             <span className="text-muted-foreground min-w-[4ch] text-center text-xs">
               {page + 1}/{totalPages}
@@ -123,7 +123,7 @@ export function StudentTable({ students }: StudentTableProps) {
               size="icon"
               variant="outline"
             >
-              <ChevronRight className="h-3.5 w-3.5" />
+              <ChevronRight className="size-3.5" />
             </Button>
           </div>
         </div>

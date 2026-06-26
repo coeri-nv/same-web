@@ -285,11 +285,11 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
       </div>
 
       {/* Filters */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="relative">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_repeat(2,minmax(180px,380px))]">
+        <div className="relative min-w-0">
           <Search className="text-muted-foreground absolute top-2.5 left-2.5 size-4" />
           <Input
-            className="pl-8 text-xs"
+            className="h-9 pl-9 text-sm"
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por nome..."
             value={search}
@@ -297,35 +297,25 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
         </div>
 
         <Select onValueChange={setStatusFilter} value={statusFilter}>
-          <SelectTrigger className="text-xs">
+          <SelectTrigger className="h-10 w-full max-w-full min-w-0">
             <SelectValue placeholder="Status do trancamento" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem className="text-xs" value="all">
-              Todos os status
-            </SelectItem>
-            <SelectItem className="text-xs" value="active">
-              Ativo
-            </SelectItem>
-            <SelectItem className="text-xs" value="expiring">
-              Expirando
-            </SelectItem>
-            <SelectItem className="text-xs" value="expired">
-              Expirado
-            </SelectItem>
+            <SelectItem value="all">Todos os status</SelectItem>
+            <SelectItem value="active">Ativo</SelectItem>
+            <SelectItem value="expiring">Expirando</SelectItem>
+            <SelectItem value="expired">Expirado</SelectItem>
           </SelectContent>
         </Select>
 
         <Select onValueChange={setCourseFilter} value={courseFilter}>
-          <SelectTrigger className="text-xs">
+          <SelectTrigger className="h-10 w-full max-w-full min-w-0">
             <SelectValue placeholder="Curso" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem className="text-xs" value="all">
-              Todos os cursos
-            </SelectItem>
+            <SelectItem value="all">Todos os cursos</SelectItem>
             {uniqueCourses.map((curso) => (
-              <SelectItem className="text-xs" key={curso} value={curso}>
+              <SelectItem key={curso} value={curso}>
                 {curso}
               </SelectItem>
             ))}
@@ -338,13 +328,13 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="text-xs">Matrícula</TableHead>
-              <TableHead className="text-xs">Nome</TableHead>
+              <TableHead>Matrícula</TableHead>
+              <TableHead>Nome</TableHead>
               <TableHead className="hidden text-xs md:table-cell">Curso</TableHead>
-              <TableHead className="text-xs">Status</TableHead>
+              <TableHead>Status</TableHead>
               <TableHead className="hidden text-xs sm:table-cell">Início</TableHead>
               <TableHead className="hidden text-xs sm:table-cell">Término</TableHead>
-              <TableHead className="text-xs">Tempo Restante</TableHead>
+              <TableHead>Tempo Restante</TableHead>
               <TableHead className="hidden text-xs lg:table-cell">Progresso</TableHead>
               <TableHead className="w-15 text-xs">Ação</TableHead>
             </TableRow>
@@ -398,7 +388,7 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
                     />
                   </TableCell>
                   <TableCell>
-                    <Button asChild className="h-8 w-8" size="icon" variant="ghost">
+                    <Button asChild className="size-8" size="icon" variant="ghost">
                       <Link href={dynamicRoutes.estudante(info.student.id)}>
                         <Eye className="size-3.5" />
                         <span className="sr-only">Visualizar</span>
@@ -427,7 +417,7 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
               size="icon"
               variant="outline"
             >
-              <ChevronLeft className="h-3.5 w-3.5" />
+              <ChevronLeft className="size-3.5" />
             </Button>
             <span className="text-muted-foreground min-w-[4ch] text-center text-xs">
               {page + 1}/{totalPages}
@@ -439,7 +429,7 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
               size="icon"
               variant="outline"
             >
-              <ChevronRight className="h-3.5 w-3.5" />
+              <ChevronRight className="size-3.5" />
             </Button>
           </div>
         </div>
