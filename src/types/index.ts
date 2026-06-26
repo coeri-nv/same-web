@@ -55,10 +55,4 @@ export interface Student {
   ultima_modificacao_status: string
 }
 
-export type StudentSituation =
-  | 'Concluinte'
-  | 'Cursando'
-  | 'Evadido'
-  | 'Formado'
-  | 'Jubilado'
-  | 'Trancado'
+export type StudentSituation = 'Concluinte' | 'Cursando' | 'Trancado'

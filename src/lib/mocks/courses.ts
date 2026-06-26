@@ -26,7 +26,7 @@ const rawCursos: CursoInput[] = [
     duracao_meses: 36,
     id: '2',
     limite_maximo_meses: 72,
-    nome: 'Tecnologia em Análise e Desenvolvimento de Sistemas',
+    nome: 'TADS',
     polo: 'Naviraí',
   },
   {

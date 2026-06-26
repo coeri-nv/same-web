@@ -8,9 +8,7 @@ import { students } from '@/lib/mocks/students'
 
 export default function StudentsPage() {
   const [filters, setFilters] = useState<StudentFiltersValues>({
-    coordenacao: 'all',
     curso: 'all',
-    matricula: '',
     nome: '',
     periodo: 'all',
     situacao: 'all',
@@ -20,34 +18,32 @@ export default function StudentsPage() {
     setFilters((prev) => ({ ...prev, [key]: value }))
   }
 
-  const filteredStudents = useMemo(
-    () =>
-      students.filter((student) => {
+  const filteredStudents = useMemo(() => {
+    return students
+      .filter((student) => {
         if (
           filters.nome &&
           !student.nome_estudante.toLowerCase().includes(filters.nome.toLowerCase())
         ) {
           return false
         }
-        if (filters.matricula && !student.matricula.includes(filters.matricula)) {
-          return false
-        }
+
         if (filters.curso !== 'all' && student.curso !== filters.curso) {
           return false
         }
+
         if (filters.situacao !== 'all' && student.situacao !== filters.situacao) {
           return false
         }
-        if (filters.coordenacao !== 'all' && student.coordenacao !== filters.coordenacao) {
-          return false
-        }
+
         if (filters.periodo !== 'all' && student.periodo_entrada !== filters.periodo) {
           return false
         }
+
         return true
-      }),
-    [filters],
-  )
+      })
+      .sort((a, b) => a.nome_estudante.localeCompare(b.nome_estudante, 'pt-BR'))
+  }, [filters])
 
   return (
     <div className="space-y-6">

@@ -62,9 +62,6 @@ export default function RiscoPrazoPage() {
       const course = cursoMap.get(student.cursoId)
       if (!course) continue
 
-      // Skip students who are already jubilado
-      if (student.situacao === 'Jubilado') continue
-
       const ingressDate = new Date(student.data_de_ingresso)
 
       // Normal course end date
