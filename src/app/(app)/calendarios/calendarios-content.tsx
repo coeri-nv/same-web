@@ -3,17 +3,13 @@
 import { CalendarRange } from 'lucide-react'
 import { useState } from 'react'
 
+import type { Column } from '@/components/ui/data-table'
+
 import { EditSemestreDialog } from '@/components/calendarios/edit-semestre-dialog'
-import { Badge } from '@/components/ui/badge'
-import { Card } from '@/components/ui/card'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
+import { FadeIn } from '@/components/ui/fade-in'
+import { PageHeader } from '@/components/ui/page-header'
+import { StatsCardCompact } from '@/components/ui/stats-card'
 import { semestres as initialSemestres } from '@/lib/mocks/calendars'
 import { cn } from '@/lib/utils'
 
@@ -47,163 +43,120 @@ export function CalendariosContent() {
 
   const total = semestres.length
   const activeCount = semestres.filter((s) => getSemestreStatus(s) === 'active').length
+  const upcomingCount = semestres.filter((s) => getSemestreStatus(s) === 'upcoming').length
+  const pastCount = semestres.filter((s) => getSemestreStatus(s) === 'past').length
+
+  const columns: Column<CalendarioSemestre>[] = [
+    {
+      accessorKey: 'nome',
+      cell: (row) => <span className="text-xs font-semibold">{row.nome}</span>,
+      header: 'Semestre',
+      sortable: true,
+    },
+    {
+      accessorKey: 'status',
+      cell: (row) => {
+        const status = getSemestreStatus(row)
+        return (
+          <span
+            className={cn(
+              'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium',
+              status === 'active' &&
+                'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
+              status === 'upcoming' &&
+                'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
+              status === 'past' && 'bg-muted text-muted-foreground',
+            )}
+          >
+            <span
+              className={cn(
+                'inline-block h-1.5 w-1.5 rounded-full',
+                status === 'active' && 'bg-emerald-500',
+                status === 'upcoming' && 'bg-blue-500',
+                status === 'past' && 'bg-muted-foreground/40',
+              )}
+            />
+            {status === 'active' ? 'Em andamento' : status === 'upcoming' ? 'Futuro' : 'Encerrado'}
+          </span>
+        )
+      },
+      header: 'Status',
+    },
+    {
+      accessorKey: 'data_inicio',
+      cell: (row) => formatDate(row.data_inicio),
+      className: 'hidden sm:table-cell',
+      header: 'Data de Início',
+    },
+    {
+      accessorKey: 'data_fim',
+      cell: (row) => formatDate(row.data_fim),
+      className: 'hidden sm:table-cell',
+      header: 'Data de Término',
+    },
+    {
+      accessorKey: 'duracao',
+      cell: (row) => {
+        const inicio = new Date(row.data_inicio + 'T12:00:00')
+        const fim = new Date(row.data_fim + 'T12:00:00')
+        const duracaoDias = Math.round((fim.getTime() - inicio.getTime()) / (1000 * 60 * 60 * 24))
+        return `${duracaoDias} dias`
+      },
+      className: 'hidden md:table-cell text-muted-foreground',
+      header: 'Duração',
+    },
+    {
+      accessorKey: 'acoes',
+      cell: (row) => (
+        <EditSemestreDialog onDelete={handleDelete} onSave={handleSave} semestre={row} />
+      ),
+      className: 'w-24',
+      header: 'Ações',
+      headerClassName: 'w-24',
+    },
+  ]
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-semibold">Calendários</h2>
-          <p className="text-muted-foreground text-sm">
-            Gerenciamento dos semestres letivos do calendário acadêmico
-          </p>
-        </div>
+      <PageHeader
+        description="Gerenciamento dos semestres letivos do calendário acadêmico"
+        title="Calendários"
+      >
         <EditSemestreDialog onSave={handleSave} />
-      </div>
+      </PageHeader>
 
-      {/* Stats cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <div className="flex items-center gap-3 p-4">
-            <div className="bg-primary/10 rounded-lg p-2">
-              <CalendarRange className="text-primary size-5" />
-            </div>
-            <div>
-              <p className="text-muted-foreground text-xs font-medium">Total</p>
-              <p className="text-2xl font-bold">{total}</p>
-            </div>
-          </div>
-        </Card>
-        <Card>
-          <div className="flex items-center gap-3 p-4">
-            <div className="rounded-lg bg-emerald-100 p-2 dark:bg-emerald-900/30">
-              <div className="size-5 rounded-full bg-emerald-500" />
-            </div>
-            <div>
-              <p className="text-muted-foreground text-xs font-medium">Em Andamento</p>
-              <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
-                {activeCount}
-              </p>
-            </div>
-          </div>
-        </Card>
-        <Card>
-          <div className="flex items-center gap-3 p-4">
-            <div className="rounded-lg bg-blue-100 p-2 dark:bg-blue-900/30">
-              <div className="size-5 rounded-full bg-blue-500" />
-            </div>
-            <div>
-              <p className="text-muted-foreground text-xs font-medium">Futuros</p>
-              <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">
-                {semestres.filter((s) => getSemestreStatus(s) === 'upcoming').length}
-              </p>
-            </div>
-          </div>
-        </Card>
-        <Card>
-          <div className="flex items-center gap-3 p-4">
-            <div className="bg-muted rounded-lg p-2">
-              <div className="bg-muted-foreground/40 size-5 rounded-full" />
-            </div>
-            <div>
-              <p className="text-muted-foreground text-xs font-medium">Encerrados</p>
-              <p className="text-muted-foreground text-2xl font-bold">
-                {semestres.filter((s) => getSemestreStatus(s) === 'past').length}
-              </p>
-            </div>
-          </div>
-        </Card>
-      </div>
-
-      {/* Table */}
-      <Card>
-        <div className="rounded-lg border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="text-xs">Semestre</TableHead>
-                <TableHead className="text-xs">Status</TableHead>
-                <TableHead className="hidden text-xs sm:table-cell">Data de Início</TableHead>
-                <TableHead className="hidden text-xs sm:table-cell">Data de Término</TableHead>
-                <TableHead className="hidden text-xs md:table-cell">Duração</TableHead>
-                <TableHead className="w-24 text-xs">Ações</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {sortedSemestres.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    className="text-muted-foreground py-10 text-center text-sm"
-                    colSpan={6}
-                  >
-                    Nenhum semestre cadastrado. Clique em &quot;+ Novo Semestre&quot; para
-                    adicionar.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                sortedSemestres.map((semestre) => {
-                  const status = getSemestreStatus(semestre)
-                  const inicio = new Date(semestre.data_inicio + 'T12:00:00')
-                  const fim = new Date(semestre.data_fim + 'T12:00:00')
-                  const duracaoDias = Math.round(
-                    (fim.getTime() - inicio.getTime()) / (1000 * 60 * 60 * 24),
-                  )
-
-                  return (
-                    <TableRow key={semestre.id}>
-                      <TableCell>
-                        <span className="text-xs font-semibold">{semestre.nome}</span>
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          className={cn(
-                            'border-0 font-medium',
-                            status === 'active' &&
-                              'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
-                            status === 'upcoming' &&
-                              'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
-                            status === 'past' && 'bg-muted text-muted-foreground',
-                          )}
-                          variant="secondary"
-                        >
-                          <span
-                            className={cn(
-                              'mr-1 inline-block h-1.5 w-1.5 rounded-full',
-                              status === 'active' && 'bg-emerald-500',
-                              status === 'upcoming' && 'bg-blue-500',
-                              status === 'past' && 'bg-muted-foreground/40',
-                            )}
-                          />
-                          {status === 'active'
-                            ? 'Em andamento'
-                            : status === 'upcoming'
-                              ? 'Futuro'
-                              : 'Encerrado'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="hidden text-xs sm:table-cell">
-                        {formatDate(semestre.data_inicio)}
-                      </TableCell>
-                      <TableCell className="hidden text-xs sm:table-cell">
-                        {formatDate(semestre.data_fim)}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground hidden text-xs md:table-cell">
-                        {duracaoDias} dias
-                      </TableCell>
-                      <TableCell>
-                        <EditSemestreDialog
-                          onDelete={handleDelete}
-                          onSave={handleSave}
-                          semestre={semestre}
-                        />
-                      </TableCell>
-                    </TableRow>
-                  )
-                })
-              )}
-            </TableBody>
-          </Table>
+      <FadeIn delay={50}>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatsCardCompact icon={CalendarRange} title="Total" value={total} />
+          <StatsCardCompact
+            icon={CalendarRange}
+            title="Em Andamento"
+            value={activeCount}
+            variant="emerald"
+          />
+          <StatsCardCompact
+            icon={CalendarRange}
+            title="Futuros"
+            value={upcomingCount}
+            variant="blue"
+          />
+          <StatsCardCompact
+            icon={CalendarRange}
+            title="Encerrados"
+            value={pastCount}
+            variant="default"
+          />
         </div>
-      </Card>
+      </FadeIn>
+
+      <FadeIn delay={100}>
+        <DataTable
+          columns={columns}
+          data={sortedSemestres}
+          emptyMessage={'Nenhum semestre cadastrado. Clique em "+ Novo Semestre" para adicionar.'}
+          keyExtractor={(row) => row.id}
+        />
+      </FadeIn>
     </div>
   )
 }

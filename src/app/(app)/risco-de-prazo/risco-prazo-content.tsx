@@ -1,38 +1,20 @@
 'use client'
 
-import {
-  AlertTriangle,
-  CalendarClock,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Eye,
-  Search,
-} from 'lucide-react'
+import { AlertTriangle, CalendarClock, Clock, Eye } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 
+import type { Column } from '@/components/ui/data-table'
 import type { Curso, Student } from '@/types'
 
 import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
+import { ObservationCard } from '@/components/observation-card'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
+import { FadeIn } from '@/components/ui/fade-in'
+import { FilterBar } from '@/components/ui/filter-bar'
+import { PageHeader } from '@/components/ui/page-header'
+import { StatsCard } from '@/components/ui/stats-card'
 import { dynamicRoutes } from '@/config/routes'
 import { cursos as cursosMock } from '@/lib/mocks/courses'
 import { students } from '@/lib/mocks/students'
@@ -48,9 +30,9 @@ interface PrazoRiscoInfo {
 }
 
 export function RiscoPrazoContent() {
-  const [page, setPage] = useState(0)
   const [search, setSearch] = useState('')
   const [courseFilter, setCourseFilter] = useState<string>('all')
+  const [periodFilter, setPeriodFilter] = useState<string>('all')
 
   const cursoMap = useMemo(() => getCursoMap(cursosMock), [])
 
@@ -97,239 +79,169 @@ export function RiscoPrazoContent() {
         return false
       }
       if (courseFilter !== 'all' && info.student.curso !== courseFilter) return false
+      if (periodFilter !== 'all' && info.student.periodo_entrada !== periodFilter) return false
       return true
     })
-  }, [riscoData, search, courseFilter])
+  }, [riscoData, search, courseFilter, periodFilter])
 
-  const totalPages = Math.ceil(filteredData.length / PAGE_SIZE)
-  const paginatedData = useMemo(
-    () => filteredData.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE),
-    [filteredData, page],
-  )
-
-  useEffect(() => {
-    if (page >= totalPages && totalPages > 0) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setPage(0)
+  // Stats based on filtered data
+  const stats = useMemo(() => {
+    return {
+      avgDaysOverdue:
+        riscoData.length > 0
+          ? formatDays(
+              Math.round(riscoData.reduce((acc, s) => acc + s.daysOverdue, 0) / riscoData.length),
+            )
+          : '0 dias',
+      avgIntegralization:
+        riscoData.length > 0
+          ? (
+              riscoData.reduce(
+                (acc, s) => acc + s.student.integralizacao_porcentagem_disciplinas,
+                0,
+              ) / riscoData.length
+            ).toFixed(1)
+          : '0',
+      total: riscoData.length,
     }
-  }, [page, totalPages])
+  }, [riscoData])
 
-  const uniqueCourses = useMemo(
-    () => [...new Set(riscoData.map((s) => s.student.curso))],
-    [riscoData],
-  )
+  const columns: Column<PrazoRiscoInfo>[] = [
+    {
+      accessorKey: 'student.nome_estudante',
+      cell: (row) => (
+        <div>
+          <p className="text-xs font-medium">{row.student.nome_estudante}</p>
+          <p className="text-muted-foreground text-[10px]">{row.student.matricula}</p>
+        </div>
+      ),
+      header: 'Aluno',
+      sortable: true,
+      sortValue: (row) => row.student.nome_estudante,
+    },
+    {
+      accessorKey: 'student.curso',
+      cell: (row) => (
+        <span className="text-muted-foreground truncate text-xs">{row.student.curso}</span>
+      ),
+      className: 'hidden md:table-cell text-muted-foreground max-w-36 truncate',
+      header: 'Curso',
+      sortable: true,
+      sortValue: (row) => row.student.curso,
+    },
+    {
+      accessorKey: 'courseEndDate',
+      cell: (row) => formatDate(row.courseEndDate),
+      className: 'hidden sm:table-cell',
+      header: 'Fim do Prazo Normal',
+    },
+    {
+      accessorKey: 'daysOverdue',
+      cell: (row) => (
+        <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-600 dark:text-amber-400">
+          <CalendarClock className="size-3" />
+          Há {formatDays(row.daysOverdue)}
+        </span>
+      ),
+      header: 'Tempo Excedido',
+      sortable: true,
+    },
+    {
+      accessorKey: 'student.integralizacao_porcentagem_disciplinas',
+      cell: (row) => (
+        <IntegralizationBar value={row.student.integralizacao_porcentagem_disciplinas} />
+      ),
+      header: 'Integralização',
+      sortable: true,
+      sortValue: (row) => row.student.integralizacao_porcentagem_disciplinas,
+    },
+    {
+      accessorKey: 'acoes',
+      cell: (row) => (
+        <Button asChild className="size-8" size="icon" variant="ghost">
+          <Link href={dynamicRoutes.estudante(row.student.id)}>
+            <Eye className="size-3.5" />
+            <span className="sr-only">Visualizar</span>
+          </Link>
+        </Button>
+      ),
+      className: 'w-15',
+      header: 'Ação',
+      headerClassName: 'w-15',
+    },
+  ]
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-lg font-semibold">
-          Risco de Ultrapassar o Prazo Máximo de Integralização
-        </h2>
-        <p className="text-muted-foreground text-sm">
-          Estudantes que excederam o prazo normal do curso com menos de 50% de integralização
-        </p>
-      </div>
+      <PageHeader
+        description="Estudantes que excederam o prazo normal do curso com menos de 50% de integralização"
+        title="Risco de Ultrapassar o Prazo Máximo de Integralização"
+      />
 
-      {/* Observation card */}
-      <Card className="border-l-4 border-l-amber-500 bg-amber-50/50 dark:bg-amber-950/20">
-        <CardContent className="flex items-start gap-3 p-4">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-          <div className="text-muted-foreground space-y-1 text-xs">
-            <p className="font-medium text-amber-700 dark:text-amber-300">O que é esta tela?</p>
-            <p>
-              Lista os estudantes <strong>cursando</strong> que já ultrapassaram o{' '}
-              <strong>prazo normal de conclusão</strong> do curso e possuem menos de{' '}
-              <strong>50% de integralização</strong> das disciplinas.
-            </p>
-            <p>
-              Esses estudantes estão em risco de não conseguirem concluir o curso dentro do limite
-              máximo, sendo candidatos a jubilamento. Recomenda-se acompanhamento prioritário pela
-              coordenação.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+      <FadeIn delay={50}>
+        <ObservationCard>
+          <p>
+            Lista os estudantes <strong>cursando</strong> que já ultrapassaram o{' '}
+            <strong>prazo normal de conclusão</strong> do curso e possuem menos de{' '}
+            <strong>50% de integralização</strong> das disciplinas.
+          </p>
+          <p>
+            Esses estudantes estão em risco de não conseguirem concluir o curso dentro do limite
+            máximo, sendo candidatos a jubilamento. Recomenda-se acompanhamento prioritário pela
+            coordenação.
+          </p>
+        </ObservationCard>
+      </FadeIn>
 
-      {/* Filters */}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="relative">
-          <Search className="text-muted-foreground absolute top-2.5 left-2.5 size-4" />
-          <Input
-            className="pl-8 text-xs"
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por nome..."
-            value={search}
+      <FadeIn delay={100}>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <StatsCard
+            description="estudantes com prazo excedido"
+            icon={AlertTriangle}
+            title="Total em Risco"
+            value={riscoData.length}
+            variant="amber"
+          />
+          <StatsCard
+            description="média de integralização"
+            icon={Clock}
+            title="Média de Integralização"
+            value={`${stats.avgIntegralization}%`}
+            variant="red"
+          />
+          <StatsCard
+            description="média de dias excedidos"
+            icon={CalendarClock}
+            title="Média de Dias Excedidos"
+            value={stats.avgDaysOverdue}
+            variant="amber"
           />
         </div>
+      </FadeIn>
 
-        <Select onValueChange={setCourseFilter} value={courseFilter}>
-          <SelectTrigger className="text-xs">
-            <SelectValue placeholder="Curso" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem className="text-xs" value="all">
-              Todos os cursos
-            </SelectItem>
-            {uniqueCourses.map((curso) => (
-              <SelectItem className="text-xs" key={curso} value={curso}>
-                {curso}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <FadeIn delay={150}>
+        <FilterBar
+          courseFilter={{ onChange: setCourseFilter, value: courseFilter }}
+          hasActiveFilters={search !== '' || courseFilter !== 'all' || periodFilter !== 'all'}
+          nameFilter={{ onChange: setSearch, value: search }}
+          onClear={() => {
+            setSearch('')
+            setCourseFilter('all')
+            setPeriodFilter('all')
+          }}
+          periodFilter={{ onChange: setPeriodFilter, value: periodFilter }}
+        />
+      </FadeIn>
 
-      {/* Stats */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-muted-foreground text-xs font-medium">
-              Total em Risco
-            </CardTitle>
-            <AlertTriangle className="size-4 text-amber-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-amber-600 dark:text-amber-400">
-              {riscoData.length}
-            </div>
-            <p className="text-muted-foreground text-[11px]">estudantes com prazo excedido</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-muted-foreground text-xs font-medium">
-              Média de Integralização
-            </CardTitle>
-            <Clock className="size-4 text-red-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-red-600 dark:text-red-400">
-              {riscoData.length > 0
-                ? (
-                    riscoData.reduce(
-                      (acc, s) => acc + s.student.integralizacao_porcentagem_disciplinas,
-                      0,
-                    ) / riscoData.length
-                  ).toFixed(1)
-                : '0'}
-              %
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-muted-foreground text-xs font-medium">
-              Média de Dias Excedidos
-            </CardTitle>
-            <CalendarClock className="size-4 text-amber-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-amber-600 dark:text-amber-400">
-              {riscoData.length > 0
-                ? formatDays(
-                    Math.round(
-                      riscoData.reduce((acc, s) => acc + s.daysOverdue, 0) / riscoData.length,
-                    ),
-                  )
-                : '0 dias'}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Table */}
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="text-xs">Matrícula</TableHead>
-              <TableHead className="text-xs">Nome</TableHead>
-              <TableHead className="hidden text-xs md:table-cell">Curso</TableHead>
-              <TableHead className="hidden text-xs sm:table-cell">Fim do Prazo Normal</TableHead>
-              <TableHead className="text-xs">Tempo Excedido</TableHead>
-              <TableHead className="text-xs">Integralização</TableHead>
-              <TableHead className="w-15 text-xs">Ação</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {paginatedData.length === 0 ? (
-              <TableRow>
-                <TableCell className="text-muted-foreground py-10 text-center text-sm" colSpan={7}>
-                  Nenhum estudante em risco encontrado.
-                </TableCell>
-              </TableRow>
-            ) : (
-              paginatedData.map((info) => (
-                <TableRow key={info.student.id}>
-                  <TableCell className="font-mono text-xs">{info.student.matricula}</TableCell>
-                  <TableCell className="text-xs font-medium">
-                    {info.student.nome_estudante}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground hidden max-w-36 truncate text-xs md:table-cell">
-                    {info.student.curso}
-                  </TableCell>
-                  <TableCell className="hidden text-xs sm:table-cell">
-                    {formatDate(info.courseEndDate)}
-                  </TableCell>
-                  <TableCell>
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-600 dark:text-amber-400">
-                      <CalendarClock className="size-3" />
-                      Há {formatDays(info.daysOverdue)}
-                    </span>
-                  </TableCell>
-                  <TableCell className="min-w-24">
-                    <IntegralizationBar
-                      value={info.student.integralizacao_porcentagem_disciplinas}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <Button asChild className="size-8" size="icon" variant="ghost">
-                      <Link href={dynamicRoutes.estudante(info.student.id)}>
-                        <Eye className="size-3.5" />
-                        <span className="sr-only">Visualizar</span>
-                      </Link>
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="mt-4 flex items-center justify-between">
-          <p className="text-muted-foreground text-xs">
-            Mostrando {page * PAGE_SIZE + 1} a{' '}
-            {Math.min((page + 1) * PAGE_SIZE, filteredData.length)} de {filteredData.length}{' '}
-            estudantes
-          </p>
-          <div className="flex items-center gap-2">
-            <Button
-              className="size-7"
-              disabled={page === 0}
-              onClick={() => setPage((p) => Math.max(0, p - 1))}
-              size="icon"
-              variant="outline"
-            >
-              <ChevronLeft className="size-3.5" />
-            </Button>
-            <span className="text-muted-foreground min-w-[4ch] text-center text-xs">
-              {page + 1}/{totalPages}
-            </span>
-            <Button
-              className="size-7"
-              disabled={page === totalPages - 1}
-              onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-              size="icon"
-              variant="outline"
-            >
-              <ChevronRight className="size-3.5" />
-            </Button>
-          </div>
-        </div>
-      )}
+      <FadeIn delay={200}>
+        <DataTable
+          columns={columns}
+          data={filteredData}
+          emptyMessage="Nenhum estudante em risco encontrado."
+          keyExtractor={(row) => row.student.id}
+          pageSize={PAGE_SIZE}
+        />
+      </FadeIn>
     </div>
   )
 }

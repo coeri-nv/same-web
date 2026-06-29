@@ -1,0 +1,238 @@
+'use client'
+
+import type { ReactNode } from 'react'
+
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, ChevronUp } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+
+import { Button } from '@/components/ui/button'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { cn } from '@/lib/utils'
+
+export interface Column<T> {
+  accessorKey: keyof T | string
+  cell?: (row: T) => ReactNode
+  className?: string
+  header: string
+  headerClassName?: string
+  sortable?: boolean
+  /**
+   * Optional sort value function for nested/derived accessor keys.
+   * If not provided, the DataTable will attempt a simple flat property lookup.
+   */
+  sortValue?: (row: T) => number | string
+}
+
+interface DataTableProps<T> {
+  columns: Column<T>[]
+  data: T[]
+  emptyMessage?: string
+  keyExtractor: (row: T) => number | string
+  pageSize?: number
+  pageSizeOptions?: number[]
+}
+
+export function DataTable<T>({
+  columns,
+  data,
+  emptyMessage = 'Nenhum registro encontrado.',
+  keyExtractor,
+  pageSize: defaultPageSize = 10,
+  pageSizeOptions = [10, 20, 50],
+}: DataTableProps<T>) {
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(defaultPageSize)
+  const [sortKey, setSortKey] = useState<null | string>(null)
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
+
+  const sortedData = useMemo(() => {
+    if (!sortKey) return data
+
+    return [...data].sort((a, b) => {
+      const column = columns.find((c) => String(c.accessorKey) === sortKey)
+
+      // Use sortValue function if provided (for nested/derived accessor keys)
+      if (column?.sortValue) {
+        const aVal = column.sortValue(a)
+        const bVal = column.sortValue(b)
+        if (typeof aVal === 'number' && typeof bVal === 'number') {
+          return sortDirection === 'asc' ? aVal - bVal : bVal - aVal
+        }
+        const cmp = String(aVal).localeCompare(String(bVal), 'pt-BR')
+        return sortDirection === 'asc' ? cmp : -cmp
+      }
+
+      // Simple flat property lookup as fallback
+      const sortKeyStr = String(sortKey)
+      const aVal = String((a as Record<string, unknown>)[sortKeyStr] ?? '')
+      const bVal = String((b as Record<string, unknown>)[sortKeyStr] ?? '')
+      const cmp = aVal.localeCompare(bVal, 'pt-BR')
+      return sortDirection === 'asc' ? cmp : -cmp
+    })
+  }, [data, columns, sortKey, sortDirection])
+
+  const totalPages = Math.ceil(sortedData.length / pageSize)
+
+  const paginatedData = useMemo(
+    () => sortedData.slice(page * pageSize, (page + 1) * pageSize),
+    [sortedData, page, pageSize],
+  )
+
+  // Reset page when data changes
+  useEffect(() => {
+    if (page >= totalPages && totalPages > 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setPage(0)
+    }
+  }, [page, totalPages])
+
+  function handleSort(columnKey: string) {
+    if (sortKey === columnKey) {
+      setSortDirection((prev) => (prev === 'asc' ? 'desc' : 'asc'))
+    } else {
+      setSortKey(columnKey)
+      setSortDirection('asc')
+    }
+  }
+
+  return (
+    <div>
+      <div className="rounded-lg border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {columns.map((col) => (
+                <TableHead
+                  className={cn(
+                    'text-xs',
+                    col.sortable && 'cursor-pointer select-none',
+                    col.headerClassName,
+                  )}
+                  key={String(col.accessorKey)}
+                  onClick={() => col.sortable && handleSort(String(col.accessorKey))}
+                >
+                  <div className="flex items-center gap-1">
+                    {col.header}
+                    {col.sortable && (
+                      <span className="text-muted-foreground inline-flex">
+                        {sortKey === String(col.accessorKey) ? (
+                          sortDirection === 'asc' ? (
+                            <ChevronUp className="size-3" />
+                          ) : (
+                            <ChevronDown className="size-3" />
+                          )
+                        ) : (
+                          <ChevronsUpDown className="size-3 opacity-40" />
+                        )}
+                      </span>
+                    )}
+                  </div>
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {paginatedData.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  className="text-muted-foreground py-10 text-center text-sm"
+                  colSpan={columns.length}
+                >
+                  {emptyMessage}
+                </TableCell>
+              </TableRow>
+            ) : (
+              paginatedData.map((row) => (
+                <TableRow key={keyExtractor(row)}>
+                  {columns.map((col) => (
+                    <TableCell
+                      className={cn('text-xs', col.className)}
+                      key={String(col.accessorKey)}
+                    >
+                      {col.cell
+                        ? col.cell(row)
+                        : String((row as Record<string, unknown>)[String(col.accessorKey)] ?? '')}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row">
+          <p className="text-muted-foreground text-xs">
+            Mostrando {page * pageSize + 1} a {Math.min((page + 1) * pageSize, sortedData.length)}{' '}
+            de {sortedData.length} registro
+            {sortedData.length !== 1 ? 's' : ''}
+          </p>
+          <div className="flex items-center gap-3">
+            {pageSizeOptions.length > 1 && (
+              <div className="flex items-center gap-2">
+                <span className="text-muted-foreground text-xs">Por página:</span>
+                <Select
+                  onValueChange={(v) => {
+                    setPageSize(Number(v))
+                    setPage(0)
+                  }}
+                  value={String(pageSize)}
+                >
+                  <SelectTrigger className="h-7 w-16 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {pageSizeOptions.map((opt) => (
+                      <SelectItem className="text-xs" key={opt} value={String(opt)}>
+                        {opt}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <div className="flex items-center gap-2">
+              <Button
+                className="size-7"
+                disabled={page === 0}
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                size="icon"
+                variant="outline"
+              >
+                <ChevronLeft className="size-3.5" />
+              </Button>
+              <span className="text-muted-foreground min-w-[4ch] text-center text-xs tabular-nums">
+                {page + 1}/{totalPages}
+              </span>
+              <Button
+                className="size-7"
+                disabled={page === totalPages - 1}
+                onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                size="icon"
+                variant="outline"
+              >
+                <ChevronRight className="size-3.5" />
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

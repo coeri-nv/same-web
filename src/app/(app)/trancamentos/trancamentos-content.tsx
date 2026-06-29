@@ -3,6 +3,8 @@
 import { useMemo } from 'react'
 
 import { SuspensionTable } from '@/components/trancamentos/suspension-table'
+import { FadeIn } from '@/components/ui/fade-in'
+import { PageHeader } from '@/components/ui/page-header'
 import { students } from '@/lib/mocks/students'
 
 export function TrancamentosContent() {
@@ -10,14 +12,14 @@ export function TrancamentosContent() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-lg font-semibold">Trancamentos</h2>
-        <p className="text-muted-foreground text-sm">
-          Acompanhamento de estudantes com matrícula trancada
-        </p>
-      </div>
+      <PageHeader
+        description="Acompanhamento de estudantes com matrícula trancada"
+        title="Trancamentos"
+      />
 
-      <SuspensionTable students={trancados} />
+      <FadeIn delay={50}>
+        <SuspensionTable students={trancados} />
+      </FadeIn>
     </div>
   )
 }

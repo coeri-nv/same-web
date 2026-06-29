@@ -1,16 +1,25 @@
-import { AlertCircle, CheckCircle2, FileSpreadsheet, Loader2, Upload } from 'lucide-react'
+'use client'
+
+import {
+  AlertCircle,
+  CheckCircle2,
+  FileSpreadsheet,
+  ListFilter,
+  Loader2,
+  Upload,
+} from 'lucide-react'
+import { useMemo, useState } from 'react'
+
+import type { Column } from '@/components/ui/data-table'
+import type { ImportRecord } from '@/types'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
+import { FadeIn } from '@/components/ui/fade-in'
+import { FilterBar } from '@/components/ui/filter-bar'
+import { PageHeader } from '@/components/ui/page-header'
 import { importHistory } from '@/lib/mocks/imports'
 
 const statusStyles: Record<string, string> = {
@@ -26,86 +35,134 @@ const statusIcons: Record<string, React.ReactNode> = {
 }
 
 export default function ImportacoesPage() {
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [nameFilter, setNameFilter] = useState('')
+
+  const filteredHistory = useMemo(() => {
+    let result = importHistory
+    if (statusFilter !== 'all') {
+      result = result.filter((r) => r.status === statusFilter)
+    }
+    if (nameFilter) {
+      result = result.filter((r) => r.arquivo.toLowerCase().includes(nameFilter.toLowerCase()))
+    }
+    return result
+  }, [statusFilter, nameFilter])
+
+  const columns: Column<ImportRecord>[] = [
+    {
+      accessorKey: 'arquivo',
+      cell: (row) => (
+        <div className="flex items-center gap-2">
+          <FileSpreadsheet className="text-muted-foreground size-3.5" />
+          <span className="text-xs font-medium">{row.arquivo}</span>
+        </div>
+      ),
+      header: 'Arquivo',
+    },
+    {
+      accessorKey: 'data',
+      className: 'text-muted-foreground',
+      header: 'Data',
+    },
+    {
+      accessorKey: 'quantidade_registros',
+      className: 'hidden sm:table-cell text-muted-foreground',
+      header: 'Registros',
+    },
+    {
+      accessorKey: 'status',
+      cell: (row) => (
+        <Badge
+          className={`flex w-fit items-center gap-1 ${statusStyles[row.status] || ''}`}
+          variant="secondary"
+        >
+          {statusIcons[row.status]}
+          {row.status}
+        </Badge>
+      ),
+      header: 'Status',
+    },
+  ]
+
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-lg font-semibold">Importações</h2>
-        <p className="text-muted-foreground text-sm">
-          Gerenciamento de importação de dados estudantis
-        </p>
-      </div>
+      <PageHeader
+        description="Gerenciamento de importação de dados estudantis"
+        title="Importações"
+      />
 
-      {/* Upload area */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm font-medium">Upload de Arquivo</CardTitle>
-          <CardDescription className="text-xs">
-            Arraste um arquivo .xlsx ou clique para selecionar
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="border-muted-foreground/25 bg-muted/10 hover:border-muted-foreground/40 hover:bg-muted/20 flex flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-12 transition-colors">
-            <div className="bg-primary/10 mb-4 flex h-12 w-12 items-center justify-center rounded-full">
-              <Upload className="text-primary h-6 w-6" />
+      <FadeIn delay={50}>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm font-medium">Upload de Arquivo</CardTitle>
+            <CardDescription className="text-xs">
+              Arraste um arquivo .xlsx ou clique para selecionar
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="border-muted-foreground/25 bg-muted/10 hover:border-muted-foreground/40 hover:bg-muted/20 flex flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-12 transition-colors">
+              <div className="bg-primary/10 mb-4 flex h-12 w-12 items-center justify-center rounded-full">
+                <Upload className="text-primary h-6 w-6" />
+              </div>
+              <p className="mb-1 text-sm font-medium">Arraste seu arquivo aqui</p>
+              <p className="text-muted-foreground mb-4 text-xs">
+                Formatos aceitos: .xlsx, .xls, .csv
+              </p>
+              <Button className="gap-2 text-xs" disabled size="sm" variant="outline">
+                <FileSpreadsheet className="size-3.5" />
+                Selecionar Arquivo
+              </Button>
+              <p className="text-muted-foreground mt-3 text-[10px]">
+                A funcionalidade de upload estará disponível após integração com o backend.
+              </p>
             </div>
-            <p className="mb-1 text-sm font-medium">Arraste seu arquivo aqui</p>
-            <p className="text-muted-foreground mb-4 text-xs">
-              Formatos aceitos: .xlsx, .xls, .csv
-            </p>
-            <Button className="gap-2 text-xs" disabled size="sm" variant="outline">
-              <FileSpreadsheet className="size-3.5" />
-              Selecionar Arquivo
-            </Button>
-            <p className="text-muted-foreground mt-3 text-[10px]">
-              A funcionalidade de upload estará disponível após integração com o backend.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </FadeIn>
 
-      {/* Import history */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm font-medium">Histórico de Importações</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="text-xs">Arquivo</TableHead>
-                <TableHead className="text-xs">Data</TableHead>
-                <TableHead className="hidden text-xs sm:table-cell">Registros</TableHead>
-                <TableHead className="text-xs">Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {importHistory.slice(0, 5).map((record) => (
-                <TableRow key={record.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <FileSpreadsheet className="text-muted-foreground size-3.5" />
-                      <span className="text-xs font-medium">{record.arquivo}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground text-xs">{record.data}</TableCell>
-                  <TableCell className="text-muted-foreground hidden text-xs sm:table-cell">
-                    {record.quantidade_registros}
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      className={`flex w-fit items-center gap-1 ${statusStyles[record.status] || ''}`}
-                      variant="secondary"
-                    >
-                      {statusIcons[record.status]}
-                      {record.status}
-                    </Badge>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      <FadeIn delay={100}>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm font-medium">Histórico de Importações</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <FilterBar
+                customFilters={[
+                  {
+                    icon: ListFilter,
+                    label: 'Status',
+                    onChange: setStatusFilter,
+                    options: [
+                      { label: 'Todos os status', value: 'all' },
+                      { label: 'Concluído', value: 'Concluído' },
+                      { label: 'Em andamento', value: 'Em andamento' },
+                      { label: 'Erro', value: 'Erro' },
+                    ],
+                    placeholder: 'Status',
+                    value: statusFilter,
+                  },
+                ]}
+                hasActiveFilters={nameFilter !== '' || statusFilter !== 'all'}
+                nameFilter={{ onChange: setNameFilter, value: nameFilter }}
+                onClear={() => {
+                  setNameFilter('')
+                  setStatusFilter('all')
+                }}
+              />
+              <DataTable
+                columns={columns}
+                data={filteredHistory}
+                emptyMessage="Nenhuma importação encontrada."
+                keyExtractor={(row) => row.id}
+                pageSize={5}
+                pageSizeOptions={[5, 10, 20]}
+              />
+            </div>
+          </CardContent>
+        </Card>
+      </FadeIn>
     </div>
   )
 }

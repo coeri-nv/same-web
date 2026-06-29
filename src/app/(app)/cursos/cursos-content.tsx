@@ -1,151 +1,139 @@
 'use client'
 
 import { BookOpen, GraduationCap, MapPin, University } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
+import type { Column } from '@/components/ui/data-table'
 import type { Curso } from '@/types'
 
 import { EditCursoDialog } from '@/components/cursos/edit-curso-dialog'
 import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
+import { FadeIn } from '@/components/ui/fade-in'
+import { FilterBar } from '@/components/ui/filter-bar'
+import { PageHeader } from '@/components/ui/page-header'
+import { StatsCard } from '@/components/ui/stats-card'
 import { cursos } from '@/lib/mocks/courses'
 
 export function CursosContent() {
   const [coursesList, setCoursesList] = useState<Curso[]>(cursos)
+  const [nameFilter, setNameFilter] = useState('')
 
   function handleSave(id: string, data: Partial<Curso>) {
     setCoursesList((prev) => prev.map((curso) => (curso.id === id ? { ...curso, ...data } : curso)))
   }
 
+  const filteredCourses = useMemo(() => {
+    if (!nameFilter) return coursesList
+    return coursesList.filter((c) => c.nome.toLowerCase().includes(nameFilter.toLowerCase()))
+  }, [coursesList, nameFilter])
+
+  // No curso filter needed for cursos page since it IS the cursos page
+  // But we keep name filter and add campus/polo specific filters
+
+  const columns: Column<Curso>[] = [
+    {
+      accessorKey: 'nome',
+      cell: (row) => (
+        <div className="flex items-center gap-2">
+          <BookOpen className="text-muted-foreground hidden size-3.5 shrink-0 sm:block" />
+          <span className="text-xs font-medium">{row.nome}</span>
+        </div>
+      ),
+      header: 'Nome do Curso',
+      sortable: true,
+    },
+    {
+      accessorKey: 'campus',
+      cell: (row) => (
+        <Badge
+          className="bg-muted text-muted-foreground hover:bg-muted border-0 font-normal"
+          variant="secondary"
+        >
+          {row.campus}
+        </Badge>
+      ),
+      className: 'hidden md:table-cell',
+      header: 'Campus',
+    },
+    {
+      accessorKey: 'polo',
+      className: 'hidden sm:table-cell',
+      header: 'Polo',
+      sortable: true,
+    },
+    {
+      accessorKey: 'coordenacao',
+      className: 'hidden lg:table-cell text-muted-foreground max-w-40 truncate',
+      header: 'Coordenação',
+    },
+    {
+      accessorKey: 'duracao_meses',
+      cell: (row) => `${row.duracao_meses} meses`,
+      className: 'hidden lg:table-cell',
+      header: 'Duração',
+    },
+    {
+      accessorKey: 'acoes',
+      cell: (row) => <EditCursoDialog curso={row} onSave={handleSave} />,
+      className: 'w-20',
+      header: 'Ações',
+      headerClassName: 'w-20',
+    },
+  ]
+
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-lg font-semibold">Cursos</h2>
-        <p className="text-muted-foreground text-sm">
-          Gerenciamento dos cursos cadastrados no sistema
-        </p>
-      </div>
+      <PageHeader description="Gerenciamento dos cursos cadastrados no sistema" title="Cursos" />
 
-      {/* Stats cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-muted-foreground text-xs font-medium">
-              Total de Cursos
-            </CardTitle>
-            <BookOpen className="text-primary size-4" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{coursesList.length}</div>
-            <p className="text-muted-foreground text-[11px]">cursos ativos</p>
-          </CardContent>
-        </Card>
+      <FadeIn delay={50}>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatsCard
+            description="cursos ativos"
+            icon={BookOpen}
+            title="Total de Cursos"
+            value={coursesList.length}
+          />
+          <StatsCard
+            description="coordenações distintas"
+            icon={GraduationCap}
+            title="Coordenações"
+            value={new Set(coursesList.map((c) => c.coordenacao)).size}
+            variant="emerald"
+          />
+          <StatsCard
+            description="polos distintos"
+            icon={MapPin}
+            title="Polos"
+            value={new Set(coursesList.map((c) => c.polo)).size}
+            variant="amber"
+          />
+          <StatsCard
+            description="campi distintos"
+            icon={University}
+            title="Campi"
+            value={new Set(coursesList.map((c) => c.campus)).size}
+            variant="blue"
+          />
+        </div>
+      </FadeIn>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-muted-foreground text-xs font-medium">
-              Coordenações
-            </CardTitle>
-            <GraduationCap className="size-4 text-emerald-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {new Set(coursesList.map((c) => c.coordenacao)).size}
-            </div>
-            <p className="text-muted-foreground text-[11px]">coordenações distintas</p>
-          </CardContent>
-        </Card>
+      <FadeIn delay={100}>
+        <FilterBar
+          hasActiveFilters={nameFilter !== ''}
+          nameFilter={{ onChange: setNameFilter, value: nameFilter }}
+          onClear={() => setNameFilter('')}
+        />
+      </FadeIn>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-muted-foreground text-xs font-medium">Polos</CardTitle>
-            <MapPin className="size-4 text-amber-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{new Set(coursesList.map((c) => c.polo)).size}</div>
-            <p className="text-muted-foreground text-[11px]">polos distintos</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-muted-foreground text-xs font-medium">Campi</CardTitle>
-            <University className="size-4 text-blue-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {new Set(coursesList.map((c) => c.campus)).size}
-            </div>
-            <p className="text-muted-foreground text-[11px]">campi distintos</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Courses table */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm font-medium">Cursos Cadastrados</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="text-xs">Nome do Curso</TableHead>
-                <TableHead className="hidden text-xs md:table-cell">Campus</TableHead>
-                <TableHead className="hidden text-xs sm:table-cell">Polo</TableHead>
-                <TableHead className="hidden text-xs lg:table-cell">Coordenação</TableHead>
-                <TableHead className="w-20 text-xs">Ações</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {coursesList.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    className="text-muted-foreground py-10 text-center text-sm"
-                    colSpan={5}
-                  >
-                    Nenhum curso cadastrado.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                coursesList.map((curso) => (
-                  <TableRow key={curso.id}>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <BookOpen className="text-muted-foreground hidden size-3.5 shrink-0 sm:block" />
-                        <span className="text-xs font-medium">{curso.nome}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="hidden text-xs md:table-cell">
-                      <Badge
-                        className="bg-muted text-muted-foreground hover:bg-muted border-0 font-normal"
-                        variant="secondary"
-                      >
-                        {curso.campus}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="hidden text-xs sm:table-cell">{curso.polo}</TableCell>
-                    <TableCell className="text-muted-foreground hidden max-w-40 truncate text-xs lg:table-cell">
-                      {curso.coordenacao}
-                    </TableCell>
-                    <TableCell>
-                      <EditCursoDialog curso={curso} onSave={handleSave} />
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      <FadeIn delay={150}>
+        <DataTable
+          columns={columns}
+          data={filteredCourses}
+          emptyMessage="Nenhum curso cadastrado."
+          keyExtractor={(row) => row.id}
+        />
+      </FadeIn>
     </div>
   )
 }

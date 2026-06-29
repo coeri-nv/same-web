@@ -1,5 +1,5 @@
-import { TempoContent } from './tempo-content'
+import { TempoIntegralizacaoContent } from './tempo-integralizacao-content'
 
 export default function MonitoramentoTempoPage() {
-  return <TempoContent />
+  return <TempoIntegralizacaoContent />
 }

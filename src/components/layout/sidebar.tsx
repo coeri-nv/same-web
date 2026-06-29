@@ -12,6 +12,7 @@ import {
   Search,
   Users,
 } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -142,43 +143,62 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                     </div>
 
                     <nav className="flex flex-col gap-0.5">
-                      {section.items.map((item) => {
-                        const isActive =
-                          pathname === item.href || pathname.startsWith(item.href + '/')
+                      <AnimatePresence mode="popLayout">
+                        {section.items.map((item) => {
+                          const isActive =
+                            pathname === item.href || pathname.startsWith(item.href + '/')
 
-                        return (
-                          <Button
-                            asChild
-                            className={cn(
-                              'group relative h-10 w-full justify-start rounded-xl px-3 transition-all',
-                              isActive
-                                ? 'bg-sidebar-foreground/10 text-sidebar-foreground font-medium'
-                                : 'text-sidebar-foreground/65 hover:bg-sidebar-foreground/5 hover:text-sidebar-foreground',
-                            )}
-                            key={item.href}
-                            onClick={onClose}
-                            variant="ghost"
-                          >
-                            <Link className="flex w-full items-center gap-3" href={item.href}>
-                              <div
+                          return (
+                            <motion.div
+                              animate={{ opacity: 1 }}
+                              exit={{ opacity: 0 }}
+                              initial={{ opacity: 0 }}
+                              key={item.href}
+                              layout
+                              transition={{
+                                layout: {
+                                  duration: 0.3,
+                                  ease: [0.16, 1, 0.3, 1],
+                                },
+                                opacity: {
+                                  duration: 0.15,
+                                },
+                              }}
+                            >
+                              <Button
+                                asChild
                                 className={cn(
-                                  'bg-primary absolute top-1/2 left-0 h-5 w-1 -translate-y-1/2 rounded-r-full transition-all',
-                                  isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-40',
+                                  'group relative h-10 w-full justify-start rounded-xl px-3 transition-all duration-200',
+                                  isActive
+                                    ? 'bg-sidebar-foreground/10 text-sidebar-foreground font-medium'
+                                    : 'text-sidebar-foreground/65 hover:bg-sidebar-foreground/5 hover:text-sidebar-foreground',
                                 )}
-                              />
+                                key={item.href}
+                                onClick={onClose}
+                                variant="ghost"
+                              >
+                                <Link className="flex w-full items-center gap-3" href={item.href}>
+                                  <div
+                                    className={cn(
+                                      'bg-primary absolute top-1/2 left-0 h-5 w-1 -translate-y-1/2 rounded-r-full transition-all duration-200',
+                                      isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-40',
+                                    )}
+                                  />
 
-                              <item.icon
-                                className={cn(
-                                  'size-4 shrink-0',
-                                  isActive ? 'text-primary' : 'text-sidebar-foreground/50',
-                                )}
-                              />
+                                  <item.icon
+                                    className={cn(
+                                      'size-4 shrink-0 transition-all duration-200',
+                                      isActive ? 'text-primary' : 'text-sidebar-foreground/50',
+                                    )}
+                                  />
 
-                              <span>{item.label}</span>
-                            </Link>
-                          </Button>
-                        )
-                      })}
+                                  <span className="transition-all duration-200">{item.label}</span>
+                                </Link>
+                              </Button>
+                            </motion.div>
+                          )
+                        })}
+                      </AnimatePresence>
                     </nav>
                   </div>
                 ))

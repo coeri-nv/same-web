@@ -19,6 +19,8 @@ interface HeaderProps {
   onMenuClick: () => void
 }
 
+const hasUser = false
+
 export function Header({ onMenuClick }: HeaderProps) {
   const router = useRouter()
 
@@ -30,8 +32,8 @@ export function Header({ onMenuClick }: HeaderProps) {
     <header className="bg-background/95 supports-backdrop-filter:bg-background/60 sticky top-0 z-30 flex h-14 items-center gap-4 border-b px-4 backdrop-blur lg:px-6">
       {/* Mobile menu button */}
       <Button className="lg:hidden" onClick={onMenuClick} size="icon" variant="ghost">
-        <Menu className="h-5 w-5" />
-        <span className="sr-only">Toggle menu</span>
+        <Menu className="size-5" />
+        <span className="sr-only">Abrir menu</span>
       </Button>
 
       {/* System info */}
@@ -49,35 +51,37 @@ export function Header({ onMenuClick }: HeaderProps) {
       <div className="flex items-center gap-2">
         <ModeToggle />
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              className="flex cursor-pointer items-center gap-2 p-0 pl-2 outline-none"
-              variant="ghost"
-            >
-              <Avatar className="size-8">
-                <AvatarFallback className="bg-primary text-primary-foreground text-xs font-medium">
-                  AD
-                </AvatarFallback>
-              </Avatar>
-              <div className="hidden flex-col text-left md:flex">
-                <span className="text-xs font-medium">Ana Dias</span>
-                <span className="text-muted-foreground text-[10px]">CEREL</span>
+        {hasUser && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                className="flex cursor-pointer items-center gap-2 p-0 pl-2 outline-none"
+                variant="ghost"
+              >
+                <Avatar className="size-8">
+                  <AvatarFallback className="bg-primary text-primary-foreground text-xs font-medium">
+                    AD
+                  </AvatarFallback>
+                </Avatar>
+                <div className="hidden flex-col text-left md:flex">
+                  <span className="text-xs font-medium">Ana Dias</span>
+                  <span className="text-muted-foreground text-[10px]">CEREL</span>
+                </div>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <div className="px-2 py-1.5">
+                <p className="text-sm font-medium">Ana Dias</p>
+                <p className="text-muted-foreground text-xs">ana.dias@ifms.edu.br</p>
               </div>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
-            <div className="px-2 py-1.5">
-              <p className="text-sm font-medium">Ana Dias</p>
-              <p className="text-muted-foreground text-xs">ana.dias@ifms.edu.br</p>
-            </div>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleLogout} variant="destructive">
-              <LogOut className="size-4" />
-              Sair
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={handleLogout} variant="destructive">
+                <LogOut className="size-4" />
+                Sair
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
     </header>
   )

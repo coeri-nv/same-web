@@ -1,159 +1,273 @@
 'use client'
 
-import { CalendarCheck, GraduationCap, Trophy } from 'lucide-react'
-import { useMemo } from 'react'
+import { Briefcase, CalendarCheck, FileText, GraduationCap, Sparkles, Trophy } from 'lucide-react'
+import { useMemo, useState } from 'react'
+
+import type { Column } from '@/components/ui/data-table'
+import type { Student } from '@/types'
 
 import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
+import { ObservationCard } from '@/components/observation-card'
 import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { DataTable } from '@/components/ui/data-table'
+import { FadeIn } from '@/components/ui/fade-in'
+import { FilterBar } from '@/components/ui/filter-bar'
+import { PageHeader } from '@/components/ui/page-header'
+import { StatsCard } from '@/components/ui/stats-card'
 import { students } from '@/lib/mocks/students'
+import { cn } from '@/lib/utils'
 
 export function ConcluintesContent() {
   const concluintes = useMemo(() => students.filter((s) => s.situacao === 'Concluinte'), [])
 
+  const [nameFilter, setNameFilter] = useState('')
+  const [courseFilter, setCourseFilter] = useState('all')
+  const [periodFilter, setPeriodFilter] = useState('all')
+  const [tccFilter, setTccFilter] = useState('all')
+  const [estagioFilter, setEstagioFilter] = useState('all')
+  const [atividadeFilter, setAtividadeFilter] = useState('all')
+
+  const tccOptions = useMemo(() => {
+    const values = [...new Set(concluintes.map((s) => s.tcc))]
+    return values.map((v) => ({ label: v, value: v }))
+  }, [concluintes])
+
+  const estagioOptions = useMemo(() => {
+    const values = [...new Set(concluintes.map((s) => s.estagio))]
+    return values.map((v) => ({ label: v, value: v }))
+  }, [concluintes])
+
+  const atividadeOptions = useMemo(() => {
+    const values = [...new Set(concluintes.map((s) => s.atividade_complementar))]
+    return values.map((v) => ({ label: v, value: v }))
+  }, [concluintes])
+
+  const filteredStudents = useMemo(() => {
+    return concluintes.filter((student) => {
+      if (nameFilter && !student.nome_estudante.toLowerCase().includes(nameFilter.toLowerCase())) {
+        return false
+      }
+      if (courseFilter !== 'all' && student.curso !== courseFilter) return false
+      if (periodFilter !== 'all' && student.periodo_entrada !== periodFilter) return false
+      if (tccFilter !== 'all' && student.tcc !== tccFilter) return false
+      if (estagioFilter !== 'all' && student.estagio !== estagioFilter) return false
+      if (atividadeFilter !== 'all' && student.atividade_complementar !== atividadeFilter)
+        return false
+      return true
+    })
+  }, [
+    concluintes,
+    nameFilter,
+    courseFilter,
+    periodFilter,
+    tccFilter,
+    estagioFilter,
+    atividadeFilter,
+  ])
+
   const stats = useMemo(() => {
-    const total = concluintes.length
-    const previstosEsteSemestre = concluintes.filter(
+    const total = filteredStudents.length
+    const previstosEsteSemestre = filteredStudents.filter(
       (s) => s.data_provavel_conclusao >= '2025-06-01' && s.data_provavel_conclusao <= '2025-12-31',
     ).length
-    const tccAprovado = concluintes.filter((s) => s.tcc === 'Aprovado').length
+    const tccAprovado = filteredStudents.filter((s) => s.tcc === 'Aprovado').length
 
     return { previstosEsteSemestre, tccAprovado, total }
-  }, [concluintes])
+  }, [filteredStudents])
+
+  const columns: Column<Student>[] = [
+    {
+      accessorKey: 'nome_estudante',
+      cell: (row) => (
+        <div>
+          <p className="text-xs font-medium">{row.nome_estudante}</p>
+          <p className="text-muted-foreground text-[10px]">{row.matricula}</p>
+        </div>
+      ),
+      header: 'Aluno',
+      sortable: true,
+    },
+    {
+      accessorKey: 'curso',
+      className: 'hidden md:table-cell text-muted-foreground max-w-35 truncate',
+      header: 'Curso',
+      sortable: true,
+    },
+    {
+      accessorKey: 'integralizacao_porcentagem_disciplinas',
+      cell: (row) => <IntegralizationBar value={row.integralizacao_porcentagem_disciplinas} />,
+      header: 'Integralização',
+    },
+    {
+      accessorKey: 'tcc',
+      cell: (row) => (
+        <Badge
+          className={
+            row.tcc === 'Aprovado'
+              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400'
+              : 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400'
+          }
+          variant="secondary"
+        >
+          {row.tcc === 'Aprovado' ? '✓ Aprovado' : row.tcc}
+        </Badge>
+      ),
+      className: 'hidden sm:table-cell',
+      header: 'TCC',
+    },
+    {
+      accessorKey: 'estagio',
+      cell: (row) => (
+        <Badge
+          className={
+            row.estagio === 'Concluído'
+              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400'
+              : 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400'
+          }
+          variant="secondary"
+        >
+          {row.estagio === 'Concluído' ? '✓ Concluído' : row.estagio}
+        </Badge>
+      ),
+      className: 'hidden sm:table-cell',
+      header: 'Estágio',
+    },
+    {
+      accessorKey: 'atividade_complementar',
+      cell: (row) => (
+        <Badge
+          className={cn(
+            'font-medium',
+            row.atividade_complementar === 'Concluído'
+              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400'
+              : row.atividade_complementar === 'Em andamento'
+                ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400'
+                : 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400',
+          )}
+          variant="secondary"
+        >
+          {row.atividade_complementar === 'Concluído'
+            ? '✓ Concluído'
+            : row.atividade_complementar === 'Em andamento'
+              ? 'Em andamento'
+              : row.atividade_complementar}
+        </Badge>
+      ),
+      className: 'hidden lg:table-cell',
+      header: 'Ativ. Complementar',
+    },
+    {
+      accessorKey: 'data_provavel_conclusao',
+      className: 'text-muted-foreground',
+      header: 'Conclusão Prevista',
+    },
+  ]
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-lg font-semibold">Concluintes</h2>
-        <p className="text-muted-foreground text-sm">
-          Acompanhamento de estudantes em fase de conclusão
-        </p>
-      </div>
+      <PageHeader
+        description="Acompanhamento de estudantes em fase de conclusão"
+        title="Concluintes"
+      />
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-muted-foreground text-xs font-medium">
-              Total de Concluintes
-            </CardTitle>
-            <GraduationCap className="size-4 text-blue-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-blue-500">{stats.total}</div>
-            <p className="text-muted-foreground text-[11px]">estudantes</p>
-          </CardContent>
-        </Card>
+      <FadeIn delay={50}>
+        <ObservationCard>
+          <p>
+            Lista os estudantes <strong>cursando</strong> que estão no{' '}
+            <strong>último período do curso</strong>, em <strong>fase de conclusão</strong>.
+          </p>
+          <p>
+            Essa relação auxilia a coordenação no acompanhamento dos estudantes que estão próximos
+            da conclusão do curso, permitindo verificar pendências acadêmicas e apoiar a finalização
+            do curso.
+          </p>
+        </ObservationCard>
+      </FadeIn>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-muted-foreground text-xs font-medium">
-              Conclusão Prevista este Semestre
-            </CardTitle>
-            <CalendarCheck className="size-4 text-emerald-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-emerald-500">{stats.previstosEsteSemestre}</div>
-            <p className="text-muted-foreground text-[11px]">estudantes</p>
-          </CardContent>
-        </Card>
+      <FadeIn delay={100}>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <StatsCard
+            description="estudantes"
+            icon={GraduationCap}
+            title="Total de Concluintes"
+            value={stats.total}
+            variant="blue"
+          />
+          <StatsCard
+            description="estudantes"
+            icon={CalendarCheck}
+            title="Conclusão Prevista este Semestre"
+            value={stats.previstosEsteSemestre}
+            variant="emerald"
+          />
+          <StatsCard
+            description={`de ${stats.total} concluintes`}
+            icon={Trophy}
+            title="TCC Aprovado"
+            value={stats.tccAprovado}
+            variant="amber"
+          />
+        </div>
+      </FadeIn>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-muted-foreground text-xs font-medium">
-              TCC Aprovado
-            </CardTitle>
-            <Trophy className="size-4 text-amber-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-amber-500">{stats.tccAprovado}</div>
-            <p className="text-muted-foreground text-[11px]">de {stats.total} concluintes</p>
-          </CardContent>
-        </Card>
-      </div>
+      <FadeIn delay={150}>
+        <FilterBar
+          courseFilter={{ onChange: setCourseFilter, value: courseFilter }}
+          customFilters={[
+            {
+              icon: FileText,
+              label: 'TCC',
+              onChange: setTccFilter,
+              options: [{ label: 'Todos', value: 'all' }, ...tccOptions],
+              placeholder: 'TCC',
+              value: tccFilter,
+            },
+            {
+              icon: Briefcase,
+              label: 'Estágio',
+              onChange: setEstagioFilter,
+              options: [{ label: 'Todos', value: 'all' }, ...estagioOptions],
+              placeholder: 'Estágio',
+              value: estagioFilter,
+            },
+            {
+              icon: Sparkles,
+              label: 'Ativ. Complementar',
+              onChange: setAtividadeFilter,
+              options: [{ label: 'Todos', value: 'all' }, ...atividadeOptions],
+              placeholder: 'Ativ. Complementar',
+              value: atividadeFilter,
+            },
+          ]}
+          hasActiveFilters={
+            nameFilter !== '' ||
+            courseFilter !== 'all' ||
+            periodFilter !== 'all' ||
+            tccFilter !== 'all' ||
+            estagioFilter !== 'all' ||
+            atividadeFilter !== 'all'
+          }
+          nameFilter={{ onChange: setNameFilter, value: nameFilter }}
+          onClear={() => {
+            setNameFilter('')
+            setCourseFilter('all')
+            setPeriodFilter('all')
+            setTccFilter('all')
+            setEstagioFilter('all')
+            setAtividadeFilter('all')
+          }}
+          periodFilter={{ onChange: setPeriodFilter, value: periodFilter }}
+        />
+      </FadeIn>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm font-medium">Lista de Concluintes</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="text-xs">Aluno</TableHead>
-                <TableHead className="hidden text-xs md:table-cell">Curso</TableHead>
-                <TableHead className="text-xs">Integralização</TableHead>
-                <TableHead className="hidden text-xs sm:table-cell">TCC</TableHead>
-                <TableHead className="hidden text-xs sm:table-cell">Estágio</TableHead>
-                <TableHead className="text-xs">Conclusão Prevista</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {concluintes.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    className="text-muted-foreground py-10 text-center text-sm"
-                    colSpan={6}
-                  >
-                    Nenhum concluinte encontrado.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                concluintes.map((student) => (
-                  <TableRow key={student.id}>
-                    <TableCell>
-                      <div>
-                        <p className="text-xs font-medium">{student.nome_estudante}</p>
-                        <p className="text-muted-foreground text-[10px]">{student.matricula}</p>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground hidden max-w-35 truncate text-xs md:table-cell">
-                      {student.curso}
-                    </TableCell>
-                    <TableCell className="min-w-30">
-                      <IntegralizationBar value={student.integralizacao_porcentagem_disciplinas} />
-                    </TableCell>
-                    <TableCell className="hidden sm:table-cell">
-                      <Badge
-                        className={
-                          student.tcc === 'Aprovado'
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400'
-                            : 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400'
-                        }
-                        variant="secondary"
-                      >
-                        {student.tcc === 'Aprovado' ? '✓ Aprovado' : student.tcc}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="hidden sm:table-cell">
-                      <Badge
-                        className={
-                          student.estagio === 'Concluído'
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400'
-                            : 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400'
-                        }
-                        variant="secondary"
-                      >
-                        {student.estagio === 'Concluído' ? '✓ Concluído' : student.estagio}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground text-xs">
-                      {student.data_provavel_conclusao}
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      <FadeIn delay={200}>
+        <DataTable
+          columns={columns}
+          data={filteredStudents}
+          emptyMessage="Nenhum concluinte encontrado."
+          keyExtractor={(row) => row.id}
+        />
+      </FadeIn>
     </div>
   )
 }

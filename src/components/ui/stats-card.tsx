@@ -1,0 +1,99 @@
+import { type LucideIcon } from 'lucide-react'
+
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
+
+const colorVariants = {
+  amber: 'text-amber-600 dark:text-amber-400',
+  blue: 'text-blue-600 dark:text-blue-400',
+  default: 'text-foreground',
+  emerald: 'text-emerald-600 dark:text-emerald-400',
+  red: 'text-red-600 dark:text-red-400',
+  violet: 'text-violet-600 dark:text-violet-400',
+} as const
+
+const bgVariants = {
+  amber: 'bg-amber-100 dark:bg-amber-900/30',
+  blue: 'bg-blue-100 dark:bg-blue-900/30',
+  default: 'bg-primary/10',
+  emerald: 'bg-emerald-100 dark:bg-emerald-900/30',
+  red: 'bg-red-100 dark:bg-red-900/30',
+  violet: 'bg-violet-100 dark:bg-violet-900/30',
+} as const
+
+const iconVariants = {
+  amber: 'text-amber-600 dark:text-amber-400',
+  blue: 'text-blue-600 dark:text-blue-400',
+  default: 'text-primary',
+  emerald: 'text-emerald-600 dark:text-emerald-400',
+  red: 'text-red-600 dark:text-red-400',
+  violet: 'text-violet-600 dark:text-violet-400',
+} as const
+
+// Compact variant for inline stat cards (like in calendarios)
+interface StatsCardCompactProps {
+  icon: LucideIcon
+  title: string
+  value: number | string
+  variant?: keyof typeof colorVariants
+}
+
+interface StatsCardProps {
+  description?: string
+  icon?: LucideIcon
+  iconBg?: boolean
+  title: string
+  trend?: {
+    direction: 'down' | 'up'
+    label: string
+  }
+  value: number | string
+  variant?: keyof typeof colorVariants
+}
+
+export function StatsCard({
+  description,
+  icon: Icon,
+  iconBg = true,
+  title,
+  value,
+  variant = 'default',
+}: StatsCardProps) {
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <CardTitle className="text-muted-foreground text-xs font-medium">{title}</CardTitle>
+        {Icon && (
+          <div className={cn('rounded-lg p-1.5', iconBg && bgVariants[variant])}>
+            <Icon className={cn('size-4', iconVariants[variant])} />
+          </div>
+        )}
+      </CardHeader>
+      <CardContent>
+        <div className={cn('text-2xl font-bold', colorVariants[variant])}>{value}</div>
+        {description && <p className="text-muted-foreground text-[11px]">{description}</p>}
+      </CardContent>
+    </Card>
+  )
+}
+
+export function StatsCardCompact({
+  icon: Icon,
+  title,
+  value,
+  variant = 'default',
+}: StatsCardCompactProps) {
+  return (
+    <Card>
+      <div className="flex items-center gap-3 p-4">
+        <div className={cn('rounded-lg p-2', bgVariants[variant])}>
+          <Icon className={cn('size-5', iconVariants[variant])} />
+        </div>
+        <div>
+          <p className="text-muted-foreground text-xs font-medium">{title}</p>
+          <p className={cn('text-2xl font-bold', colorVariants[variant])}>{value}</p>
+        </div>
+      </div>
+    </Card>
+  )
+}
