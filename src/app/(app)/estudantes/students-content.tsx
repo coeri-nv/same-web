@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react'
 
 import type { StudentFiltersValues } from '@/components/estudantes/student-filters'
 import type { Column } from '@/components/ui/data-table'
-import type { Student } from '@/types'
+import type { Student, StudentEnrollment } from '@/types'
 
 import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
 import { SituationBadge } from '@/components/estudantes/situation-badge'
@@ -27,6 +27,19 @@ import { students } from '@/lib/mocks/students'
 
 const situacoes = ['Cursando', 'Trancado', 'Concluinte']
 
+/**
+ * Each row in the student listing represents a single academic bond (vínculo).
+ * A student with multiple vínculos will appear multiple times in the list.
+ */
+interface StudentVinculoRow {
+  /** Unique key for this row (studentId + vinculoId) */
+  rowKey: string
+  /** Reference back to the parent student */
+  student: Student
+  /** The specific vínculo/enrollment this row represents */
+  vinculo: StudentEnrollment
+}
+
 export function StudentsContent() {
   const [filters, setFilters] = useState<StudentFiltersValues>({
     curso: 'all',
@@ -39,72 +52,141 @@ export function StudentsContent() {
     setFilters((prev) => ({ ...prev, [key]: value }))
   }
 
-  const filteredStudents = useMemo(() => {
-    return students
-      .filter((student) => {
+  /** Flatten students into one row per vínculo, then filter */
+  const filteredRows = useMemo(() => {
+    const rows: StudentVinculoRow[] = []
+
+    for (const student of students) {
+      const vinculos = student.vinculos?.length ? student.vinculos : []
+
+      if (vinculos.length === 0) {
+        // Student has no vínculos — still show them using deprecated fields as fallback
+        if (
+          (filters.nome &&
+            !student.nome_estudante.toLowerCase().includes(filters.nome.toLowerCase())) ||
+          (filters.curso !== 'all' && student.curso !== filters.curso) ||
+          (filters.situacao !== 'all' && student.situacao !== filters.situacao) ||
+          (filters.periodo !== 'all' && student.periodo_entrada !== filters.periodo)
+        ) {
+          continue
+        }
+
+        rows.push({
+          rowKey: `${student.id}-fallback`,
+          student,
+          vinculo: {
+            atividade_complementar: student.atividade_complementar,
+            coordenacao: student.coordenacao,
+            curso: student.curso,
+            cursoId: student.cursoId,
+            data_de_ingresso: student.data_de_ingresso,
+            data_provavel_conclusao: student.data_provavel_conclusao,
+            estagio: student.estagio,
+            id: `${student.id}-fallback`,
+            integralizacao_porcentagem_disciplinas: student.integralizacao_porcentagem_disciplinas,
+            matriz_de_vinculo: student.matriz_de_vinculo,
+            periodo_entrada: student.periodo_entrada,
+            polo: student.polo,
+            situacao: student.situacao,
+            tcc: student.tcc,
+            ultima_modificacao_status: student.ultima_modificacao_status,
+          },
+        })
+        continue
+      }
+
+      for (const vinculo of vinculos) {
+        // Name filter applies to the student, not the vínculo
         if (
           filters.nome &&
           !student.nome_estudante.toLowerCase().includes(filters.nome.toLowerCase())
         ) {
-          return false
+          continue
         }
 
-        if (filters.curso !== 'all' && student.curso !== filters.curso) {
-          return false
+        // Course filter applies to the vínculo's course
+        if (filters.curso !== 'all' && vinculo.curso !== filters.curso) {
+          continue
         }
 
-        if (filters.situacao !== 'all' && student.situacao !== filters.situacao) {
-          return false
+        // Situation filter applies to the vínculo's situation
+        if (filters.situacao !== 'all' && vinculo.situacao !== filters.situacao) {
+          continue
         }
 
-        if (filters.periodo !== 'all' && student.periodo_entrada !== filters.periodo) {
-          return false
+        // Period filter applies to the vínculo's period
+        if (filters.periodo !== 'all' && vinculo.periodo_entrada !== filters.periodo) {
+          continue
         }
 
-        return true
-      })
-      .sort((a, b) => a.nome_estudante.localeCompare(b.nome_estudante, 'pt-BR'))
+        rows.push({
+          rowKey: `${student.id}-${vinculo.id}`,
+          student,
+          vinculo,
+        })
+      }
+    }
+
+    rows.sort((a, b) => a.student.nome_estudante.localeCompare(b.student.nome_estudante, 'pt-BR'))
+
+    return rows
   }, [filters])
 
-  const columns: Column<Student>[] = [
+  const columns: Column<StudentVinculoRow>[] = [
     {
-      accessorKey: 'nome_estudante',
+      accessorKey: 'student.nome_estudante',
       cell: (row) => (
         <div>
-          <p className="text-xs font-medium">{row.nome_estudante}</p>
-          <p className="text-muted-foreground text-[10px]">{row.matricula}</p>
+          <p className="text-xs font-medium">{row.student.nome_estudante}</p>
+          <p className="text-muted-foreground text-[10px]">{row.student.matricula}</p>
         </div>
       ),
       header: 'Aluno',
       sortable: true,
+      sortValue: (row) => row.student.nome_estudante,
     },
     {
-      accessorKey: 'curso',
-      className: 'hidden md:table-cell text-muted-foreground max-w-40 truncate',
+      accessorKey: 'vinculo.curso',
+      cell: (row) => (
+        <span className="text-muted-foreground max-w-50 truncate text-xs">{row.vinculo.curso}</span>
+      ),
+      className: 'hidden md:table-cell text-muted-foreground max-w-50 truncate',
       header: 'Curso',
       sortable: true,
+      sortValue: (row) => row.vinculo.curso,
     },
     {
-      accessorKey: 'situacao',
-      cell: (row) => <SituationBadge situacao={row.situacao} />,
+      accessorKey: 'vinculo.situacao',
+      cell: (row) => <SituationBadge situacao={row.vinculo.situacao} />,
       header: 'Situação',
+      sortable: true,
+      sortValue: (row) => row.vinculo.situacao,
     },
     {
-      accessorKey: 'integralizacao_porcentagem_disciplinas',
-      cell: (row) => <IntegralizationBar value={row.integralizacao_porcentagem_disciplinas} />,
+      accessorKey: 'vinculo.integralizacao_porcentagem_disciplinas',
+      cell: (row) => (
+        <IntegralizationBar value={row.vinculo.integralizacao_porcentagem_disciplinas} />
+      ),
       className: 'hidden sm:table-cell min-w-30',
       header: 'Integralização',
+      sortable: true,
+      sortValue: (row) => row.vinculo.integralizacao_porcentagem_disciplinas,
     },
     {
-      accessorKey: 'data_provavel_conclusao',
+      accessorKey: 'vinculo.data_provavel_conclusao',
+      cell: (row) => (
+        <span className="text-muted-foreground text-xs">{row.vinculo.data_provavel_conclusao}</span>
+      ),
       className: 'hidden lg:table-cell text-muted-foreground',
       header: 'Conclusão Prevista',
+      sortable: true,
+      sortValue: (row) => row.vinculo.data_provavel_conclusao,
     },
     {
       accessorKey: 'acoes',
       cell: (row) => (
         <Button asChild className="size-8" size="icon" variant="ghost">
-          <Link href={dynamicRoutes.estudante(row.id)}>
+          <Link href={dynamicRoutes.estudante(row.student.id)}>
             <Eye className="size-3.5" />
             <span className="sr-only">Visualizar</span>
           </Link>
@@ -167,9 +249,9 @@ export function StudentsContent() {
       <FadeIn delay={100}>
         <DataTable
           columns={columns}
-          data={filteredStudents}
+          data={filteredRows}
           emptyMessage="Nenhum estudante encontrado."
-          keyExtractor={(row) => row.id}
+          keyExtractor={(row) => row.rowKey}
         />
       </FadeIn>
     </div>

@@ -14,7 +14,10 @@ export function StudentsByCourse({ students }: StudentsByCourseProps) {
   const data = useMemo(() => {
     const counts: Record<string, number> = {}
     students.forEach((s) => {
-      counts[s.curso] = (counts[s.curso] || 0) + 1
+      const cursos = s.vinculos?.length ? [...new Set(s.vinculos.map((v) => v.curso))] : [s.curso]
+      cursos.forEach((curso) => {
+        counts[curso] = (counts[curso] || 0) + 1
+      })
     })
     return Object.entries(counts)
       .map(([name, value]) => ({ name: name.split(' em ')[1] || name, value }))

@@ -204,7 +204,7 @@ export function FilterBar({
       {onClear && hasActiveFilters && (
         <div className="flex flex-col justify-end gap-1.5 self-stretch">
           {/* Spacer to align with label row height of other filters */}
-          <div className="invisible h-[18px]" />
+          <div className="invisible h-4.5" />
           <Button className="h-10 gap-1.5 text-xs" onClick={onClear} size="sm" variant="outline">
             <RotateCcw className="size-3.5" />
             Limpar filtros

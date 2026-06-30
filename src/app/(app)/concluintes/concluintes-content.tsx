@@ -15,10 +15,16 @@ import { FilterBar } from '@/components/ui/filter-bar'
 import { PageHeader } from '@/components/ui/page-header'
 import { StatsCard } from '@/components/ui/stats-card'
 import { students } from '@/lib/mocks/students'
-import { cn } from '@/lib/utils'
+import { cn, getStudentCourses, studentHasCourse } from '@/lib/utils'
 
 export function ConcluintesContent() {
-  const concluintes = useMemo(() => students.filter((s) => s.situacao === 'Concluinte'), [])
+  const concluintes = useMemo(
+    () =>
+      students.filter(
+        (s) => s.vinculos?.some((v) => v.situacao === 'Concluinte') || s.situacao === 'Concluinte',
+      ),
+    [],
+  )
 
   const [nameFilter, setNameFilter] = useState('')
   const [courseFilter, setCourseFilter] = useState('all')
@@ -47,7 +53,7 @@ export function ConcluintesContent() {
       if (nameFilter && !student.nome_estudante.toLowerCase().includes(nameFilter.toLowerCase())) {
         return false
       }
-      if (courseFilter !== 'all' && student.curso !== courseFilter) return false
+      if (!studentHasCourse(student, courseFilter)) return false
       if (periodFilter !== 'all' && student.periodo_entrada !== periodFilter) return false
       if (tccFilter !== 'all' && student.tcc !== tccFilter) return false
       if (estagioFilter !== 'all' && student.estagio !== estagioFilter) return false
@@ -89,9 +95,13 @@ export function ConcluintesContent() {
     },
     {
       accessorKey: 'curso',
-      className: 'hidden md:table-cell text-muted-foreground max-w-35 truncate',
-      header: 'Curso',
+      cell: (row) => (
+        <span className="text-muted-foreground truncate text-xs">{getStudentCourses(row)}</span>
+      ),
+      className: 'hidden md:table-cell text-muted-foreground max-w-45 truncate',
+      header: 'Cursos',
       sortable: true,
+      sortValue: (row) => getStudentCourses(row),
     },
     {
       accessorKey: 'integralizacao_porcentagem_disciplinas',

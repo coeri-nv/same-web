@@ -3,8 +3,10 @@
 import {
   ArrowLeft,
   BookOpen,
+  Calendar,
   CheckCircle2,
   GraduationCap,
+  LayoutGrid,
   Mail,
   MapPin,
   Phone,
@@ -23,6 +25,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { FadeIn } from '@/components/ui/fade-in'
+import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { routes } from '@/config/routes'
 import { students } from '@/lib/mocks/students'
@@ -163,7 +166,35 @@ export function StudentProfileContent({ id }: StudentProfileContentProps) {
               )}
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-6">
+            {/* Summary overview of all vínculos */}
+            {multipleVinculos && (
+              <div className="bg-muted/30 rounded-lg border p-3">
+                <div className="mb-2 flex items-center gap-2">
+                  <LayoutGrid className="text-muted-foreground size-3.5" />
+                  <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
+                    Resumo dos Vínculos
+                  </span>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {vinculos.map((v) => (
+                    <div
+                      className="bg-background flex items-center justify-between gap-2 rounded-md border px-3 py-2"
+                      key={v.id}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-medium">{v.curso}</p>
+                        <p className="text-muted-foreground text-[10px]">
+                          Ingresso: {v.periodo_entrada}
+                        </p>
+                      </div>
+                      <SituationBadge className="shrink-0 text-[10px]" situacao={v.situacao} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {multipleVinculos ? (
               <Tabs
                 defaultValue={vinculos[0]?.id}
@@ -171,12 +202,13 @@ export function StudentProfileContent({ id }: StudentProfileContentProps) {
                 value={activeVinculo?.id}
               >
                 <TabsList className="mb-4 w-full flex-nowrap overflow-x-auto">
-                  {vinculos.map((v) => (
+                  {vinculos.map((v, idx) => (
                     <TabsTrigger
                       className="gap-2 text-xs whitespace-nowrap"
                       key={v.id}
                       value={v.id}
                     >
+                      <span>{idx + 1}º Vínculo</span>
                       <span
                         className={cn(
                           'inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium',
@@ -222,41 +254,78 @@ function EnrollmentDetail({ enrollment }: { enrollment: StudentEnrollment }) {
 
   return (
     <div className="space-y-6">
-      {/* Enrollment info */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardContent className="pt-4">
-            <p className="text-muted-foreground text-xs">Curso</p>
-            <p className="mt-1 text-sm font-medium">{enrollment.curso}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-4">
-            <p className="text-muted-foreground text-xs">Coordenação</p>
-            <p className="mt-1 text-sm">{enrollment.coordenacao}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-4">
-            <p className="text-muted-foreground text-xs">Ingresso</p>
-            <p className="mt-1 text-sm">{enrollment.periodo_entrada}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-4">
-            <p className="text-muted-foreground text-xs">Conclusão Prevista</p>
-            <p className="mt-1 text-sm">{enrollment.data_provavel_conclusao}</p>
-          </CardContent>
-        </Card>
+      {/* Enrollment info header */}
+      <div className="bg-muted/20 rounded-lg border px-4 py-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="bg-primary/10 flex size-10 items-center justify-center rounded-full">
+              <GraduationCap className="text-primary size-5" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold">{enrollment.curso}</p>
+              <p className="text-muted-foreground text-xs">{enrollment.coordenacao}</p>
+            </div>
+          </div>
+          <SituationBadge situacao={enrollment.situacao} />
+        </div>
+      </div>
+
+      {/* Key dates */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="flex items-center gap-3 rounded-lg border px-3 py-2.5">
+          <Calendar className="text-muted-foreground size-4 shrink-0" />
+          <div>
+            <p className="text-muted-foreground text-[10px] font-medium tracking-wider uppercase">
+              Ingresso
+            </p>
+            <p className="text-xs font-medium">{enrollment.periodo_entrada}</p>
+            <p className="text-muted-foreground text-[10px]">
+              {new Date(enrollment.data_de_ingresso).toLocaleDateString('pt-BR')}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3 rounded-lg border px-3 py-2.5">
+          <MapPin className="text-muted-foreground size-4 shrink-0" />
+          <div>
+            <p className="text-muted-foreground text-[10px] font-medium tracking-wider uppercase">
+              Polo
+            </p>
+            <p className="text-xs font-medium">{enrollment.polo}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3 rounded-lg border px-3 py-2.5">
+          <BookOpen className="text-muted-foreground size-4 shrink-0" />
+          <div>
+            <p className="text-muted-foreground text-[10px] font-medium tracking-wider uppercase">
+              Conclusão Prevista
+            </p>
+            <p className="text-xs font-medium">{enrollment.data_provavel_conclusao}</p>
+          </div>
+        </div>
       </div>
 
       {/* Academic Progress */}
       <div>
         <div className="mb-3 flex items-center justify-between">
-          <h4 className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-            Progresso Acadêmico
-          </h4>
-          <Badge className="text-xs" variant="secondary">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="text-muted-foreground size-3.5" />
+            <h4 className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
+              Progresso Acadêmico
+            </h4>
+          </div>
+          <Badge
+            className={cn(
+              'text-xs',
+              enrollment.integralizacao_porcentagem_disciplinas >= 75 &&
+                'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
+              enrollment.integralizacao_porcentagem_disciplinas >= 50 &&
+                enrollment.integralizacao_porcentagem_disciplinas < 75 &&
+                'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
+              enrollment.integralizacao_porcentagem_disciplinas < 50 &&
+                'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
+            )}
+            variant="secondary"
+          >
             {enrollment.integralizacao_porcentagem_disciplinas}% integralizado
           </Badge>
         </div>
@@ -271,6 +340,21 @@ function EnrollmentDetail({ enrollment }: { enrollment: StudentEnrollment }) {
           <ProgressCard label="TCC" status={tccStatus} />
           <ProgressCard label="Estágio" status={estagioStatus} />
           <ProgressCard label="Atividades Complementares" status={atividadeStatus} />
+        </div>
+      </div>
+
+      {/* Additional info */}
+      <Separator />
+      <div className="grid gap-4 text-xs sm:grid-cols-2">
+        <div>
+          <span className="text-muted-foreground">Matriz de Vínculo: </span>
+          <span className="font-mono font-medium">{enrollment.matriz_de_vinculo}</span>
+        </div>
+        <div>
+          <span className="text-muted-foreground">Última alteração de status: </span>
+          <span className="font-medium">
+            {new Date(enrollment.ultima_modificacao_status).toLocaleDateString('pt-BR')}
+          </span>
         </div>
       </div>
     </div>
@@ -326,7 +410,7 @@ function ProgressCard({
   status: { color: string; label: string }
 }) {
   return (
-    <Card>
+    <Card className="transition-shadow hover:shadow-sm">
       <CardContent className="pt-4">
         <div className="space-y-2">
           <p className="text-muted-foreground text-xs">{label}</p>

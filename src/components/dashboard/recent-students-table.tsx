@@ -19,6 +19,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { routes } from '@/config/routes'
+import { getStudentCourses } from '@/lib/utils'
 
 interface RecentStudentsTableProps {
   students: Student[]
@@ -54,7 +55,7 @@ export function RecentStudentsTable({ students }: RecentStudentsTableProps) {
             <TableRow>
               <TableHead className="text-xs">Matrícula</TableHead>
               <TableHead className="text-xs">Nome</TableHead>
-              <TableHead className="text-xs">Curso</TableHead>
+              <TableHead className="text-xs">Cursos</TableHead>
               <TableHead className="text-xs">Situação</TableHead>
               <TableHead className="text-xs">Integralização</TableHead>
             </TableRow>
@@ -64,8 +65,8 @@ export function RecentStudentsTable({ students }: RecentStudentsTableProps) {
               <TableRow key={student.id}>
                 <TableCell className="font-mono text-xs">{student.matricula}</TableCell>
                 <TableCell className="text-xs font-medium">{student.nome_estudante}</TableCell>
-                <TableCell className="text-muted-foreground max-w-30 truncate text-xs">
-                  {student.curso}
+                <TableCell className="text-muted-foreground max-w-50 truncate text-xs">
+                  {getStudentCourses(student)}
                 </TableCell>
                 <TableCell>
                   <SituationBadge situacao={student.situacao} />

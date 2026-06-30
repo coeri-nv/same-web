@@ -18,6 +18,7 @@ import { StatsCard } from '@/components/ui/stats-card'
 import { dynamicRoutes } from '@/config/routes'
 import { cursos as cursosMock } from '@/lib/mocks/courses'
 import { students } from '@/lib/mocks/students'
+import { getStudentCourses, studentHasCourse } from '@/lib/utils'
 
 const MIN_INTEGRALIZATION = 50
 const PAGE_SIZE = 10
@@ -78,7 +79,7 @@ export function RiscoPrazoContent() {
       if (search && !info.student.nome_estudante.toLowerCase().includes(search.toLowerCase())) {
         return false
       }
-      if (courseFilter !== 'all' && info.student.curso !== courseFilter) return false
+      if (!studentHasCourse(info.student, courseFilter)) return false
       if (periodFilter !== 'all' && info.student.periodo_entrada !== periodFilter) return false
       return true
     })
@@ -122,12 +123,14 @@ export function RiscoPrazoContent() {
     {
       accessorKey: 'student.curso',
       cell: (row) => (
-        <span className="text-muted-foreground truncate text-xs">{row.student.curso}</span>
+        <span className="text-muted-foreground truncate text-xs">
+          {getStudentCourses(row.student)}
+        </span>
       ),
-      className: 'hidden md:table-cell text-muted-foreground max-w-36 truncate',
-      header: 'Curso',
+      className: 'hidden md:table-cell text-muted-foreground max-w-45 truncate',
+      header: 'Cursos',
       sortable: true,
-      sortValue: (row) => row.student.curso,
+      sortValue: (row) => getStudentCourses(row.student),
     },
     {
       accessorKey: 'courseEndDate',

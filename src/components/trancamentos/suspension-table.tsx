@@ -21,7 +21,7 @@ import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { StatsCardCompact } from '@/components/ui/stats-card'
 import { dynamicRoutes } from '@/config/routes'
-import { cn } from '@/lib/utils'
+import { cn, getStudentCourses, studentHasCourse } from '@/lib/utils'
 
 const SUSPENSION_MONTHS = 12
 const EXPIRING_SOON_DAYS = 30
@@ -62,7 +62,7 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
         return false
       }
       if (statusFilter !== 'all' && info.status !== statusFilter) return false
-      if (courseFilter !== 'all' && info.student.curso !== courseFilter) return false
+      if (!studentHasCourse(info.student, courseFilter)) return false
       if (periodFilter !== 'all' && info.student.periodo_entrada !== periodFilter) return false
       return true
     })
@@ -103,12 +103,14 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
     {
       accessorKey: 'student.curso',
       cell: (row) => (
-        <span className="text-muted-foreground truncate text-xs">{row.student.curso}</span>
+        <span className="text-muted-foreground truncate text-xs">
+          {getStudentCourses(row.student)}
+        </span>
       ),
-      className: 'hidden md:table-cell text-muted-foreground max-w-40 truncate',
-      header: 'Curso',
+      className: 'hidden md:table-cell text-muted-foreground max-w-50 truncate',
+      header: 'Cursos',
       sortable: true,
-      sortValue: (row) => row.student.curso,
+      sortValue: (row) => getStudentCourses(row.student),
     },
     {
       accessorKey: 'status',

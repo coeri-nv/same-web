@@ -18,6 +18,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { dynamicRoutes } from '@/config/routes'
+import { getStudentCourses } from '@/lib/utils'
 
 interface StudentTableProps {
   students: Student[]
@@ -50,7 +51,7 @@ export function StudentTable({ students }: StudentTableProps) {
             <TableRow>
               <TableHead className="text-xs">Matrícula</TableHead>
               <TableHead className="text-xs">Nome</TableHead>
-              <TableHead className="hidden text-xs md:table-cell">Curso</TableHead>
+              <TableHead className="hidden text-xs md:table-cell">Cursos</TableHead>
               <TableHead className="text-xs">Situação</TableHead>
               <TableHead className="hidden text-xs sm:table-cell">Integralização</TableHead>
               <TableHead className="hidden text-xs lg:table-cell">Conclusão Prevista</TableHead>
@@ -69,8 +70,8 @@ export function StudentTable({ students }: StudentTableProps) {
                 <TableRow key={student.id}>
                   <TableCell className="font-mono text-xs">{student.matricula}</TableCell>
                   <TableCell className="text-xs font-medium">{student.nome_estudante}</TableCell>
-                  <TableCell className="text-muted-foreground hidden max-w-40 truncate text-xs md:table-cell">
-                    {student.curso}
+                  <TableCell className="text-muted-foreground hidden max-w-50 truncate text-xs md:table-cell">
+                    {getStudentCourses(student)}
                   </TableCell>
                   <TableCell>
                     <SituationBadge situacao={student.situacao} />
