@@ -1,6 +1,7 @@
 'use client'
 
 import { BookOpen, GraduationCap, MapPin, University } from 'lucide-react'
+import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo, useState } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
@@ -9,6 +10,7 @@ import type { Curso } from '@/types'
 import { EditCursoDialog } from '@/components/cursos/edit-curso-dialog'
 import { Badge } from '@/components/ui/badge'
 import { DataTable } from '@/components/ui/data-table'
+import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { PageHeader } from '@/components/ui/page-header'
@@ -17,7 +19,7 @@ import { cursos } from '@/lib/mocks/courses'
 
 export function CursosContent() {
   const [coursesList, setCoursesList] = useState<Curso[]>(cursos)
-  const [nameFilter, setNameFilter] = useState('')
+  const [nameFilter, setNameFilter] = useQueryState('nome', parseAsString.withDefault(''))
 
   function handleSave(id: string, data: Partial<Curso>) {
     setCoursesList((prev) => prev.map((curso) => (curso.id === id ? { ...curso, ...data } : curso)))
@@ -127,6 +129,17 @@ export function CursosContent() {
       </FadeIn>
 
       <FadeIn delay={150}>
+        <div className="flex items-center justify-end">
+          <ExportButton
+            fileName="cursos"
+            onExport={(format) => {
+              console.log('Exportar', format)
+            }}
+          />
+        </div>
+      </FadeIn>
+
+      <FadeIn delay={170}>
         <DataTable
           columns={columns}
           data={filteredCourses}

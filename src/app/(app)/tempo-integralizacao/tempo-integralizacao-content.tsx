@@ -2,7 +2,8 @@
 
 import { AlertTriangle, CalendarClock, Clock, Eye, Gauge, Signal } from 'lucide-react'
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { parseAsString, useQueryState } from 'nuqs'
+import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
 import type { Curso, Student } from '@/types'
@@ -10,6 +11,7 @@ import type { Curso, Student } from '@/types'
 import { ObservationCard } from '@/components/observation-card'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
+import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { getLevelFromPercent, LevelBadge } from '@/components/ui/level-badge'
@@ -33,10 +35,10 @@ interface TimeMonitorInfo {
 const PAGE_SIZE = 10
 
 export function TempoIntegralizacaoContent() {
-  const [search, setSearch] = useState('')
-  const [courseFilter, setCourseFilter] = useState<string>('all')
-  const [periodFilter, setPeriodFilter] = useState<string>('all')
-  const [levelFilter, setLevelFilter] = useState<string>('all')
+  const [search, setSearch] = useQueryState('nome', parseAsString.withDefault(''))
+  const [courseFilter, setCourseFilter] = useQueryState('curso', parseAsString.withDefault('all'))
+  const [periodFilter, setPeriodFilter] = useQueryState('periodo', parseAsString.withDefault('all'))
+  const [levelFilter, setLevelFilter] = useQueryState('nivel', parseAsString.withDefault('all'))
 
   const cursoMap = useMemo(() => getCursoMap(cursosMock), [])
 
@@ -302,6 +304,17 @@ export function TempoIntegralizacaoContent() {
       </FadeIn>
 
       <FadeIn delay={200}>
+        <div className="flex items-center justify-end">
+          <ExportButton
+            fileName="tempo-integralizacao"
+            onExport={(format) => {
+              console.log('Exportar', format)
+            }}
+          />
+        </div>
+      </FadeIn>
+
+      <FadeIn delay={220}>
         <DataTable
           columns={columns}
           data={filteredData}

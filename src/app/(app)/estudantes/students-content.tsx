@@ -2,9 +2,9 @@
 
 import { Eye, UserCheck } from 'lucide-react'
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { parseAsString, useQueryState } from 'nuqs'
+import { useMemo } from 'react'
 
-import type { StudentFiltersValues } from '@/components/estudantes/student-filters'
 import type { Column } from '@/components/ui/data-table'
 import type { Student, StudentEnrollment } from '@/types'
 
@@ -12,6 +12,7 @@ import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
 import { SituationBadge } from '@/components/estudantes/situation-badge'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
+import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { PageHeader } from '@/components/ui/page-header'
@@ -41,16 +42,13 @@ interface StudentVinculoRow {
 }
 
 export function StudentsContent() {
-  const [filters, setFilters] = useState<StudentFiltersValues>({
-    curso: 'all',
-    nome: '',
-    periodo: 'all',
-    situacao: 'all',
-  })
+  const [nome, setNome] = useQueryState('nome', parseAsString.withDefault(''))
+  const [curso, setCurso] = useQueryState('curso', parseAsString.withDefault('all'))
+  const [situacao, setSituacao] = useQueryState('situacao', parseAsString.withDefault('all'))
+  const [periodo, setPeriodo] = useQueryState('periodo', parseAsString.withDefault('all'))
 
-  const handleFilterChange = (key: keyof StudentFiltersValues, value: string) => {
-    setFilters((prev) => ({ ...prev, [key]: value }))
-  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const filters = { curso, nome, periodo, situacao }
 
   /** Flatten students into one row per vínculo, then filter */
   const filteredRows = useMemo(() => {
@@ -204,7 +202,7 @@ export function StudentsContent() {
 
       <FadeIn delay={50}>
         <FilterBar
-          courseFilter={{ onChange: (v) => handleFilterChange('curso', v), value: filters.curso }}
+          courseFilter={{ onChange: (v) => setCurso(v), value: filters.curso }}
           extraFilters={
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center gap-1.5 px-1">
@@ -213,10 +211,7 @@ export function StudentsContent() {
                   Situação
                 </span>
               </div>
-              <Select
-                onValueChange={(v) => handleFilterChange('situacao', v)}
-                value={filters.situacao}
-              >
+              <Select onValueChange={(v) => setSituacao(v)} value={filters.situacao}>
                 <SelectTrigger className="h-10 w-full max-w-full min-w-0">
                   <SelectValue className="truncate" placeholder="Situação" />
                 </SelectTrigger>
@@ -237,16 +232,32 @@ export function StudentsContent() {
             filters.periodo !== 'all' ||
             filters.situacao !== 'all'
           }
-          nameFilter={{ onChange: (v) => handleFilterChange('nome', v), value: filters.nome }}
-          onClear={() => setFilters({ curso: 'all', nome: '', periodo: 'all', situacao: 'all' })}
+          nameFilter={{ onChange: (v) => setNome(v), value: filters.nome }}
+          onClear={() => {
+            setCurso('all')
+            setNome('')
+            setPeriodo('all')
+            setSituacao('all')
+          }}
           periodFilter={{
-            onChange: (v) => handleFilterChange('periodo', v),
+            onChange: (v) => setPeriodo(v),
             value: filters.periodo,
           }}
         />
       </FadeIn>
 
       <FadeIn delay={100}>
+        <div className="flex items-center justify-end">
+          <ExportButton
+            fileName="estudantes"
+            onExport={(format) => {
+              console.log('Exportar', format)
+            }}
+          />
+        </div>
+      </FadeIn>
+
+      <FadeIn delay={120}>
         <DataTable
           columns={columns}
           data={filteredRows}

@@ -1,7 +1,8 @@
 'use client'
 
 import { Briefcase, CalendarCheck, FileText, GraduationCap, Sparkles, Trophy } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { parseAsString, useQueryState } from 'nuqs'
+import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
 import type { Student } from '@/types'
@@ -10,6 +11,7 @@ import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
 import { ObservationCard } from '@/components/observation-card'
 import { Badge } from '@/components/ui/badge'
 import { DataTable } from '@/components/ui/data-table'
+import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { PageHeader } from '@/components/ui/page-header'
@@ -26,12 +28,18 @@ export function ConcluintesContent() {
     [],
   )
 
-  const [nameFilter, setNameFilter] = useState('')
-  const [courseFilter, setCourseFilter] = useState('all')
-  const [periodFilter, setPeriodFilter] = useState('all')
-  const [tccFilter, setTccFilter] = useState('all')
-  const [estagioFilter, setEstagioFilter] = useState('all')
-  const [atividadeFilter, setAtividadeFilter] = useState('all')
+  const [nameFilter, setNameFilter] = useQueryState('nome', parseAsString.withDefault(''))
+  const [courseFilter, setCourseFilter] = useQueryState('curso', parseAsString.withDefault('all'))
+  const [periodFilter, setPeriodFilter] = useQueryState('periodo', parseAsString.withDefault('all'))
+  const [tccFilter, setTccFilter] = useQueryState('tcc', parseAsString.withDefault('all'))
+  const [estagioFilter, setEstagioFilter] = useQueryState(
+    'estagio',
+    parseAsString.withDefault('all'),
+  )
+  const [atividadeFilter, setAtividadeFilter] = useQueryState(
+    'atividade',
+    parseAsString.withDefault('all'),
+  )
 
   const tccOptions = useMemo(() => {
     const values = [...new Set(concluintes.map((s) => s.tcc))]
@@ -271,6 +279,17 @@ export function ConcluintesContent() {
       </FadeIn>
 
       <FadeIn delay={200}>
+        <div className="flex items-center justify-end">
+          <ExportButton
+            fileName="concluintes"
+            onExport={(format) => {
+              console.log('Exportar', format)
+            }}
+          />
+        </div>
+      </FadeIn>
+
+      <FadeIn delay={220}>
         <DataTable
           columns={columns}
           data={filteredStudents}

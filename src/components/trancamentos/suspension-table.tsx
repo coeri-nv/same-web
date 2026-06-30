@@ -10,13 +10,15 @@ import {
   ListFilter,
 } from 'lucide-react'
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { parseAsString, useQueryState } from 'nuqs'
+import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
 import type { Student } from '@/types'
 
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
+import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { StatsCardCompact } from '@/components/ui/stats-card'
@@ -49,10 +51,10 @@ interface SuspensionTableProps {
 }
 
 export function SuspensionTable({ students }: SuspensionTableProps) {
-  const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState<string>('all')
-  const [courseFilter, setCourseFilter] = useState<string>('all')
-  const [periodFilter, setPeriodFilter] = useState<string>('all')
+  const [search, setSearch] = useQueryState('nome', parseAsString.withDefault(''))
+  const [statusFilter, setStatusFilter] = useQueryState('status', parseAsString.withDefault('all'))
+  const [courseFilter, setCourseFilter] = useQueryState('curso', parseAsString.withDefault('all'))
+  const [periodFilter, setPeriodFilter] = useQueryState('periodo', parseAsString.withDefault('all'))
 
   const suspensionData = useMemo(() => students.map(getSuspensionInfo), [students])
 
@@ -258,6 +260,17 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
 
       {/* Table */}
       <FadeIn delay={150}>
+        <div className="flex items-center justify-end">
+          <ExportButton
+            fileName="trancamentos"
+            onExport={(format) => {
+              console.log('Exportar', format)
+            }}
+          />
+        </div>
+      </FadeIn>
+
+      <FadeIn delay={170}>
         <DataTable
           columns={columns}
           data={sortedData}
