@@ -16,6 +16,8 @@ import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { PageHeader } from '@/components/ui/page-header'
 import { StatsCard } from '@/components/ui/stats-card'
+import { useExport } from '@/hooks/use-export'
+import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { students } from '@/lib/mocks/students'
 import { cn, getStudentCourses, studentHasCourse } from '@/lib/utils'
 
@@ -98,6 +100,7 @@ export function ConcluintesContent() {
           <p className="text-muted-foreground text-[10px]">{row.matricula}</p>
         </div>
       ),
+      exportAccessor: (row) => `${row.nome_estudante} (${row.matricula})`,
       header: 'Aluno',
       sortable: true,
     },
@@ -107,6 +110,7 @@ export function ConcluintesContent() {
         <span className="text-muted-foreground truncate text-xs">{getStudentCourses(row)}</span>
       ),
       className: 'hidden md:table-cell text-muted-foreground max-w-45 truncate',
+      exportAccessor: (row) => getStudentCourses(row),
       header: 'Cursos',
       sortable: true,
       sortValue: (row) => getStudentCourses(row),
@@ -114,6 +118,8 @@ export function ConcluintesContent() {
     {
       accessorKey: 'integralizacao_porcentagem_disciplinas',
       cell: (row) => <IntegralizationBar value={row.integralizacao_porcentagem_disciplinas} />,
+      exportFormat: 'percentage',
+      exportType: 'number',
       header: 'Integralização',
     },
     {
@@ -177,9 +183,17 @@ export function ConcluintesContent() {
     {
       accessorKey: 'data_provavel_conclusao',
       className: 'text-muted-foreground',
+      exportType: 'date',
       header: 'Conclusão Prevista',
     },
   ]
+
+  const { handleExport, loading: exportLoading } = useExport({
+    columns: columnsToExportColumns(columns),
+    data: filteredStudents,
+    reportKey: 'concluintes',
+    title: 'Concluintes',
+  })
 
   return (
     <div className="space-y-6">
@@ -280,12 +294,7 @@ export function ConcluintesContent() {
 
       <FadeIn delay={200}>
         <div className="flex items-center justify-end">
-          <ExportButton
-            fileName="concluintes"
-            onExport={(format) => {
-              console.log('Exportar', format)
-            }}
-          />
+          <ExportButton fileName="concluintes" loading={exportLoading} onExport={handleExport} />
         </div>
       </FadeIn>
 

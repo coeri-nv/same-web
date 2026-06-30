@@ -18,6 +18,8 @@ import { FilterBar } from '@/components/ui/filter-bar'
 import { PageHeader } from '@/components/ui/page-header'
 import { StatsCard } from '@/components/ui/stats-card'
 import { dynamicRoutes } from '@/config/routes'
+import { useExport } from '@/hooks/use-export'
+import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { cursos as cursosMock } from '@/lib/mocks/courses'
 import { students } from '@/lib/mocks/students'
 import { getStudentCourses, studentHasCourse } from '@/lib/utils'
@@ -118,6 +120,7 @@ export function RiscoPrazoContent() {
           <p className="text-muted-foreground text-[10px]">{row.student.matricula}</p>
         </div>
       ),
+      exportAccessor: (row) => `${row.student.nome_estudante} (${row.student.matricula})`,
       header: 'Aluno',
       sortable: true,
       sortValue: (row) => row.student.nome_estudante,
@@ -130,6 +133,7 @@ export function RiscoPrazoContent() {
         </span>
       ),
       className: 'hidden md:table-cell text-muted-foreground max-w-45 truncate',
+      exportAccessor: (row) => getStudentCourses(row.student),
       header: 'Cursos',
       sortable: true,
       sortValue: (row) => getStudentCourses(row.student),
@@ -138,6 +142,7 @@ export function RiscoPrazoContent() {
       accessorKey: 'courseEndDate',
       cell: (row) => formatDate(row.courseEndDate),
       className: 'hidden sm:table-cell',
+      exportType: 'date',
       header: 'Fim do Prazo Normal',
     },
     {
@@ -148,6 +153,7 @@ export function RiscoPrazoContent() {
           Há {formatDays(row.daysOverdue)}
         </span>
       ),
+      exportType: 'number',
       header: 'Tempo Excedido',
       sortable: true,
     },
@@ -156,6 +162,8 @@ export function RiscoPrazoContent() {
       cell: (row) => (
         <IntegralizationBar value={row.student.integralizacao_porcentagem_disciplinas} />
       ),
+      exportFormat: 'percentage',
+      exportType: 'number',
       header: 'Integralização',
       sortable: true,
       sortValue: (row) => row.student.integralizacao_porcentagem_disciplinas,
@@ -175,6 +183,13 @@ export function RiscoPrazoContent() {
       headerClassName: 'w-15',
     },
   ]
+
+  const { handleExport, loading: exportLoading } = useExport({
+    columns: columnsToExportColumns(columns),
+    data: filteredData,
+    reportKey: 'risco-de-prazo',
+    title: 'Risco de Prazo',
+  })
 
   return (
     <div className="space-y-6">
@@ -240,12 +255,7 @@ export function RiscoPrazoContent() {
 
       <FadeIn delay={200}>
         <div className="flex items-center justify-end">
-          <ExportButton
-            fileName="risco-de-prazo"
-            onExport={(format) => {
-              console.log('Exportar', format)
-            }}
-          />
+          <ExportButton fileName="risco-de-prazo" loading={exportLoading} onExport={handleExport} />
         </div>
       </FadeIn>
 

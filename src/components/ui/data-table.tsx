@@ -27,6 +27,20 @@ export interface Column<T> {
   accessorKey: keyof T | string
   cell?: (row: T) => ReactNode
   className?: string
+  /**
+   * Optional function to extract a string value for export.
+   * Falls back to resolving accessorKey via dot-notation if not provided.
+   */
+  exportAccessor?: (row: T) => null | number | string | undefined
+  /**
+   * Optional display format hint for export.
+   * - 'percentage': shows as "35%"
+   */
+  exportFormat?: 'percentage'
+  /**
+   * Optional value type hint for export formatting (dates, numbers).
+   */
+  exportType?: 'date' | 'number' | 'string'
   header: string
   headerClassName?: string
   sortable?: boolean

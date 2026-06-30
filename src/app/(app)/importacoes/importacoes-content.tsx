@@ -22,6 +22,8 @@ import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { PageHeader } from '@/components/ui/page-header'
+import { useExport } from '@/hooks/use-export'
+import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { importHistory } from '@/lib/mocks/imports'
 
 const statusStyles: Record<string, string> = {
@@ -65,11 +67,13 @@ export function ImportacoesContent() {
     {
       accessorKey: 'data',
       className: 'text-muted-foreground',
+      exportType: 'date',
       header: 'Data',
     },
     {
       accessorKey: 'quantidade_registros',
       className: 'hidden sm:table-cell text-muted-foreground',
+      exportType: 'number',
       header: 'Registros',
     },
     {
@@ -86,6 +90,13 @@ export function ImportacoesContent() {
       header: 'Status',
     },
   ]
+
+  const { handleExport, loading: exportLoading } = useExport({
+    columns: columnsToExportColumns(columns),
+    data: filteredHistory,
+    reportKey: 'importacoes',
+    title: 'Importações',
+  })
 
   return (
     <div className="space-y-6">
@@ -156,9 +167,8 @@ export function ImportacoesContent() {
               <div className="flex items-center justify-end">
                 <ExportButton
                   fileName="importacoes"
-                  onExport={(format) => {
-                    console.log('Exportar', format)
-                  }}
+                  loading={exportLoading}
+                  onExport={handleExport}
                 />
               </div>
 

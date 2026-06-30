@@ -24,6 +24,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { dynamicRoutes } from '@/config/routes'
+import { useExport } from '@/hooks/use-export'
+import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { students } from '@/lib/mocks/students'
 
 const situacoes = ['Cursando', 'Trancado', 'Concluinte']
@@ -139,6 +141,7 @@ export function StudentsContent() {
           <p className="text-muted-foreground text-[10px]">{row.student.matricula}</p>
         </div>
       ),
+      exportAccessor: (row) => `${row.student.nome_estudante} (${row.student.matricula})`,
       header: 'Aluno',
       sortable: true,
       sortValue: (row) => row.student.nome_estudante,
@@ -156,6 +159,7 @@ export function StudentsContent() {
     {
       accessorKey: 'vinculo.situacao',
       cell: (row) => <SituationBadge situacao={row.vinculo.situacao} />,
+      exportAccessor: (row) => row.vinculo.situacao,
       header: 'Situação',
       sortable: true,
       sortValue: (row) => row.vinculo.situacao,
@@ -166,6 +170,8 @@ export function StudentsContent() {
         <IntegralizationBar value={row.vinculo.integralizacao_porcentagem_disciplinas} />
       ),
       className: 'hidden sm:table-cell min-w-30',
+      exportFormat: 'percentage',
+      exportType: 'number',
       header: 'Integralização',
       sortable: true,
       sortValue: (row) => row.vinculo.integralizacao_porcentagem_disciplinas,
@@ -176,6 +182,7 @@ export function StudentsContent() {
         <span className="text-muted-foreground text-xs">{row.vinculo.data_provavel_conclusao}</span>
       ),
       className: 'hidden lg:table-cell text-muted-foreground',
+      exportType: 'date',
       header: 'Conclusão Prevista',
       sortable: true,
       sortValue: (row) => row.vinculo.data_provavel_conclusao,
@@ -195,6 +202,13 @@ export function StudentsContent() {
       headerClassName: 'w-15',
     },
   ]
+
+  const { handleExport, loading: exportLoading } = useExport({
+    columns: columnsToExportColumns(columns),
+    data: filteredRows,
+    reportKey: 'estudantes',
+    title: 'Estudantes',
+  })
 
   return (
     <div className="space-y-6">
@@ -248,12 +262,7 @@ export function StudentsContent() {
 
       <FadeIn delay={100}>
         <div className="flex items-center justify-end">
-          <ExportButton
-            fileName="estudantes"
-            onExport={(format) => {
-              console.log('Exportar', format)
-            }}
-          />
+          <ExportButton fileName="estudantes" loading={exportLoading} onExport={handleExport} />
         </div>
       </FadeIn>
 

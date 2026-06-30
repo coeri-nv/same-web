@@ -53,8 +53,7 @@ export function RecentStudentsTable({ students }: RecentStudentsTableProps) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="text-xs">Matrícula</TableHead>
-              <TableHead className="text-xs">Nome</TableHead>
+              <TableHead className="text-xs">Aluno</TableHead>
               <TableHead className="text-xs">Cursos</TableHead>
               <TableHead className="text-xs">Situação</TableHead>
               <TableHead className="text-xs">Integralização</TableHead>
@@ -63,8 +62,10 @@ export function RecentStudentsTable({ students }: RecentStudentsTableProps) {
           <TableBody>
             {recentStudents.map((student) => (
               <TableRow key={student.id}>
-                <TableCell className="font-mono text-xs">{student.matricula}</TableCell>
-                <TableCell className="text-xs font-medium">{student.nome_estudante}</TableCell>
+                <TableCell>
+                  <p className="text-xs font-medium">{student.nome_estudante}</p>
+                  <p className="text-muted-foreground text-[10px]">{student.matricula}</p>
+                </TableCell>
                 <TableCell className="text-muted-foreground max-w-50 truncate text-xs">
                   {getStudentCourses(student)}
                 </TableCell>

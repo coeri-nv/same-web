@@ -23,6 +23,8 @@ import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { StatsCardCompact } from '@/components/ui/stats-card'
 import { dynamicRoutes } from '@/config/routes'
+import { useExport } from '@/hooks/use-export'
+import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { cn, getStudentCourses, studentHasCourse } from '@/lib/utils'
 
 const SUSPENSION_MONTHS = 12
@@ -98,6 +100,7 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
           <p className="text-muted-foreground text-[10px]">{row.student.matricula}</p>
         </div>
       ),
+      exportAccessor: (row) => `${row.student.nome_estudante} (${row.student.matricula})`,
       header: 'Aluno',
       sortable: true,
       sortValue: (row) => row.student.nome_estudante,
@@ -110,6 +113,7 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
         </span>
       ),
       className: 'hidden md:table-cell text-muted-foreground max-w-50 truncate',
+      exportAccessor: (row) => getStudentCourses(row.student),
       header: 'Cursos',
       sortable: true,
       sortValue: (row) => getStudentCourses(row.student),
@@ -138,18 +142,24 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
           </span>
         )
       },
+      exportAccessor: (row) => {
+        const labels = { active: 'Ativo', expired: 'Expirado', expiring: 'Expirando' }
+        return labels[row.status]
+      },
       header: 'Status',
     },
     {
       accessorKey: 'startDate',
       cell: (row) => formatDate(row.startDate),
       className: 'hidden sm:table-cell',
+      exportType: 'date',
       header: 'Início',
     },
     {
       accessorKey: 'endDate',
       cell: (row) => formatDate(row.endDate),
       className: 'hidden sm:table-cell',
+      exportType: 'date',
       header: 'Término',
     },
     {
@@ -169,6 +179,7 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
             : formatDays(row.remainingDays)}
         </span>
       ),
+      exportType: 'number',
       header: 'Tempo Restante',
       sortable: true,
     },
@@ -182,6 +193,11 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
         />
       ),
       className: 'hidden lg:table-cell',
+      exportAccessor: (row) => {
+        return Math.min(100, Math.round((row.elapsedDays / row.totalDays) * 100))
+      },
+      exportFormat: 'percentage',
+      exportType: 'number',
       header: 'Progresso',
     },
     {
@@ -199,6 +215,13 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
       headerClassName: 'w-15',
     },
   ]
+
+  const { handleExport, loading: exportLoading } = useExport({
+    columns: columnsToExportColumns(columns),
+    data: sortedData,
+    reportKey: 'trancamentos',
+    title: 'Trancamentos',
+  })
 
   return (
     <div className="space-y-6">
@@ -261,12 +284,7 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
       {/* Table */}
       <FadeIn delay={150}>
         <div className="flex items-center justify-end">
-          <ExportButton
-            fileName="trancamentos"
-            onExport={(format) => {
-              console.log('Exportar', format)
-            }}
-          />
+          <ExportButton fileName="trancamentos" loading={exportLoading} onExport={handleExport} />
         </div>
       </FadeIn>
 

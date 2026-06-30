@@ -15,6 +15,8 @@ import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { PageHeader } from '@/components/ui/page-header'
 import { StatsCard } from '@/components/ui/stats-card'
+import { useExport } from '@/hooks/use-export'
+import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { cursos } from '@/lib/mocks/courses'
 
 export function CursosContent() {
@@ -73,7 +75,8 @@ export function CursosContent() {
       accessorKey: 'duracao_meses',
       cell: (row) => `${row.duracao_meses} meses`,
       className: 'hidden lg:table-cell',
-      header: 'Duração',
+      exportType: 'number',
+      header: 'Duração (meses)',
     },
     {
       accessorKey: 'acoes',
@@ -83,6 +86,13 @@ export function CursosContent() {
       headerClassName: 'w-20',
     },
   ]
+
+  const { handleExport, loading: exportLoading } = useExport({
+    columns: columnsToExportColumns(columns),
+    data: filteredCourses,
+    reportKey: 'cursos',
+    title: 'Cursos',
+  })
 
   return (
     <div className="space-y-6">
@@ -130,12 +140,7 @@ export function CursosContent() {
 
       <FadeIn delay={150}>
         <div className="flex items-center justify-end">
-          <ExportButton
-            fileName="cursos"
-            onExport={(format) => {
-              console.log('Exportar', format)
-            }}
-          />
+          <ExportButton fileName="cursos" loading={exportLoading} onExport={handleExport} />
         </div>
       </FadeIn>
 

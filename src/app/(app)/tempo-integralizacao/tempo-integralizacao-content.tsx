@@ -18,6 +18,8 @@ import { getLevelFromPercent, LevelBadge } from '@/components/ui/level-badge'
 import { PageHeader } from '@/components/ui/page-header'
 import { StatsCard } from '@/components/ui/stats-card'
 import { dynamicRoutes } from '@/config/routes'
+import { useExport } from '@/hooks/use-export'
+import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { cursos as cursosMock } from '@/lib/mocks/courses'
 import { students } from '@/lib/mocks/students'
 import { cn, getStudentCourses, studentHasCourse } from '@/lib/utils'
@@ -119,6 +121,7 @@ export function TempoIntegralizacaoContent() {
           <p className="text-muted-foreground text-[10px]">{row.student.matricula}</p>
         </div>
       ),
+      exportAccessor: (row) => `${row.student.nome_estudante} (${row.student.matricula})`,
       header: 'Aluno',
       sortable: true,
       sortValue: (row) => row.student.nome_estudante,
@@ -131,6 +134,7 @@ export function TempoIntegralizacaoContent() {
         </span>
       ),
       className: 'hidden md:table-cell text-muted-foreground max-w-45 truncate',
+      exportAccessor: (row) => getStudentCourses(row.student),
       header: 'Cursos',
       sortable: true,
       sortValue: (row) => getStudentCourses(row.student),
@@ -141,18 +145,21 @@ export function TempoIntegralizacaoContent() {
         const level = getLevelFromPercent(row.elapsedPercent)
         return <LevelBadge level={level} size="sm" />
       },
+      exportAccessor: (row) => getLevelFromPercent(row.elapsedPercent),
       header: 'Nível',
     },
     {
       accessorKey: 'ingressDate',
       cell: (row) => formatDate(row.ingressDate),
       className: 'hidden sm:table-cell',
+      exportType: 'date',
       header: 'Ingresso',
     },
     {
       accessorKey: 'limitEndDate',
       cell: (row) => formatDate(row.limitEndDate),
       className: 'hidden sm:table-cell',
+      exportType: 'date',
       header: 'Limite Máx.',
     },
     {
@@ -174,6 +181,7 @@ export function TempoIntegralizacaoContent() {
           </span>
         )
       },
+      exportType: 'number',
       header: 'Tempo Restante',
       sortable: true,
     },
@@ -200,6 +208,8 @@ export function TempoIntegralizacaoContent() {
           </div>
         )
       },
+      exportFormat: 'percentage',
+      exportType: 'number',
       header: 'Progresso',
       sortable: true,
     },
@@ -218,6 +228,13 @@ export function TempoIntegralizacaoContent() {
       headerClassName: 'w-15',
     },
   ]
+
+  const { handleExport, loading: exportLoading } = useExport({
+    columns: columnsToExportColumns(columns),
+    data: filteredData,
+    reportKey: 'tempo-integralizacao',
+    title: 'Tempo de Integralização',
+  })
 
   return (
     <div className="space-y-6">
@@ -307,9 +324,8 @@ export function TempoIntegralizacaoContent() {
         <div className="flex items-center justify-end">
           <ExportButton
             fileName="tempo-integralizacao"
-            onExport={(format) => {
-              console.log('Exportar', format)
-            }}
+            loading={exportLoading}
+            onExport={handleExport}
           />
         </div>
       </FadeIn>

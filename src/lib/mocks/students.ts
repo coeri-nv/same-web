@@ -1688,7 +1688,7 @@ export const students: Student[] = [
         data_provavel_conclusao: '2026-12-15',
         estagio: 'Não iniciado',
         id: '40-v1',
-        integralizacao_porcentagem_disciplinas: 25,
+        integralizacao_porcentagem_disciplinas: 32.24,
         matriz_de_vinculo: 'MAT-TADS-2023',
         periodo_entrada: '2023/1',
         polo: 'Naviraí',
