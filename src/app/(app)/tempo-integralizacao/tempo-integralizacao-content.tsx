@@ -140,17 +140,12 @@ export function TempoIntegralizacaoContent() {
 
   // Stats
   const stats = useMemo(() => {
-    const critico = monitorData.filter(
-      (s) => getLevelFromPercent(s.elapsedPercent) === 'critico',
-    ).length
-    const atencao = monitorData.filter(
-      (s) => getLevelFromPercent(s.elapsedPercent) === 'atencao',
-    ).length
-    const normal = monitorData.filter(
-      (s) => getLevelFromPercent(s.elapsedPercent) === 'normal',
-    ).length
+    const data = filteredData
+    const critico = data.filter((s) => getLevelFromPercent(s.elapsedPercent) === 'critico').length
+    const atencao = data.filter((s) => getLevelFromPercent(s.elapsedPercent) === 'atencao').length
+    const normal = data.filter((s) => getLevelFromPercent(s.elapsedPercent) === 'normal').length
     return { atencao, critico, normal }
-  }, [monitorData])
+  }, [filteredData])
 
   const columns: Column<TimeMonitorInfo>[] = [
     {

@@ -85,11 +85,11 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
 
   // Stats
   const stats = useMemo(() => {
-    const active = suspensionData.filter((s) => s.status === 'active').length
-    const expiring = suspensionData.filter((s) => s.status === 'expiring').length
-    const expired = suspensionData.filter((s) => s.status === 'expired').length
-    return { active, expired, expiring, total: suspensionData.length }
-  }, [suspensionData])
+    const active = filteredData.filter((s) => s.status === 'active').length
+    const expiring = filteredData.filter((s) => s.status === 'expiring').length
+    const expired = filteredData.filter((s) => s.status === 'expired').length
+    return { active, expired, expiring, total: filteredData.length }
+  }, [filteredData])
 
   const columns: Column<SuspensionInfo>[] = [
     {

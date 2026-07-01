@@ -44,15 +44,24 @@ export function CursosContent() {
       sortable: true,
     },
     {
+      accessorKey: 'codigo_matriz',
+      cell: (row) => (
+        <span className="font-mono text-xs font-medium tabular-nums">{row.codigo_matriz}</span>
+      ),
+      className: 'hidden sm:table-cell',
+      header: 'Cód. Matriz',
+      sortable: true,
+    },
+    {
       accessorKey: 'duracao_meses',
-      cell: (row) => `${row.duracao_meses} meses`,
+      cell: (row) => `${Math.round(row.duracao_meses / 6)} semestres`,
       className: 'hidden sm:table-cell',
       exportType: 'number',
       header: 'Prazo Normal',
     },
     {
       accessorKey: 'limite_maximo_meses',
-      cell: (row) => `${row.limite_maximo_meses} meses`,
+      cell: (row) => `${Math.round(row.limite_maximo_meses / 6)} semestres`,
       className: 'hidden sm:table-cell',
       exportType: 'number',
       header: 'Prazo Limite',
@@ -83,14 +92,14 @@ export function CursosContent() {
             description="cursos cadastrados"
             icon={BookOpen}
             title="Total de Cursos"
-            value={coursesList.length}
+            value={filteredCourses.length}
           />
         </div>
       </FadeIn>
 
       <FadeIn delay={100}>
         <FilterBar
-          className="max-w-full"
+          className="max-w-full xl:max-w-full"
           hasActiveFilters={nameFilter !== ''}
           nameFilter={{ onChange: setNameFilter, value: nameFilter }}
           onClear={() => setNameFilter('')}

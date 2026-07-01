@@ -29,14 +29,19 @@ import {
 import { Input } from '@/components/ui/input'
 
 const formSchema = z.object({
-  duracao_meses: z.coerce.number().min(1, 'Prazo normal é obrigatório'),
-  limite_maximo_meses: z.coerce.number().min(1, 'Prazo limite é obrigatório'),
+  codigo_matriz: z
+    .string()
+    .min(3, 'Código da matriz deve ter 3 dígitos')
+    .max(3, 'Código da matriz deve ter 3 dígitos')
+    .regex(/^\d{3}$/, 'Código da matriz deve conter apenas 3 dígitos'),
+  duracao_semestres: z.coerce.number().min(1, 'Prazo normal é obrigatório'),
+  limite_maximo_semestres: z.coerce.number().min(1, 'Prazo limite é obrigatório'),
   nome: z.string().min(1, 'Nome do curso é obrigatório'),
 })
 
 interface EditCursoDialogProps {
   curso: Curso
-  onSave?: (id: string, data: FormValues) => void
+  onSave?: (id: string, data: Partial<Curso>) => void
 }
 
 type FormValues = z.infer<typeof formSchema>
@@ -47,14 +52,21 @@ export function EditCursoDialog({ curso, onSave }: EditCursoDialogProps) {
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     values: {
-      duracao_meses: curso.duracao_meses,
-      limite_maximo_meses: curso.limite_maximo_meses,
+      codigo_matriz: curso.codigo_matriz,
+      duracao_semestres: Math.round(curso.duracao_meses / 6),
+      limite_maximo_semestres: Math.round(curso.limite_maximo_meses / 6),
       nome: curso.nome,
     },
   })
 
   function onSubmit(data: FormValues) {
-    onSave?.(curso.id, data)
+    // Convert semesters back to months for storage
+    onSave?.(curso.id, {
+      codigo_matriz: data.codigo_matriz,
+      duracao_meses: data.duracao_semestres * 6,
+      limite_maximo_meses: data.limite_maximo_semestres * 6,
+      nome: data.nome,
+    })
     setOpen(false)
   }
 
@@ -93,15 +105,37 @@ export function EditCursoDialog({ curso, onSave }: EditCursoDialogProps) {
               )}
             />
 
+            <FormField
+              control={form.control}
+              name="codigo_matriz"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Código da Matriz de Vínculo</FormLabel>
+                  <FormControl>
+                    <Input
+                      maxLength={3}
+                      placeholder="Ex: 001"
+                      {...field}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, '').slice(0, 3)
+                        field.onChange(val)
+                      }}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
             <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="duracao_meses"
+                name="duracao_semestres"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Prazo Normal (meses)</FormLabel>
+                    <FormLabel>Prazo Normal (semestres)</FormLabel>
                     <FormControl>
-                      <Input placeholder="Ex: 36" type="number" {...field} />
+                      <Input placeholder="Ex: 6" type="number" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -110,12 +144,12 @@ export function EditCursoDialog({ curso, onSave }: EditCursoDialogProps) {
 
               <FormField
                 control={form.control}
-                name="limite_maximo_meses"
+                name="limite_maximo_semestres"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Prazo Limite (meses)</FormLabel>
+                    <FormLabel>Prazo Limite (semestres)</FormLabel>
                     <FormControl>
-                      <Input placeholder="Ex: 72" type="number" {...field} />
+                      <Input placeholder="Ex: 12" type="number" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

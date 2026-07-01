@@ -125,22 +125,23 @@ export function RiscoPrazoContent() {
 
   // Stats based on filtered data
   const stats = useMemo(() => {
+    const data = filteredData
     return {
       avgIntegralization:
-        riscoData.length > 0
+        data.length > 0
           ? (
-              riscoData.reduce(
+              data.reduce(
                 (acc, s) =>
                   acc +
                   (s.vinculo?.integralizacao_porcentagem_disciplinas ??
                     s.student.integralizacao_porcentagem_disciplinas),
                 0,
-              ) / riscoData.length
+              ) / data.length
             ).toFixed(1)
           : '0',
-      total: riscoData.length,
+      total: data.length,
     }
-  }, [riscoData])
+  }, [filteredData])
 
   const columns: Column<PrazoRiscoInfo>[] = [
     {
@@ -260,7 +261,7 @@ export function RiscoPrazoContent() {
             description="estudantes com prazo excedido"
             icon={AlertTriangle}
             title="Total em Risco"
-            value={riscoData.length}
+            value={stats.total}
             variant="amber"
           />
           <StatsCard

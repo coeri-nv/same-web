@@ -14,6 +14,7 @@ export interface CalendarioSemestre {
 }
 
 export interface Curso {
+  codigo_matriz: string
   duracao_meses: number
   id: string
   limite_maximo_meses: number
