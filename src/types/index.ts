@@ -14,13 +14,10 @@ export interface CalendarioSemestre {
 }
 
 export interface Curso {
-  campus: string
-  coordenacao: string
   duracao_meses: number
   id: string
   limite_maximo_meses: number
   nome: string
-  polo: string
 }
 
 export interface ImportRecord {

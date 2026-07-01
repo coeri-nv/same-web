@@ -1,6 +1,6 @@
 'use client'
 
-import { Briefcase, CalendarCheck, FileText, GraduationCap, Sparkles, Trophy } from 'lucide-react'
+import { Briefcase, FileText, GraduationCap, Sparkles, Trophy } from 'lucide-react'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
@@ -83,12 +83,25 @@ export function ConcluintesContent() {
 
   const stats = useMemo(() => {
     const total = filteredStudents.length
-    const previstosEsteSemestre = filteredStudents.filter(
-      (s) => s.data_provavel_conclusao >= '2025-06-01' && s.data_provavel_conclusao <= '2025-12-31',
-    ).length
     const tccAprovado = filteredStudents.filter((s) => s.tcc === 'Aprovado').length
+    const estagioConcluido = filteredStudents.filter((s) => s.estagio === 'Concluído').length
+    const ativComplementarConcluido = filteredStudents.filter(
+      (s) => s.atividade_complementar === 'Concluído',
+    ).length
+    const tudoFeito = filteredStudents.filter(
+      (s) =>
+        s.tcc === 'Aprovado' &&
+        s.estagio === 'Concluído' &&
+        s.atividade_complementar === 'Concluído',
+    ).length
 
-    return { previstosEsteSemestre, tccAprovado, total }
+    return {
+      ativComplementarConcluido,
+      estagioConcluido,
+      tccAprovado,
+      total,
+      tudoFeito,
+    }
   }, [filteredStudents])
 
   const columns: Column<Student>[] = [
@@ -217,7 +230,7 @@ export function ConcluintesContent() {
       </FadeIn>
 
       <FadeIn delay={100}>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           <StatsCard
             description="estudantes"
             icon={GraduationCap}
@@ -226,18 +239,32 @@ export function ConcluintesContent() {
             variant="blue"
           />
           <StatsCard
-            description="estudantes"
-            icon={CalendarCheck}
-            title="Conclusão Prevista este Semestre"
-            value={stats.previstosEsteSemestre}
-            variant="emerald"
-          />
-          <StatsCard
             description={`de ${stats.total} concluintes`}
             icon={Trophy}
             title="TCC Aprovado"
             value={stats.tccAprovado}
             variant="amber"
+          />
+          <StatsCard
+            description={`de ${stats.total} concluintes`}
+            icon={Briefcase}
+            title="Concluintes de Estágio"
+            value={stats.estagioConcluido}
+            variant="blue"
+          />
+          <StatsCard
+            description={`de ${stats.total} concluintes`}
+            icon={Sparkles}
+            title="Concluintes de Ativ. Complementar"
+            value={stats.ativComplementarConcluido}
+            variant="violet"
+          />
+          <StatsCard
+            description={`de ${stats.total} concluintes`}
+            icon={GraduationCap}
+            title="Concluintes com Tudo Feito"
+            value={stats.tudoFeito}
+            variant="emerald"
           />
         </div>
       </FadeIn>

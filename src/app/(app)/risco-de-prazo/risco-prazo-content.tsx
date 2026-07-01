@@ -6,7 +6,7 @@ import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
-import type { Curso, Student } from '@/types'
+import type { Curso, Student, StudentEnrollment } from '@/types'
 
 import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
 import { ObservationCard } from '@/components/observation-card'
@@ -31,7 +31,9 @@ interface PrazoRiscoInfo {
   course: Curso
   courseEndDate: Date
   daysOverdue: number
+  periodoEntrada: string
   student: Student
+  vinculo?: StudentEnrollment
 }
 
 export function RiscoPrazoContent() {
@@ -46,29 +48,61 @@ export function RiscoPrazoContent() {
     const result: PrazoRiscoInfo[] = []
 
     for (const student of students) {
-      const course = cursoMap.get(student.cursoId)
-      if (!course) continue
+      const vinculos = student.vinculos?.length ? student.vinculos : []
 
-      const ingressDate = new Date(student.data_de_ingresso)
+      if (vinculos.length === 0) {
+        // Fallback: use deprecated top-level fields
+        const course = cursoMap.get(student.cursoId)
+        if (!course) continue
 
-      // Normal course end date
-      const courseEndDate = new Date(ingressDate)
-      courseEndDate.setMonth(courseEndDate.getMonth() + course.duracao_meses)
+        const ingressDate = new Date(student.data_de_ingresso)
 
-      // Check: past normal end AND < 50% integralization
-      if (
-        now > courseEndDate &&
-        student.integralizacao_porcentagem_disciplinas < MIN_INTEGRALIZATION
-      ) {
-        const daysOverdue = Math.round(
-          (now.getTime() - courseEndDate.getTime()) / (1000 * 60 * 60 * 24),
-        )
-        result.push({
-          course,
-          courseEndDate,
-          daysOverdue,
-          student,
-        })
+        const courseEndDate = new Date(ingressDate)
+        courseEndDate.setMonth(courseEndDate.getMonth() + course.duracao_meses)
+
+        if (
+          now > courseEndDate &&
+          student.integralizacao_porcentagem_disciplinas < MIN_INTEGRALIZATION
+        ) {
+          const daysOverdue = Math.round(
+            (now.getTime() - courseEndDate.getTime()) / (1000 * 60 * 60 * 24),
+          )
+          result.push({
+            course,
+            courseEndDate,
+            daysOverdue,
+            periodoEntrada: student.periodo_entrada,
+            student,
+          })
+        }
+        continue
+      }
+
+      for (const vinculo of vinculos) {
+        const course = cursoMap.get(vinculo.cursoId)
+        if (!course) continue
+
+        const ingressDate = new Date(vinculo.data_de_ingresso)
+
+        const courseEndDate = new Date(ingressDate)
+        courseEndDate.setMonth(courseEndDate.getMonth() + course.duracao_meses)
+
+        if (
+          now > courseEndDate &&
+          vinculo.integralizacao_porcentagem_disciplinas < MIN_INTEGRALIZATION
+        ) {
+          const daysOverdue = Math.round(
+            (now.getTime() - courseEndDate.getTime()) / (1000 * 60 * 60 * 24),
+          )
+          result.push({
+            course,
+            courseEndDate,
+            daysOverdue,
+            periodoEntrada: vinculo.periodo_entrada,
+            student,
+            vinculo,
+          })
+        }
       }
     }
 
@@ -84,7 +118,7 @@ export function RiscoPrazoContent() {
         return false
       }
       if (!studentHasCourse(info.student, courseFilter)) return false
-      if (periodFilter !== 'all' && info.student.periodo_entrada !== periodFilter) return false
+      if (periodFilter !== 'all' && info.periodoEntrada !== periodFilter) return false
       return true
     })
   }, [riscoData, search, courseFilter, periodFilter])
@@ -92,17 +126,14 @@ export function RiscoPrazoContent() {
   // Stats based on filtered data
   const stats = useMemo(() => {
     return {
-      avgDaysOverdue:
-        riscoData.length > 0
-          ? formatDays(
-              Math.round(riscoData.reduce((acc, s) => acc + s.daysOverdue, 0) / riscoData.length),
-            )
-          : '0 dias',
       avgIntegralization:
         riscoData.length > 0
           ? (
               riscoData.reduce(
-                (acc, s) => acc + s.student.integralizacao_porcentagem_disciplinas,
+                (acc, s) =>
+                  acc +
+                  (s.vinculo?.integralizacao_porcentagem_disciplinas ??
+                    s.student.integralizacao_porcentagem_disciplinas),
                 0,
               ) / riscoData.length
             ).toFixed(1)
@@ -158,15 +189,25 @@ export function RiscoPrazoContent() {
       sortable: true,
     },
     {
-      accessorKey: 'student.integralizacao_porcentagem_disciplinas',
+      accessorKey: 'integralizacao',
       cell: (row) => (
-        <IntegralizationBar value={row.student.integralizacao_porcentagem_disciplinas} />
+        <IntegralizationBar
+          value={
+            row.vinculo?.integralizacao_porcentagem_disciplinas ??
+            row.student.integralizacao_porcentagem_disciplinas
+          }
+        />
       ),
+      exportAccessor: (row) =>
+        row.vinculo?.integralizacao_porcentagem_disciplinas ??
+        row.student.integralizacao_porcentagem_disciplinas,
       exportFormat: 'percentage',
       exportType: 'number',
       header: 'Integralização',
       sortable: true,
-      sortValue: (row) => row.student.integralizacao_porcentagem_disciplinas,
+      sortValue: (row) =>
+        row.vinculo?.integralizacao_porcentagem_disciplinas ??
+        row.student.integralizacao_porcentagem_disciplinas,
     },
     {
       accessorKey: 'acoes',
@@ -214,7 +255,7 @@ export function RiscoPrazoContent() {
       </FadeIn>
 
       <FadeIn delay={100}>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <StatsCard
             description="estudantes com prazo excedido"
             icon={AlertTriangle}
@@ -228,13 +269,6 @@ export function RiscoPrazoContent() {
             title="Média de Integralização"
             value={`${stats.avgIntegralization}%`}
             variant="red"
-          />
-          <StatsCard
-            description="média de dias excedidos"
-            icon={CalendarClock}
-            title="Média de Dias Excedidos"
-            value={stats.avgDaysOverdue}
-            variant="amber"
           />
         </div>
       </FadeIn>
@@ -264,7 +298,7 @@ export function RiscoPrazoContent() {
           columns={columns}
           data={filteredData}
           emptyMessage="Nenhum estudante em risco encontrado."
-          keyExtractor={(row) => row.student.id}
+          keyExtractor={(row) => `${row.student.id}-${row.vinculo?.id ?? 'fallback'}`}
           pageSize={PAGE_SIZE}
         />
       </FadeIn>

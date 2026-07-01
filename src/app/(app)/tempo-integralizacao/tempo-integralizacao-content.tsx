@@ -6,7 +6,7 @@ import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
-import type { Curso, Student } from '@/types'
+import type { Curso, Student, StudentEnrollment } from '@/types'
 
 import { ObservationCard } from '@/components/observation-card'
 import { Button } from '@/components/ui/button'
@@ -29,9 +29,11 @@ interface TimeMonitorInfo {
   elapsedPercent: number
   ingressDate: Date
   limitEndDate: Date
+  periodoEntrada: string
   remainingDays: number
   student: Student
   totalDays: number
+  vinculo?: StudentEnrollment
 }
 
 const PAGE_SIZE = 10
@@ -49,34 +51,72 @@ export function TempoIntegralizacaoContent() {
     const result: TimeMonitorInfo[] = []
 
     for (const student of students) {
-      const course = cursoMap.get(student.cursoId)
-      if (!course) continue
+      const vinculos = student.vinculos?.length ? student.vinculos : []
 
-      const ingressDate = new Date(student.data_de_ingresso)
+      if (vinculos.length === 0) {
+        // Fallback: use deprecated top-level fields
+        const course = cursoMap.get(student.cursoId)
+        if (!course) continue
 
-      // Max limit end date
-      const limitEndDate = new Date(ingressDate)
-      limitEndDate.setMonth(limitEndDate.getMonth() + course.limite_maximo_meses)
+        const ingressDate = new Date(student.data_de_ingresso)
 
-      const totalDays = Math.round(
-        (limitEndDate.getTime() - ingressDate.getTime()) / (1000 * 60 * 60 * 24),
-      )
-      const elapsedDays = Math.min(
-        totalDays,
-        Math.round((now.getTime() - ingressDate.getTime()) / (1000 * 60 * 60 * 24)),
-      )
-      const elapsedPercent = (elapsedDays / totalDays) * 100
-      const remainingDays = Math.max(0, totalDays - elapsedDays)
+        const limitEndDate = new Date(ingressDate)
+        limitEndDate.setMonth(limitEndDate.getMonth() + course.limite_maximo_meses)
 
-      result.push({
-        course,
-        elapsedPercent,
-        ingressDate,
-        limitEndDate,
-        remainingDays,
-        student,
-        totalDays,
-      })
+        const totalDays = Math.round(
+          (limitEndDate.getTime() - ingressDate.getTime()) / (1000 * 60 * 60 * 24),
+        )
+        const elapsedDays = Math.min(
+          totalDays,
+          Math.round((now.getTime() - ingressDate.getTime()) / (1000 * 60 * 60 * 24)),
+        )
+        const elapsedPercent = (elapsedDays / totalDays) * 100
+        const remainingDays = Math.max(0, totalDays - elapsedDays)
+
+        result.push({
+          course,
+          elapsedPercent,
+          ingressDate,
+          limitEndDate,
+          periodoEntrada: student.periodo_entrada,
+          remainingDays,
+          student,
+          totalDays,
+        })
+        continue
+      }
+
+      for (const vinculo of vinculos) {
+        const course = cursoMap.get(vinculo.cursoId)
+        if (!course) continue
+
+        const ingressDate = new Date(vinculo.data_de_ingresso)
+
+        const limitEndDate = new Date(ingressDate)
+        limitEndDate.setMonth(limitEndDate.getMonth() + course.limite_maximo_meses)
+
+        const totalDays = Math.round(
+          (limitEndDate.getTime() - ingressDate.getTime()) / (1000 * 60 * 60 * 24),
+        )
+        const elapsedDays = Math.min(
+          totalDays,
+          Math.round((now.getTime() - ingressDate.getTime()) / (1000 * 60 * 60 * 24)),
+        )
+        const elapsedPercent = (elapsedDays / totalDays) * 100
+        const remainingDays = Math.max(0, totalDays - elapsedDays)
+
+        result.push({
+          course,
+          elapsedPercent,
+          ingressDate,
+          limitEndDate,
+          periodoEntrada: vinculo.periodo_entrada,
+          remainingDays,
+          student,
+          totalDays,
+          vinculo,
+        })
+      }
     }
 
     // Sort by closest to limit (highest elapsed % first)
@@ -91,7 +131,7 @@ export function TempoIntegralizacaoContent() {
         return false
       }
       if (!studentHasCourse(info.student, courseFilter)) return false
-      if (periodFilter !== 'all' && info.student.periodo_entrada !== periodFilter) return false
+      if (periodFilter !== 'all' && info.periodoEntrada !== periodFilter) return false
       if (levelFilter !== 'all' && getLevelFromPercent(info.elapsedPercent) !== levelFilter)
         return false
       return true
@@ -335,7 +375,7 @@ export function TempoIntegralizacaoContent() {
           columns={columns}
           data={filteredData}
           emptyMessage="Nenhum estudante encontrado."
-          keyExtractor={(row) => row.student.id}
+          keyExtractor={(row) => `${row.student.id}-${row.vinculo?.id ?? 'fallback'}`}
           pageSize={PAGE_SIZE}
         />
       </FadeIn>

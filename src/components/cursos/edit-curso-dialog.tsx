@@ -29,10 +29,9 @@ import {
 import { Input } from '@/components/ui/input'
 
 const formSchema = z.object({
-  campus: z.string().min(1, 'Campus é obrigatório'),
-  coordenacao: z.string().min(1, 'Coordenação é obrigatória'),
+  duracao_meses: z.coerce.number().min(1, 'Prazo normal é obrigatório'),
+  limite_maximo_meses: z.coerce.number().min(1, 'Prazo limite é obrigatório'),
   nome: z.string().min(1, 'Nome do curso é obrigatório'),
-  polo: z.string().min(1, 'Polo é obrigatório'),
 })
 
 interface EditCursoDialogProps {
@@ -48,10 +47,9 @@ export function EditCursoDialog({ curso, onSave }: EditCursoDialogProps) {
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     values: {
-      campus: curso.campus,
-      coordenacao: curso.coordenacao,
+      duracao_meses: curso.duracao_meses,
+      limite_maximo_meses: curso.limite_maximo_meses,
       nome: curso.nome,
-      polo: curso.polo,
     },
   })
 
@@ -98,12 +96,12 @@ export function EditCursoDialog({ curso, onSave }: EditCursoDialogProps) {
             <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="campus"
+                name="duracao_meses"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Campus</FormLabel>
+                    <FormLabel>Prazo Normal (meses)</FormLabel>
                     <FormControl>
-                      <Input placeholder="Ex: IFMS Campus Naviraí" {...field} />
+                      <Input placeholder="Ex: 36" type="number" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -112,32 +110,18 @@ export function EditCursoDialog({ curso, onSave }: EditCursoDialogProps) {
 
               <FormField
                 control={form.control}
-                name="polo"
+                name="limite_maximo_meses"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Polo</FormLabel>
+                    <FormLabel>Prazo Limite (meses)</FormLabel>
                     <FormControl>
-                      <Input placeholder="Ex: Naviraí" {...field} />
+                      <Input placeholder="Ex: 72" type="number" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
             </div>
-
-            <FormField
-              control={form.control}
-              name="coordenacao"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Coordenação</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Ex: Coordenadoria de Informática" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
 
             <DialogFooter className="pt-2">
               <Button onClick={() => setOpen(false)} type="button" variant="outline">

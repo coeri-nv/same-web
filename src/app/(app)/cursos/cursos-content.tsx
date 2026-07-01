@@ -1,6 +1,6 @@
 'use client'
 
-import { BookOpen, GraduationCap, MapPin, University } from 'lucide-react'
+import { BookOpen } from 'lucide-react'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo, useState } from 'react'
 
@@ -8,7 +8,6 @@ import type { Column } from '@/components/ui/data-table'
 import type { Curso } from '@/types'
 
 import { EditCursoDialog } from '@/components/cursos/edit-curso-dialog'
-import { Badge } from '@/components/ui/badge'
 import { DataTable } from '@/components/ui/data-table'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
@@ -32,9 +31,6 @@ export function CursosContent() {
     return coursesList.filter((c) => c.nome.toLowerCase().includes(nameFilter.toLowerCase()))
   }, [coursesList, nameFilter])
 
-  // No curso filter needed for cursos page since it IS the cursos page
-  // But we keep name filter and add campus/polo specific filters
-
   const columns: Column<Curso>[] = [
     {
       accessorKey: 'nome',
@@ -48,35 +44,18 @@ export function CursosContent() {
       sortable: true,
     },
     {
-      accessorKey: 'campus',
-      cell: (row) => (
-        <Badge
-          className="bg-muted text-muted-foreground hover:bg-muted border-0 font-normal"
-          variant="secondary"
-        >
-          {row.campus}
-        </Badge>
-      ),
-      className: 'hidden md:table-cell',
-      header: 'Campus',
-    },
-    {
-      accessorKey: 'polo',
-      className: 'hidden sm:table-cell',
-      header: 'Polo',
-      sortable: true,
-    },
-    {
-      accessorKey: 'coordenacao',
-      className: 'hidden lg:table-cell text-muted-foreground max-w-40 truncate',
-      header: 'Coordenação',
-    },
-    {
       accessorKey: 'duracao_meses',
       cell: (row) => `${row.duracao_meses} meses`,
-      className: 'hidden lg:table-cell',
+      className: 'hidden sm:table-cell',
       exportType: 'number',
-      header: 'Duração (meses)',
+      header: 'Prazo Normal',
+    },
+    {
+      accessorKey: 'limite_maximo_meses',
+      cell: (row) => `${row.limite_maximo_meses} meses`,
+      className: 'hidden sm:table-cell',
+      exportType: 'number',
+      header: 'Prazo Limite',
     },
     {
       accessorKey: 'acoes',
@@ -99,39 +78,19 @@ export function CursosContent() {
       <PageHeader description="Gerenciamento dos cursos cadastrados no sistema" title="Cursos" />
 
       <FadeIn delay={50}>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           <StatsCard
-            description="cursos ativos"
+            description="cursos cadastrados"
             icon={BookOpen}
             title="Total de Cursos"
             value={coursesList.length}
-          />
-          <StatsCard
-            description="coordenações distintas"
-            icon={GraduationCap}
-            title="Coordenações"
-            value={new Set(coursesList.map((c) => c.coordenacao)).size}
-            variant="emerald"
-          />
-          <StatsCard
-            description="polos distintos"
-            icon={MapPin}
-            title="Polos"
-            value={new Set(coursesList.map((c) => c.polo)).size}
-            variant="amber"
-          />
-          <StatsCard
-            description="campi distintos"
-            icon={University}
-            title="Campi"
-            value={new Set(coursesList.map((c) => c.campus)).size}
-            variant="blue"
           />
         </div>
       </FadeIn>
 
       <FadeIn delay={100}>
         <FilterBar
+          className="max-w-full"
           hasActiveFilters={nameFilter !== ''}
           nameFilter={{ onChange: setNameFilter, value: nameFilter }}
           onClear={() => setNameFilter('')}
