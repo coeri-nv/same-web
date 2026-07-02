@@ -174,7 +174,7 @@ export function RiscoPrazoContent() {
       accessorKey: 'courseEndDate',
       cell: (row) => formatDate(row.courseEndDate),
       className: 'hidden sm:table-cell',
-      exportType: 'date',
+      exportAccessor: (row) => formatDate(row.courseEndDate),
       header: 'Fim do Prazo Normal',
     },
     {
@@ -185,7 +185,7 @@ export function RiscoPrazoContent() {
           Há {formatDays(row.daysOverdue)}
         </span>
       ),
-      exportType: 'number',
+      exportAccessor: (row) => `Há ${formatDays(row.daysOverdue)}`,
       header: 'Tempo Excedido',
       sortable: true,
     },

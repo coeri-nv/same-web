@@ -20,7 +20,8 @@ export function columnsToExportColumns<T>(columns: Column<T>[]): ExportColumn<T>
  * - Action columns (header === 'Ação' or 'Ações') are excluded by default.
  */
 export function columnToExportColumn<T>(col: Column<T>): ExportColumn<T> | null {
-  const header = col.header
+  // Append " (%)" to headers for percentage columns
+  const header = col.exportFormat === 'percentage' ? `${col.header} (%)` : col.header
 
   // Skip action columns
   if (header === 'Ação' || header === 'Ações') return null

@@ -178,10 +178,16 @@ export function StudentsContent() {
     },
     {
       accessorKey: 'vinculo.data_provavel_conclusao',
-      cell: (row) => (
-        <span className="text-muted-foreground text-xs">{row.vinculo.data_provavel_conclusao}</span>
-      ),
+      cell: (row) => {
+        // Parse ISO date as local to show correct Brazilian format
+        const [y, m, d] = row.vinculo.data_provavel_conclusao.split('-').map(Number)
+        const date = new Date(y, m - 1, d)
+        return (
+          <span className="text-muted-foreground text-xs">{date.toLocaleDateString('pt-BR')}</span>
+        )
+      },
       className: 'hidden lg:table-cell text-muted-foreground',
+      exportAccessor: (row) => row.vinculo.data_provavel_conclusao,
       exportType: 'date',
       header: 'Conclusão Prevista',
       sortable: true,

@@ -187,14 +187,14 @@ export function TempoIntegralizacaoContent() {
       accessorKey: 'ingressDate',
       cell: (row) => formatDate(row.ingressDate),
       className: 'hidden sm:table-cell',
-      exportType: 'date',
+      exportAccessor: (row) => formatDate(row.ingressDate),
       header: 'Ingresso',
     },
     {
       accessorKey: 'limitEndDate',
       cell: (row) => formatDate(row.limitEndDate),
       className: 'hidden sm:table-cell',
-      exportType: 'date',
+      exportAccessor: (row) => formatDate(row.limitEndDate),
       header: 'Limite Máx.',
     },
     {
@@ -216,7 +216,10 @@ export function TempoIntegralizacaoContent() {
           </span>
         )
       },
-      exportType: 'number',
+      exportAccessor: (row) => {
+        if (row.remainingDays === 0) return 'Limite excedido'
+        return formatDays(row.remainingDays)
+      },
       header: 'Tempo Restante',
       sortable: true,
     },
@@ -245,7 +248,7 @@ export function TempoIntegralizacaoContent() {
       },
       exportFormat: 'percentage',
       exportType: 'number',
-      header: 'Progresso',
+      header: 'Tempo decorrido',
       sortable: true,
     },
     {
@@ -330,9 +333,9 @@ export function TempoIntegralizacaoContent() {
               onChange: setLevelFilter,
               options: [
                 { label: 'Todos os níveis', value: 'all' },
-                { label: 'Normal', value: 'normal' },
-                { label: 'Atenção', value: 'atencao' },
-                { label: 'Crítico', value: 'critico' },
+                { label: 'Normal (Abaixo de 50%)', value: 'normal' },
+                { label: 'Atenção (Entre 50% e 75%)', value: 'atencao' },
+                { label: 'Crítico (Acima de 75%)', value: 'critico' },
               ],
               placeholder: 'Nível',
               value: levelFilter,

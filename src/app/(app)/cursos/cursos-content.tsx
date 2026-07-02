@@ -49,6 +49,7 @@ export function CursosContent() {
         <span className="font-mono text-xs font-medium tabular-nums">{row.codigo_matriz}</span>
       ),
       className: 'hidden sm:table-cell',
+      exportType: 'string',
       header: 'Cód. Matriz',
       sortable: true,
     },
@@ -56,14 +57,14 @@ export function CursosContent() {
       accessorKey: 'duracao_meses',
       cell: (row) => `${Math.round(row.duracao_meses / 6)} semestres`,
       className: 'hidden sm:table-cell',
-      exportType: 'number',
+      exportAccessor: (row) => `${Math.round(row.duracao_meses / 6)} semestres`,
       header: 'Prazo Normal',
     },
     {
       accessorKey: 'limite_maximo_meses',
       cell: (row) => `${Math.round(row.limite_maximo_meses / 6)} semestres`,
       className: 'hidden sm:table-cell',
-      exportType: 'number',
+      exportAccessor: (row) => `${Math.round(row.limite_maximo_meses / 6)} semestres`,
       header: 'Prazo Limite',
     },
     {

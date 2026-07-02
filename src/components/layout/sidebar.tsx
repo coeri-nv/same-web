@@ -93,7 +93,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
 
       <aside
         className={cn(
-          'bg-sidebar/95 fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r backdrop-blur-sm transition-transform duration-300',
+          'bg-sidebar fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r backdrop-blur-sm transition-transform duration-300',
           'lg:sticky lg:top-0 lg:h-screen',
           isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
         )}

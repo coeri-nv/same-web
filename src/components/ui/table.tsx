@@ -8,7 +8,10 @@ function Table({ className, ...props }: React.ComponentProps<'table'>) {
   return (
     <div className="relative w-full overflow-x-auto" data-slot="table-container">
       <table
-        className={cn('w-full caption-bottom text-sm', className)}
+        className={cn(
+          'bg-table dark:bg-table/60 w-full caption-bottom overflow-hidden rounded-lg text-sm',
+          className,
+        )}
         data-slot="table"
         {...props}
       />

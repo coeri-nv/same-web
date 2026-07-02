@@ -68,12 +68,22 @@ export async function exportToXlsx<T>(config: ExportConfig<T>): Promise<void> {
         }
       }
 
-      // Number format for numeric columns
+      // Percentage format: show number with % symbol (e.g., 45.48 displays as 45,48% in Brazilian Excel)
+      if (col.format === 'percentage') {
+        for (let rowIdx = 2; rowIdx <= data.length + 1; rowIdx++) {
+          const cell = worksheet.getCell(rowIdx, colKey)
+          if (typeof cell.value === 'number') {
+            cell.numFmt = '#,##0.00"%"'
+          }
+        }
+      }
+
+      // Number format for numeric columns (integer, no decimal places)
       if (col.type === 'number') {
         for (let rowIdx = 2; rowIdx <= data.length + 1; rowIdx++) {
           const cell = worksheet.getCell(rowIdx, colKey)
           if (typeof cell.value === 'number') {
-            cell.numFmt = '#,##0.00'
+            cell.numFmt = '#,##0'
           }
         }
       }
@@ -113,34 +123,53 @@ function calculateColumnWidths<T>(columns: ExportColumn<T>[], data: T[]): number
 }
 
 /**
- * Formats a date string for Excel display.
- * If the value contains time, includes time as well.
+ * Formats a date for Excel display in Brazilian format (DD/MM/YYYY).
+ * Handles Date objects, ISO date strings, and Date toString() output,
+ * avoiding timezone day shifts by using UTC for Date objects and GMT strings.
  */
-function formatDate(value: null | number | string | undefined): string {
+function formatDate(value: Date | null | number | string | undefined): string {
   if (!value) return ''
-  const str = String(value)
-  const date = new Date(str)
-  if (isNaN(date.getTime())) return str
 
-  // Check if the original value contains time info
-  const hasTime = str.includes(':')
-  if (hasTime) {
-    return date.toLocaleDateString('pt-BR', {
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    })
+  // Handle Date objects directly — use UTC to avoid timezone day shift
+  // (e.g. new Date("2024-02-05") = midnight UTC, which is previous day in Brazil)
+  if (value instanceof Date && !isNaN(value.getTime())) {
+    return value.toLocaleDateString('pt-BR', { timeZone: 'UTC' })
   }
 
-  return date.toLocaleDateString('pt-BR')
+  const str = String(value).trim()
+
+  // ISO date-only format (YYYY-MM-DD) — parse as local to avoid UTC timezone shift
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+    const [year, month, day] = str.split('-').map(Number)
+    const date = new Date(year, month - 1, day)
+    return date.toLocaleDateString('pt-BR')
+  }
+
+  // ISO date with time (YYYY-MM-DD HH:mm:ss or YYYY-MM-DDTHH:mm:ss) — show as "DD/MM/YYYY"
+  if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(str)) {
+    const [datePart] = str.split(/[T ]/)
+    const [year, month, day] = datePart.split('-').map(Number)
+    const date = new Date(year, month - 1, day)
+    return date.toLocaleDateString('pt-BR')
+  }
+
+  // Try parsing as a Date string — if it contains GMT offset, use UTC to get intended date
+  const date = new Date(str)
+  if (!isNaN(date.getTime())) {
+    if (/GMT[+-]/.test(str)) {
+      return date.toLocaleDateString('pt-BR', { timeZone: 'UTC' })
+    }
+    return date.toLocaleDateString('pt-BR')
+  }
+
+  // Fallback: return the original string
+  return str
 }
 
 /**
  * Extracts the plain text value from a cell, resolving accessor.
- * For date columns, formats as Brazilian date (with time if present).
- * For percentage columns, returns "35%" string.
+ * For date columns, formats as Brazilian date (DD/MM/YYYY).
+ * For percentage columns, returns the raw number (Excel handles formatting).
  */
 function resolveCellValue<T>(
   row: T,
@@ -149,7 +178,7 @@ function resolveCellValue<T>(
   const raw = col.accessor(row)
   const resolvedType = col.type ?? (typeof raw === 'number' ? 'number' : 'string')
 
-  // Percentage format: store literal value (e.g. 34.24) as a number
+  // Percentage format: return the raw number — Excel's custom number format (#,##0.00"%") handles display
   if (col.format === 'percentage' && raw != null && !isNaN(Number(raw))) {
     return { type: 'number', value: Number(raw) }
   }

@@ -66,6 +66,15 @@ export function ImportacoesContent() {
     },
     {
       accessorKey: 'data',
+      cell: (row) => {
+        // Handle ISO datetime or date-only strings
+        const datePart = row.data.split(/[T ]/)[0]
+        const [y, m, d] = datePart.split('-').map(Number)
+        const date = new Date(y, m - 1, d)
+        return (
+          <span className="text-muted-foreground text-xs">{date.toLocaleDateString('pt-BR')}</span>
+        )
+      },
       className: 'text-muted-foreground',
       exportType: 'date',
       header: 'Data',
@@ -73,6 +82,7 @@ export function ImportacoesContent() {
     {
       accessorKey: 'quantidade_registros',
       className: 'hidden sm:table-cell text-muted-foreground',
+      exportAccessor: (row) => row.quantidade_registros,
       exportType: 'number',
       header: 'Registros',
     },

@@ -14,7 +14,7 @@ import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
-import type { Student } from '@/types'
+import type { Student, StudentEnrollment } from '@/types'
 
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
@@ -25,20 +25,10 @@ import { StatsCardCompact } from '@/components/ui/stats-card'
 import { dynamicRoutes } from '@/config/routes'
 import { useExport } from '@/hooks/use-export'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
-import { cn, getStudentCourses, studentHasCourse } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 
 const SUSPENSION_MONTHS = 12
 const EXPIRING_SOON_DAYS = 30
-
-interface SuspensionInfo {
-  elapsedDays: number
-  endDate: Date
-  remainingDays: number
-  startDate: Date
-  status: SuspensionStatus
-  student: Student
-  totalDays: number
-}
 
 interface SuspensionProgressBarProps {
   elapsedDays: number
@@ -52,13 +42,83 @@ interface SuspensionTableProps {
   students: Student[]
 }
 
+/**
+ * Each row in the suspension listing represents a single enrollment (vínculo)
+ * where the situation is 'Trancado'. A student with multiple trancado
+ * vínculos will appear multiple times in the list.
+ */
+interface SuspensionVinculoRow {
+  elapsedDays: number
+  endDate: Date
+  remainingDays: number
+  /** Unique key for this row (studentId + vinculoId) */
+  rowKey: string
+  startDate: Date
+  status: SuspensionStatus
+  student: Student
+  totalDays: number
+  vinculo: StudentEnrollment
+}
+
 export function SuspensionTable({ students }: SuspensionTableProps) {
   const [search, setSearch] = useQueryState('nome', parseAsString.withDefault(''))
   const [statusFilter, setStatusFilter] = useQueryState('status', parseAsString.withDefault('all'))
   const [courseFilter, setCourseFilter] = useQueryState('curso', parseAsString.withDefault('all'))
   const [periodFilter, setPeriodFilter] = useQueryState('periodo', parseAsString.withDefault('all'))
 
-  const suspensionData = useMemo(() => students.map(getSuspensionInfo), [students])
+  /** Flatten students into one row per trancado vínculo */
+  const suspensionData = useMemo(() => {
+    const rows: SuspensionVinculoRow[] = []
+
+    for (const student of students) {
+      const vinculos = student.vinculos?.length ? student.vinculos : []
+
+      if (vinculos.length === 0) {
+        // Student has no vínculos — use deprecated fields if situation is Trancado
+        if (student.situacao !== 'Trancado') continue
+
+        const info = getSuspensionInfoFromDate(student.ultima_modificacao_status)
+        rows.push({
+          ...info,
+          rowKey: `${student.id}-fallback`,
+          student,
+          vinculo: {
+            atividade_complementar: student.atividade_complementar,
+            coordenacao: student.coordenacao,
+            curso: student.curso,
+            cursoId: student.cursoId,
+            data_de_ingresso: student.data_de_ingresso,
+            data_provavel_conclusao: student.data_provavel_conclusao,
+            estagio: student.estagio,
+            id: `${student.id}-fallback`,
+            integralizacao_porcentagem_disciplinas: student.integralizacao_porcentagem_disciplinas,
+            matriz_de_vinculo: student.matriz_de_vinculo,
+            periodo_entrada: student.periodo_entrada,
+            polo: student.polo,
+            situacao: student.situacao,
+            tcc: student.tcc,
+            ultima_modificacao_status: student.ultima_modificacao_status,
+          },
+        })
+        continue
+      }
+
+      for (const vinculo of vinculos) {
+        // Only show vínculos with Trancado status
+        if (vinculo.situacao !== 'Trancado') continue
+
+        const info = getSuspensionInfoFromDate(vinculo.ultima_modificacao_status)
+        rows.push({
+          ...info,
+          rowKey: `${student.id}-${vinculo.id}`,
+          student,
+          vinculo,
+        })
+      }
+    }
+
+    return rows
+  }, [students])
 
   const filteredData = useMemo(() => {
     return suspensionData.filter((info) => {
@@ -66,8 +126,8 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
         return false
       }
       if (statusFilter !== 'all' && info.status !== statusFilter) return false
-      if (!studentHasCourse(info.student, courseFilter)) return false
-      if (periodFilter !== 'all' && info.student.periodo_entrada !== periodFilter) return false
+      if (courseFilter !== 'all' && info.vinculo.curso !== courseFilter) return false
+      if (periodFilter !== 'all' && info.vinculo.periodo_entrada !== periodFilter) return false
       return true
     })
   }, [suspensionData, search, statusFilter, courseFilter, periodFilter])
@@ -91,7 +151,7 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
     return { active, expired, expiring, total: filteredData.length }
   }, [filteredData])
 
-  const columns: Column<SuspensionInfo>[] = [
+  const columns: Column<SuspensionVinculoRow>[] = [
     {
       accessorKey: 'student.nome_estudante',
       cell: (row) => (
@@ -106,17 +166,15 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
       sortValue: (row) => row.student.nome_estudante,
     },
     {
-      accessorKey: 'student.curso',
+      accessorKey: 'vinculo.curso',
       cell: (row) => (
-        <span className="text-muted-foreground truncate text-xs">
-          {getStudentCourses(row.student)}
-        </span>
+        <span className="text-muted-foreground truncate text-xs">{row.vinculo.curso}</span>
       ),
       className: 'hidden md:table-cell text-muted-foreground max-w-50 truncate',
-      exportAccessor: (row) => getStudentCourses(row.student),
-      header: 'Cursos',
+      exportAccessor: (row) => row.vinculo.curso,
+      header: 'Curso',
       sortable: true,
-      sortValue: (row) => getStudentCourses(row.student),
+      sortValue: (row) => row.vinculo.curso,
     },
     {
       accessorKey: 'status',
@@ -152,14 +210,14 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
       accessorKey: 'startDate',
       cell: (row) => formatDate(row.startDate),
       className: 'hidden sm:table-cell',
-      exportType: 'date',
+      exportAccessor: (row) => formatDate(row.startDate),
       header: 'Início',
     },
     {
       accessorKey: 'endDate',
       cell: (row) => formatDate(row.endDate),
       className: 'hidden sm:table-cell',
-      exportType: 'date',
+      exportAccessor: (row) => formatDate(row.endDate),
       header: 'Término',
     },
     {
@@ -175,11 +233,16 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
         >
           <CalendarClock className="size-3" />
           {row.status === 'expired'
-            ? `Há ${formatDays(row.elapsedDays - row.totalDays)}`
+            ? `Expirado ${formatDays(row.elapsedDays - row.totalDays)}`
             : formatDays(row.remainingDays)}
         </span>
       ),
-      exportType: 'number',
+      exportAccessor: (row) => {
+        if (row.status === 'expired') {
+          return `Expirado ${formatDays(row.elapsedDays - row.totalDays)}`
+        }
+        return formatDays(row.remainingDays)
+      },
       header: 'Tempo Restante',
       sortable: true,
     },
@@ -198,7 +261,7 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
       },
       exportFormat: 'percentage',
       exportType: 'number',
-      header: 'Progresso',
+      header: 'Tempo decorrido',
     },
     {
       accessorKey: 'acoes',
@@ -293,7 +356,7 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
           columns={columns}
           data={sortedData}
           emptyMessage="Nenhum trancamento encontrado."
-          keyExtractor={(row) => row.student.id}
+          keyExtractor={(row) => row.rowKey}
         />
       </FadeIn>
     </div>
@@ -320,8 +383,8 @@ function formatDays(days: number): string {
   return `${months} meses e ${remainingDays} dia${remainingDays > 1 ? 's' : ''}`
 }
 
-function getSuspensionInfo(student: Student): SuspensionInfo {
-  const startDate = new Date(student.ultima_modificacao_status)
+function getSuspensionInfoFromDate(dateStr: string) {
+  const startDate = new Date(dateStr)
   const endDate = new Date(startDate)
   endDate.setMonth(endDate.getMonth() + SUSPENSION_MONTHS)
 
@@ -345,7 +408,6 @@ function getSuspensionInfo(student: Student): SuspensionInfo {
     remainingDays,
     startDate,
     status,
-    student,
     totalDays,
   }
 }

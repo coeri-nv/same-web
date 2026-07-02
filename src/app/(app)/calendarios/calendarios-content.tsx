@@ -1,15 +1,18 @@
 'use client'
 
 import { CalendarRange } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
 
 import { EditSemestreDialog } from '@/components/calendarios/edit-semestre-dialog'
 import { DataTable } from '@/components/ui/data-table'
+import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { PageHeader } from '@/components/ui/page-header'
 import { StatsCardCompact } from '@/components/ui/stats-card'
+import { useExport } from '@/hooks/use-export'
+import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { semestres as initialSemestres } from '@/lib/mocks/calendars'
 import { cn } from '@/lib/utils'
 
@@ -86,12 +89,16 @@ export function CalendariosContent() {
       accessorKey: 'data_inicio',
       cell: (row) => formatDate(row.data_inicio),
       className: 'hidden sm:table-cell',
+      exportAccessor: (row) => row.data_inicio,
+      exportType: 'date',
       header: 'Data de Início',
     },
     {
       accessorKey: 'data_fim',
       cell: (row) => formatDate(row.data_fim),
       className: 'hidden sm:table-cell',
+      exportAccessor: (row) => row.data_fim,
+      exportType: 'date',
       header: 'Data de Término',
     },
     {
@@ -103,6 +110,12 @@ export function CalendariosContent() {
         return `${duracaoDias} dias`
       },
       className: 'hidden md:table-cell text-muted-foreground',
+      exportAccessor: (row) => {
+        const inicio = new Date(row.data_inicio + 'T12:00:00')
+        const fim = new Date(row.data_fim + 'T12:00:00')
+        const duracaoDias = Math.round((fim.getTime() - inicio.getTime()) / (1000 * 60 * 60 * 24))
+        return `${duracaoDias} dias`
+      },
       header: 'Duração',
     },
     {
@@ -115,6 +128,19 @@ export function CalendariosContent() {
       headerClassName: 'w-24',
     },
   ]
+
+  const exportColumns = useMemo(
+    () => columnsToExportColumns(columns),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  )
+
+  const { handleExport, loading: exportLoading } = useExport({
+    columns: exportColumns,
+    data: sortedSemestres,
+    reportKey: 'calendarios',
+    title: 'Calendários',
+  })
 
   return (
     <div className="space-y-6">
@@ -150,6 +176,12 @@ export function CalendariosContent() {
       </FadeIn>
 
       <FadeIn delay={100}>
+        <div className="flex items-center justify-end">
+          <ExportButton fileName="calendarios" loading={exportLoading} onExport={handleExport} />
+        </div>
+      </FadeIn>
+
+      <FadeIn delay={120}>
         <DataTable
           columns={columns}
           data={sortedSemestres}

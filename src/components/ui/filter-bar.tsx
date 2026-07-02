@@ -149,7 +149,7 @@ export function FilterBar({
           <div className="flex items-center gap-1.5 px-1">
             <Calendar className="text-foreground/60 size-3.5 shrink-0" />
             <span className="text-foreground/70 text-xs font-semibold tracking-wider uppercase">
-              Período
+              Período de entrada
             </span>
           </div>
           <Select onValueChange={periodFilter.onChange} value={periodFilter.value}>
