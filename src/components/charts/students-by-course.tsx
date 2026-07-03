@@ -6,18 +6,18 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 
 import type { Student } from '@/types'
 
+import { flattenStudentVinculos } from '@/lib/utils'
+
 interface StudentsByCourseProps {
   students: Student[]
 }
 
 export function StudentsByCourse({ students }: StudentsByCourseProps) {
   const data = useMemo(() => {
+    const vinculoRows = flattenStudentVinculos(students)
     const counts: Record<string, number> = {}
-    students.forEach((s) => {
-      const cursos = s.vinculos?.length ? [...new Set(s.vinculos.map((v) => v.curso))] : [s.curso]
-      cursos.forEach((curso) => {
-        counts[curso] = (counts[curso] || 0) + 1
-      })
+    vinculoRows.forEach((row) => {
+      counts[row.vinculo.curso] = (counts[row.vinculo.curso] || 0) + 1
     })
     return Object.entries(counts)
       .map(([name, value]) => ({ name: name.split(' em ')[1] || name, value }))
@@ -59,7 +59,7 @@ export function StudentsByCourse({ students }: StudentsByCourseProps) {
               return (
                 <div className="bg-background rounded-lg border px-3 py-2 text-xs shadow-md">
                   <p className="font-medium">{item.payload.name}</p>
-                  <p className="text-muted-foreground">{item.value} estudante(s)</p>
+                  <p className="text-muted-foreground">{item.value} vínculo(s)</p>
                 </div>
               )
             }}

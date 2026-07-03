@@ -38,15 +38,18 @@ interface SidebarSection {
 
 const sidebarSections: SidebarSection[] = [
   {
+    items: [{ href: routes.dashboard, icon: LayoutDashboard, label: 'Dashboard' }],
+    title: 'Navegação',
+  },
+  {
     items: [
-      { href: routes.dashboard, icon: LayoutDashboard, label: 'Dashboard' },
       { href: routes.estudantes, icon: Users, label: 'Estudantes' },
       { href: routes.tempoIntegralizacao, icon: BarChart3, label: 'Tempo Integralização' },
       { href: routes.riscoDePrazo, icon: Gavel, label: 'Risco de Prazo' },
       { href: routes.concluintes, icon: GraduationCap, label: 'Concluintes' },
       { href: routes.trancamentos, icon: Ban, label: 'Trancamentos' },
     ],
-    title: 'Navegação',
+    title: 'Matrícula',
   },
   {
     items: [

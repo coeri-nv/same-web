@@ -17,8 +17,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { dynamicRoutes } from '@/config/routes'
-import { getStudentCourses } from '@/lib/utils'
+import { flattenStudentVinculos } from '@/lib/utils'
 
 interface StudentTableProps {
   students: Student[]
@@ -27,15 +28,17 @@ interface StudentTableProps {
 const PAGE_SIZE = 10
 
 export function StudentTable({ students }: StudentTableProps) {
+  // Flatten students into one row per vínculo
+  const rows = useMemo(() => flattenStudentVinculos(students), [students])
   const [page, setPage] = useState(0)
-  const totalPages = Math.ceil(students.length / PAGE_SIZE)
+  const totalPages = Math.ceil(rows.length / PAGE_SIZE)
 
-  const paginatedStudents = useMemo(
-    () => students.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE),
-    [students, page],
+  const paginatedRows = useMemo(
+    () => rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE),
+    [rows, page],
   )
 
-  // Reset page when students change
+  // Reset page when rows change
   useEffect(() => {
     if (page >= totalPages && totalPages > 0) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -51,7 +54,7 @@ export function StudentTable({ students }: StudentTableProps) {
             <TableRow>
               <TableHead className="text-xs">Matrícula</TableHead>
               <TableHead className="text-xs">Nome</TableHead>
-              <TableHead className="hidden text-xs md:table-cell">Cursos</TableHead>
+              <TableHead className="hidden text-xs md:table-cell">Curso</TableHead>
               <TableHead className="text-xs">Situação</TableHead>
               <TableHead className="hidden text-xs sm:table-cell">Integralização</TableHead>
               <TableHead className="hidden text-xs lg:table-cell">Conclusão Prevista</TableHead>
@@ -59,36 +62,47 @@ export function StudentTable({ students }: StudentTableProps) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {paginatedStudents.length === 0 ? (
+            {paginatedRows.length === 0 ? (
               <TableRow>
                 <TableCell className="text-muted-foreground py-10 text-center text-sm" colSpan={7}>
-                  Nenhum estudante encontrado.
+                  Nenhum vínculo encontrado.
                 </TableCell>
               </TableRow>
             ) : (
-              paginatedStudents.map((student) => (
-                <TableRow key={student.id}>
-                  <TableCell className="font-mono text-xs">{student.matricula}</TableCell>
-                  <TableCell className="text-xs font-medium">{student.nome_estudante}</TableCell>
+              paginatedRows.map((row) => (
+                <TableRow key={row.rowKey}>
+                  <TableCell className="font-mono text-xs">{row.student.matricula}</TableCell>
+                  <TableCell className="text-xs font-medium">
+                    {row.student.nome_estudante}
+                  </TableCell>
                   <TableCell className="text-muted-foreground hidden max-w-50 truncate text-xs md:table-cell">
-                    {getStudentCourses(student)}
+                    {row.vinculo.curso}
                   </TableCell>
                   <TableCell>
-                    <SituationBadge situacao={student.situacao} />
+                    <SituationBadge situacao={row.vinculo.situacao} />
                   </TableCell>
                   <TableCell className="hidden min-w-30 sm:table-cell">
-                    <IntegralizationBar value={student.integralizacao_porcentagem_disciplinas} />
+                    <IntegralizationBar
+                      value={row.vinculo.integralizacao_porcentagem_disciplinas}
+                    />
                   </TableCell>
                   <TableCell className="text-muted-foreground hidden text-xs lg:table-cell">
-                    {student.data_provavel_conclusao}
+                    {row.vinculo.data_provavel_conclusao}
                   </TableCell>
                   <TableCell>
-                    <Button asChild className="size-8" size="icon" variant="ghost">
-                      <Link href={dynamicRoutes.estudante(student.id)}>
-                        <Eye className="size-3.5" />
-                        <span className="sr-only">Visualizar</span>
-                      </Link>
-                    </Button>
+                    <TooltipProvider delayDuration={300}>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button asChild className="size-8" size="icon" variant="ghost">
+                            <Link href={dynamicRoutes.estudante(row.student.id)}>
+                              <Eye className="size-3.5" />
+                              <span className="sr-only">Visualizar perfil do estudante</span>
+                            </Link>
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Visualizar perfil do estudante</TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
                   </TableCell>
                 </TableRow>
               ))
@@ -101,8 +115,8 @@ export function StudentTable({ students }: StudentTableProps) {
       {totalPages > 1 && (
         <div className="mt-4 flex items-center justify-between">
           <p className="text-muted-foreground text-xs">
-            Mostrando {page * PAGE_SIZE + 1} a {Math.min((page + 1) * PAGE_SIZE, students.length)}{' '}
-            de {students.length} estudantes
+            Mostrando {page * PAGE_SIZE + 1} a {Math.min((page + 1) * PAGE_SIZE, rows.length)} de{' '}
+            {rows.length} vínculo{rows.length > 1 ? 's' : ''}
           </p>
           <div className="flex items-center gap-2">
             <Button

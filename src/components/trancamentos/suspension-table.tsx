@@ -22,10 +22,11 @@ import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { StatsCardCompact } from '@/components/ui/stats-card'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { dynamicRoutes } from '@/config/routes'
 import { useExport } from '@/hooks/use-export'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
-import { cn } from '@/lib/utils'
+import { cn, flattenStudentVinculos } from '@/lib/utils'
 
 const SUSPENSION_MONTHS = 12
 const EXPIRING_SOON_DAYS = 30
@@ -43,15 +44,13 @@ interface SuspensionTableProps {
 }
 
 /**
- * Each row in the suspension listing represents a single enrollment (vínculo)
- * where the situation is 'Trancado'. A student with multiple trancado
- * vínculos will appear multiple times in the list.
+ * Each row represents a single trancado vínculo.
+ * A student with multiple trancado vínculos will appear multiple times.
  */
 interface SuspensionVinculoRow {
   elapsedDays: number
   endDate: Date
   remainingDays: number
-  /** Unique key for this row (studentId + vinculoId) */
   rowKey: string
   startDate: Date
   status: SuspensionStatus
@@ -66,58 +65,19 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
   const [courseFilter, setCourseFilter] = useQueryState('curso', parseAsString.withDefault('all'))
   const [periodFilter, setPeriodFilter] = useQueryState('periodo', parseAsString.withDefault('all'))
 
-  /** Flatten students into one row per trancado vínculo */
+  /** Flatten all vínculos, then keep only Trancado and compute suspension info */
   const suspensionData = useMemo(() => {
-    const rows: SuspensionVinculoRow[] = []
-
-    for (const student of students) {
-      const vinculos = student.vinculos?.length ? student.vinculos : []
-
-      if (vinculos.length === 0) {
-        // Student has no vínculos — use deprecated fields if situation is Trancado
-        if (student.situacao !== 'Trancado') continue
-
-        const info = getSuspensionInfoFromDate(student.ultima_modificacao_status)
-        rows.push({
+    return flattenStudentVinculos(students)
+      .filter((row) => row.vinculo.situacao === 'Trancado')
+      .map((row) => {
+        const info = getSuspensionInfoFromDate(row.vinculo.ultima_modificacao_status)
+        return {
           ...info,
-          rowKey: `${student.id}-fallback`,
-          student,
-          vinculo: {
-            atividade_complementar: student.atividade_complementar,
-            coordenacao: student.coordenacao,
-            curso: student.curso,
-            cursoId: student.cursoId,
-            data_de_ingresso: student.data_de_ingresso,
-            data_provavel_conclusao: student.data_provavel_conclusao,
-            estagio: student.estagio,
-            id: `${student.id}-fallback`,
-            integralizacao_porcentagem_disciplinas: student.integralizacao_porcentagem_disciplinas,
-            matriz_de_vinculo: student.matriz_de_vinculo,
-            periodo_entrada: student.periodo_entrada,
-            polo: student.polo,
-            situacao: student.situacao,
-            tcc: student.tcc,
-            ultima_modificacao_status: student.ultima_modificacao_status,
-          },
-        })
-        continue
-      }
-
-      for (const vinculo of vinculos) {
-        // Only show vínculos with Trancado status
-        if (vinculo.situacao !== 'Trancado') continue
-
-        const info = getSuspensionInfoFromDate(vinculo.ultima_modificacao_status)
-        rows.push({
-          ...info,
-          rowKey: `${student.id}-${vinculo.id}`,
-          student,
-          vinculo,
-        })
-      }
-    }
-
-    return rows
+          rowKey: row.rowKey,
+          student: row.student,
+          vinculo: row.vinculo,
+        }
+      })
   }, [students])
 
   const filteredData = useMemo(() => {
@@ -266,12 +226,19 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
     {
       accessorKey: 'acoes',
       cell: (row) => (
-        <Button asChild className="size-8" size="icon" variant="ghost">
-          <Link href={dynamicRoutes.estudante(row.student.id)}>
-            <Eye className="size-3.5" />
-            <span className="sr-only">Visualizar</span>
-          </Link>
-        </Button>
+        <TooltipProvider delayDuration={300}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button asChild className="size-8" size="icon" variant="ghost">
+                <Link href={dynamicRoutes.estudante(row.student.id)}>
+                  <Eye className="size-3.5" />
+                  <span className="sr-only">Visualizar perfil do estudante</span>
+                </Link>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Visualizar perfil do estudante</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       ),
       className: 'w-15',
       header: 'Ação',

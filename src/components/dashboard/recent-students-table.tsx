@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Eye } from 'lucide-react'
 import Link from 'next/link'
 import { useMemo } from 'react'
 
@@ -18,25 +18,26 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { routes } from '@/config/routes'
-import { getStudentCourses } from '@/lib/utils'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { dynamicRoutes, routes } from '@/config/routes'
+import { flattenStudentVinculos } from '@/lib/utils'
 
 interface RecentStudentsTableProps {
   students: Student[]
 }
 
 export function RecentStudentsTable({ students }: RecentStudentsTableProps) {
-  const recentStudents = useMemo(
-    () =>
-      [...students]
-        .sort(
-          (a, b) =>
-            new Date(b.ultima_modificacao_status).getTime() -
-            new Date(a.ultima_modificacao_status).getTime(),
-        )
-        .slice(0, 5),
-    [students],
-  )
+  const recentRows = useMemo(() => {
+    return flattenStudentVinculos(students)
+      .map((row) => ({
+        ...row,
+        updatedAt: new Date(
+          row.vinculo.ultima_modificacao_status || row.student.ultima_modificacao_status,
+        ),
+      }))
+      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+      .slice(0, 5)
+  }, [students])
 
   return (
     <Card>
@@ -54,26 +55,42 @@ export function RecentStudentsTable({ students }: RecentStudentsTableProps) {
           <TableHeader>
             <TableRow>
               <TableHead className="text-xs">Aluno</TableHead>
-              <TableHead className="text-xs">Cursos</TableHead>
+              <TableHead className="text-xs">Curso</TableHead>
               <TableHead className="text-xs">Situação</TableHead>
               <TableHead className="text-xs">Integralização</TableHead>
+              <TableHead className="w-10" />
             </TableRow>
           </TableHeader>
           <TableBody>
-            {recentStudents.map((student) => (
-              <TableRow key={student.id}>
+            {recentRows.map((row) => (
+              <TableRow key={row.rowKey}>
                 <TableCell>
-                  <p className="text-xs font-medium">{student.nome_estudante}</p>
-                  <p className="text-muted-foreground text-[10px]">{student.matricula}</p>
+                  <p className="text-xs font-medium">{row.student.nome_estudante}</p>
+                  <p className="text-muted-foreground text-[10px]">{row.student.matricula}</p>
                 </TableCell>
                 <TableCell className="text-muted-foreground max-w-50 truncate text-xs">
-                  {getStudentCourses(student)}
+                  {row.vinculo.curso}
                 </TableCell>
                 <TableCell>
-                  <SituationBadge situacao={student.situacao} />
+                  <SituationBadge situacao={row.vinculo.situacao} />
                 </TableCell>
                 <TableCell className="min-w-25">
-                  <IntegralizationBar value={student.integralizacao_porcentagem_disciplinas} />
+                  <IntegralizationBar value={row.vinculo.integralizacao_porcentagem_disciplinas} />
+                </TableCell>
+                <TableCell>
+                  <TooltipProvider delayDuration={300}>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button asChild className="size-8" size="icon" variant="ghost">
+                          <Link href={dynamicRoutes.estudante(row.student.id)}>
+                            <Eye className="size-3.5" />
+                            <span className="sr-only">Visualizar perfil do estudante</span>
+                          </Link>
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>Visualizar perfil do estudante</TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
                 </TableCell>
               </TableRow>
             ))}

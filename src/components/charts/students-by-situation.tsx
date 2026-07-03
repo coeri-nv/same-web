@@ -5,6 +5,8 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 
 import type { Student } from '@/types'
 
+import { flattenStudentVinculos } from '@/lib/utils'
+
 const COLORS = {
   Concluinte: '#3b82f6',
   Cursando: '#22c55e',
@@ -20,9 +22,10 @@ interface StudentsBySituationProps {
 
 export function StudentsBySituation({ students }: StudentsBySituationProps) {
   const data = useMemo(() => {
+    const vinculoRows = flattenStudentVinculos(students)
     const counts: Record<string, number> = {}
-    students.forEach((s) => {
-      counts[s.situacao] = (counts[s.situacao] || 0) + 1
+    vinculoRows.forEach((row) => {
+      counts[row.vinculo.situacao] = (counts[row.vinculo.situacao] || 0) + 1
     })
     return Object.entries(counts).map(([name, value]) => ({
       color: COLORS[name as keyof typeof COLORS] || '#6b7280',
@@ -57,7 +60,7 @@ export function StudentsBySituation({ students }: StudentsBySituationProps) {
               return (
                 <div className="bg-background rounded-lg border px-3 py-2 text-xs shadow-md">
                   <p className="font-medium">{item.name}</p>
-                  <p className="text-muted-foreground">{item.value} estudante(s)</p>
+                  <p className="text-muted-foreground">{item.value} vínculo(s)</p>
                 </div>
               )
             }}

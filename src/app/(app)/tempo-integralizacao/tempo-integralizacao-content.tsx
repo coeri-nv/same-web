@@ -17,12 +17,13 @@ import { FilterBar } from '@/components/ui/filter-bar'
 import { getLevelFromPercent, LevelBadge } from '@/components/ui/level-badge'
 import { PageHeader } from '@/components/ui/page-header'
 import { StatsCard } from '@/components/ui/stats-card'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { dynamicRoutes } from '@/config/routes'
 import { useExport } from '@/hooks/use-export'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { cursos as cursosMock } from '@/lib/mocks/courses'
 import { students } from '@/lib/mocks/students'
-import { cn, getStudentCourses, studentHasCourse } from '@/lib/utils'
+import { cn, flattenStudentVinculos, studentHasCourse } from '@/lib/utils'
 
 interface TimeMonitorInfo {
   course: Curso
@@ -33,7 +34,7 @@ interface TimeMonitorInfo {
   remainingDays: number
   student: Student
   totalDays: number
-  vinculo?: StudentEnrollment
+  vinculo: StudentEnrollment
 }
 
 const PAGE_SIZE = 10
@@ -47,76 +48,40 @@ export function TempoIntegralizacaoContent() {
   const cursoMap = useMemo(() => getCursoMap(cursosMock), [])
 
   const monitorData = useMemo(() => {
+    const allRows = flattenStudentVinculos(students)
     const now = new Date()
     const result: TimeMonitorInfo[] = []
 
-    for (const student of students) {
-      const vinculos = student.vinculos?.length ? student.vinculos : []
+    for (const row of allRows) {
+      const course = cursoMap.get(row.vinculo.cursoId)
+      if (!course) continue
 
-      if (vinculos.length === 0) {
-        // Fallback: use deprecated top-level fields
-        const course = cursoMap.get(student.cursoId)
-        if (!course) continue
+      const ingressDate = new Date(row.vinculo.data_de_ingresso)
 
-        const ingressDate = new Date(student.data_de_ingresso)
+      const limitEndDate = new Date(ingressDate)
+      limitEndDate.setMonth(limitEndDate.getMonth() + course.limite_maximo_meses)
 
-        const limitEndDate = new Date(ingressDate)
-        limitEndDate.setMonth(limitEndDate.getMonth() + course.limite_maximo_meses)
+      const totalDays = Math.round(
+        (limitEndDate.getTime() - ingressDate.getTime()) / (1000 * 60 * 60 * 24),
+      )
+      const elapsedDays = Math.min(
+        totalDays,
+        Math.round((now.getTime() - ingressDate.getTime()) / (1000 * 60 * 60 * 24)),
+      )
+      const elapsedPercent = (elapsedDays / totalDays) * 100
+      const remainingDays = Math.max(0, totalDays - elapsedDays)
 
-        const totalDays = Math.round(
-          (limitEndDate.getTime() - ingressDate.getTime()) / (1000 * 60 * 60 * 24),
-        )
-        const elapsedDays = Math.min(
-          totalDays,
-          Math.round((now.getTime() - ingressDate.getTime()) / (1000 * 60 * 60 * 24)),
-        )
-        const elapsedPercent = (elapsedDays / totalDays) * 100
-        const remainingDays = Math.max(0, totalDays - elapsedDays)
-
-        result.push({
-          course,
-          elapsedPercent,
-          ingressDate,
-          limitEndDate,
-          periodoEntrada: student.periodo_entrada,
-          remainingDays,
-          student,
-          totalDays,
-        })
-        continue
-      }
-
-      for (const vinculo of vinculos) {
-        const course = cursoMap.get(vinculo.cursoId)
-        if (!course) continue
-
-        const ingressDate = new Date(vinculo.data_de_ingresso)
-
-        const limitEndDate = new Date(ingressDate)
-        limitEndDate.setMonth(limitEndDate.getMonth() + course.limite_maximo_meses)
-
-        const totalDays = Math.round(
-          (limitEndDate.getTime() - ingressDate.getTime()) / (1000 * 60 * 60 * 24),
-        )
-        const elapsedDays = Math.min(
-          totalDays,
-          Math.round((now.getTime() - ingressDate.getTime()) / (1000 * 60 * 60 * 24)),
-        )
-        const elapsedPercent = (elapsedDays / totalDays) * 100
-        const remainingDays = Math.max(0, totalDays - elapsedDays)
-
-        result.push({
-          course,
-          elapsedPercent,
-          ingressDate,
-          limitEndDate,
-          periodoEntrada: vinculo.periodo_entrada,
-          remainingDays,
-          student,
-          totalDays,
-          vinculo,
-        })
-      }
+      result.push({
+        course,
+        elapsedPercent,
+        ingressDate,
+        limitEndDate,
+        periodoEntrada: row.vinculo.periodo_entrada,
+        remainingDays,
+        student: row.student,
+        totalDays,
+        vinculo: row.vinculo,
+      })
     }
 
     // Sort by closest to limit (highest elapsed % first)
@@ -162,17 +127,15 @@ export function TempoIntegralizacaoContent() {
       sortValue: (row) => row.student.nome_estudante,
     },
     {
-      accessorKey: 'student.curso',
+      accessorKey: 'vinculo.curso',
       cell: (row) => (
-        <span className="text-muted-foreground truncate text-xs">
-          {getStudentCourses(row.student)}
-        </span>
+        <span className="text-muted-foreground truncate text-xs">{row.vinculo.curso}</span>
       ),
       className: 'hidden md:table-cell text-muted-foreground max-w-45 truncate',
-      exportAccessor: (row) => getStudentCourses(row.student),
-      header: 'Cursos',
+      exportAccessor: (row) => row.vinculo.curso,
+      header: 'Curso',
       sortable: true,
-      sortValue: (row) => getStudentCourses(row.student),
+      sortValue: (row) => row.vinculo.curso,
     },
     {
       accessorKey: 'nivel',
@@ -254,12 +217,19 @@ export function TempoIntegralizacaoContent() {
     {
       accessorKey: 'acoes',
       cell: (row) => (
-        <Button asChild className="size-8" size="icon" variant="ghost">
-          <Link href={dynamicRoutes.estudante(row.student.id)}>
-            <Eye className="size-3.5" />
-            <span className="sr-only">Visualizar</span>
-          </Link>
-        </Button>
+        <TooltipProvider delayDuration={300}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button asChild className="size-8" size="icon" variant="ghost">
+                <Link href={dynamicRoutes.estudante(row.student.id)}>
+                  <Eye className="size-3.5" />
+                  <span className="sr-only">Visualizar perfil do estudante</span>
+                </Link>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Visualizar perfil do estudante</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       ),
       className: 'w-15',
       header: 'Ação',
@@ -373,7 +343,7 @@ export function TempoIntegralizacaoContent() {
           columns={columns}
           data={filteredData}
           emptyMessage="Nenhum estudante encontrado."
-          keyExtractor={(row) => `${row.student.id}-${row.vinculo?.id ?? 'fallback'}`}
+          keyExtractor={(row) => `${row.student.id}-${row.vinculo.id}`}
           pageSize={PAGE_SIZE}
         />
       </FadeIn>

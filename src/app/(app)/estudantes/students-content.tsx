@@ -23,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { dynamicRoutes } from '@/config/routes'
 import { useExport } from '@/hooks/use-export'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
@@ -196,12 +197,19 @@ export function StudentsContent() {
     {
       accessorKey: 'acoes',
       cell: (row) => (
-        <Button asChild className="size-8" size="icon" variant="ghost">
-          <Link href={dynamicRoutes.estudante(row.student.id)}>
-            <Eye className="size-3.5" />
-            <span className="sr-only">Visualizar</span>
-          </Link>
-        </Button>
+        <TooltipProvider delayDuration={300}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button asChild className="size-8" size="icon" variant="ghost">
+                <Link href={dynamicRoutes.estudante(row.student.id)}>
+                  <Eye className="size-3.5" />
+                  <span className="sr-only">Visualizar perfil do estudante</span>
+                </Link>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Visualizar perfil do estudante</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       ),
       className: 'w-15',
       header: 'Ação',

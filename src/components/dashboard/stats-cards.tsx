@@ -20,18 +20,44 @@ interface StatsCardsProps {
 
 export function StatsCards({ students }: StatsCardsProps) {
   const stats = useMemo(() => {
-    const total = students.length
-    const emCurso = students.filter((s) => s.situacao === 'Cursando').length
-    const trancados = students.filter((s) => s.situacao === 'Trancado').length
-    const concluintes = students.filter((s) => s.situacao === 'Concluinte').length
-    const abaixo50 = students.filter((s) => s.integralizacao_porcentagem_disciplinas < 50).length
-    const acima75 = students.filter((s) => s.integralizacao_porcentagem_disciplinas >= 75).length
+    let totalVinculos = 0
+    let emCurso = 0
+    let trancados = 0
+    let concluintes = 0
+    let abaixo50 = 0
+    let acima75 = 0
+
+    for (const student of students) {
+      const vinculos = student.vinculos?.length ? student.vinculos : []
+
+      if (vinculos.length === 0) {
+        // Fallback: use deprecated top-level fields
+        totalVinculos++
+        if (student.situacao === 'Cursando') emCurso++
+        else if (student.situacao === 'Trancado') trancados++
+        else if (student.situacao === 'Concluinte') concluintes++
+
+        if (student.integralizacao_porcentagem_disciplinas < 50) abaixo50++
+        if (student.integralizacao_porcentagem_disciplinas >= 75) acima75++
+        continue
+      }
+
+      for (const vinculo of vinculos) {
+        totalVinculos++
+        if (vinculo.situacao === 'Cursando') emCurso++
+        else if (vinculo.situacao === 'Trancado') trancados++
+        else if (vinculo.situacao === 'Concluinte') concluintes++
+
+        if (vinculo.integralizacao_porcentagem_disciplinas < 50) abaixo50++
+        if (vinculo.integralizacao_porcentagem_disciplinas >= 75) acima75++
+      }
+    }
 
     return [
       {
         icon: Users,
-        title: 'Total de Estudantes',
-        value: total,
+        title: 'Total de Vínculos',
+        value: totalVinculos,
         variant: 'default' as const,
       },
       {

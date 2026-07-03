@@ -6,12 +6,16 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 
 import type { Student } from '@/types'
 
+import { flattenStudentVinculos } from '@/lib/utils'
+
 interface IntegralizationDistributionProps {
   students: Student[]
 }
 
 export function IntegralizationDistribution({ students }: IntegralizationDistributionProps) {
   const data = useMemo(() => {
+    const vinculoRows = flattenStudentVinculos(students)
+
     const intervals = [
       { max: 10, min: 0, name: '0-10%' },
       { max: 25, min: 11, name: '11-25%' },
@@ -23,10 +27,10 @@ export function IntegralizationDistribution({ students }: IntegralizationDistrib
 
     return intervals.map((interval) => ({
       name: interval.name,
-      value: students.filter(
-        (s) =>
-          s.integralizacao_porcentagem_disciplinas >= interval.min &&
-          s.integralizacao_porcentagem_disciplinas <= interval.max,
+      value: vinculoRows.filter(
+        (row) =>
+          row.vinculo.integralizacao_porcentagem_disciplinas >= interval.min &&
+          row.vinculo.integralizacao_porcentagem_disciplinas <= interval.max,
       ).length,
     }))
   }, [students])
@@ -64,7 +68,7 @@ export function IntegralizationDistribution({ students }: IntegralizationDistrib
               return (
                 <div className="bg-background rounded-lg border px-3 py-2 text-xs shadow-md">
                   <p className="font-medium">Faixa: {item.payload.name}</p>
-                  <p className="text-muted-foreground">{item.value} estudante(s)</p>
+                  <p className="text-muted-foreground">{item.value} vínculo(s)</p>
                 </div>
               )
             }}

@@ -1,39 +1,29 @@
 'use client'
 
-import { Briefcase, FileText, GraduationCap, Sparkles, Trophy } from 'lucide-react'
+import { Briefcase, Eye, FileText, GraduationCap, Sparkles, Trophy } from 'lucide-react'
+import Link from 'next/link'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
-import type { Student, StudentEnrollment } from '@/types'
+import type { StudentVinculoRow } from '@/lib/utils'
 
 import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
 import { ObservationCard } from '@/components/observation-card'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { PageHeader } from '@/components/ui/page-header'
 import { StatsCard } from '@/components/ui/stats-card'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { dynamicRoutes } from '@/config/routes'
 import { useExport } from '@/hooks/use-export'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { students } from '@/lib/mocks/students'
-import { cn } from '@/lib/utils'
-
-/**
- * Each row in the concluintes listing represents a single enrollment (vínculo)
- * where the situation is 'Concluinte'. A student with multiple concluinte
- * vínculos will appear multiple times in the list.
- */
-interface ConcluinteVinculoRow {
-  /** Unique key for this row (studentId + vinculoId) */
-  rowKey: string
-  /** Reference back to the parent student */
-  student: Student
-  /** The specific vínculo/enrollment this row represents */
-  vinculo: StudentEnrollment
-}
+import { cn, flattenStudentVinculos } from '@/lib/utils'
 
 export function ConcluintesContent() {
   const [nameFilter, setNameFilter] = useQueryState('nome', parseAsString.withDefault(''))
@@ -49,101 +39,28 @@ export function ConcluintesContent() {
     parseAsString.withDefault('all'),
   )
 
-  /** Flatten students into one row per concluinte vínculo, then filter */
+  /** Flatten all vínculos, then filter to Concluinte status + user filters */
   const filteredRows = useMemo(() => {
-    const rows: ConcluinteVinculoRow[] = []
+    return flattenStudentVinculos(students)
+      .filter((row) => {
+        if (row.vinculo.situacao !== 'Concluinte') return false
 
-    for (const student of students) {
-      const vinculos = student.vinculos?.length ? student.vinculos : []
-
-      if (vinculos.length === 0) {
-        // Student has no vínculos — show using deprecated fields if situation is Concluinte
-        if (student.situacao !== 'Concluinte') continue
-
-        if (
-          (nameFilter &&
-            !student.nome_estudante.toLowerCase().includes(nameFilter.toLowerCase())) ||
-          (courseFilter !== 'all' && student.curso !== courseFilter) ||
-          (periodFilter !== 'all' && student.periodo_entrada !== periodFilter) ||
-          (tccFilter !== 'all' && student.tcc !== tccFilter) ||
-          (estagioFilter !== 'all' && student.estagio !== estagioFilter) ||
-          (atividadeFilter !== 'all' && student.atividade_complementar !== atividadeFilter)
-        ) {
-          continue
-        }
-
-        rows.push({
-          rowKey: `${student.id}-fallback`,
-          student,
-          vinculo: {
-            atividade_complementar: student.atividade_complementar,
-            coordenacao: student.coordenacao,
-            curso: student.curso,
-            cursoId: student.cursoId,
-            data_de_ingresso: student.data_de_ingresso,
-            data_provavel_conclusao: student.data_provavel_conclusao,
-            estagio: student.estagio,
-            id: `${student.id}-fallback`,
-            integralizacao_porcentagem_disciplinas: student.integralizacao_porcentagem_disciplinas,
-            matriz_de_vinculo: student.matriz_de_vinculo,
-            periodo_entrada: student.periodo_entrada,
-            polo: student.polo,
-            situacao: student.situacao,
-            tcc: student.tcc,
-            ultima_modificacao_status: student.ultima_modificacao_status,
-          },
-        })
-        continue
-      }
-
-      for (const vinculo of vinculos) {
-        // Only show vínculos with Concluinte status
-        if (vinculo.situacao !== 'Concluinte') continue
-
-        // Name filter applies to the student, not the vínculo
         if (
           nameFilter &&
-          !student.nome_estudante.toLowerCase().includes(nameFilter.toLowerCase())
+          !row.student.nome_estudante.toLowerCase().includes(nameFilter.toLowerCase())
         ) {
-          continue
+          return false
         }
+        if (courseFilter !== 'all' && row.vinculo.curso !== courseFilter) return false
+        if (periodFilter !== 'all' && row.vinculo.periodo_entrada !== periodFilter) return false
+        if (tccFilter !== 'all' && row.vinculo.tcc !== tccFilter) return false
+        if (estagioFilter !== 'all' && row.vinculo.estagio !== estagioFilter) return false
+        if (atividadeFilter !== 'all' && row.vinculo.atividade_complementar !== atividadeFilter)
+          return false
 
-        // Course filter applies to the vínculo's course
-        if (courseFilter !== 'all' && vinculo.curso !== courseFilter) {
-          continue
-        }
-
-        // Period filter applies to the vínculo's period
-        if (periodFilter !== 'all' && vinculo.periodo_entrada !== periodFilter) {
-          continue
-        }
-
-        // TCC filter
-        if (tccFilter !== 'all' && vinculo.tcc !== tccFilter) {
-          continue
-        }
-
-        // Estágio filter
-        if (estagioFilter !== 'all' && vinculo.estagio !== estagioFilter) {
-          continue
-        }
-
-        // Atividade complementar filter
-        if (atividadeFilter !== 'all' && vinculo.atividade_complementar !== atividadeFilter) {
-          continue
-        }
-
-        rows.push({
-          rowKey: `${student.id}-${vinculo.id}`,
-          student,
-          vinculo,
-        })
-      }
-    }
-
-    rows.sort((a, b) => a.student.nome_estudante.localeCompare(b.student.nome_estudante, 'pt-BR'))
-
-    return rows
+        return true
+      })
+      .sort((a, b) => a.student.nome_estudante.localeCompare(b.student.nome_estudante, 'pt-BR'))
   }, [nameFilter, courseFilter, periodFilter, tccFilter, estagioFilter, atividadeFilter])
 
   // Compute filter options from vínculo-level data
@@ -152,22 +69,11 @@ export function ConcluintesContent() {
     const estagioSet = new Set<string>()
     const atividadeSet = new Set<string>()
 
-    for (const student of students) {
-      const vinculos = student.vinculos?.length ? student.vinculos : []
-      if (vinculos.length === 0) {
-        if (student.situacao === 'Concluinte') {
-          tccSet.add(student.tcc)
-          estagioSet.add(student.estagio)
-          atividadeSet.add(student.atividade_complementar)
-        }
-        continue
-      }
-      for (const v of vinculos) {
-        if (v.situacao !== 'Concluinte') continue
-        tccSet.add(v.tcc)
-        estagioSet.add(v.estagio)
-        atividadeSet.add(v.atividade_complementar)
-      }
+    for (const row of flattenStudentVinculos(students)) {
+      if (row.vinculo.situacao !== 'Concluinte') continue
+      tccSet.add(row.vinculo.tcc)
+      estagioSet.add(row.vinculo.estagio)
+      atividadeSet.add(row.vinculo.atividade_complementar)
     }
 
     return {
@@ -201,7 +107,7 @@ export function ConcluintesContent() {
     }
   }, [filteredRows])
 
-  const columns: Column<ConcluinteVinculoRow>[] = [
+  const columns: Column<StudentVinculoRow>[] = [
     {
       accessorKey: 'student.nome_estudante',
       cell: (row) => (
@@ -308,6 +214,27 @@ export function ConcluintesContent() {
       exportAccessor: (row) => row.vinculo.data_provavel_conclusao,
       exportType: 'date',
       header: 'Conclusão Prevista',
+    },
+    {
+      accessorKey: 'acoes',
+      cell: (row) => (
+        <TooltipProvider delayDuration={300}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button asChild className="size-8" size="icon" variant="ghost">
+                <Link href={dynamicRoutes.estudante(row.student.id)}>
+                  <Eye className="size-3.5" />
+                  <span className="sr-only">Visualizar perfil do estudante</span>
+                </Link>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Visualizar perfil do estudante</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      ),
+      className: 'w-15',
+      header: 'Ação',
+      headerClassName: 'w-15',
     },
   ]
 
