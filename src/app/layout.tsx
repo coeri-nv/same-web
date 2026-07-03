@@ -13,7 +13,10 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-sans' })
 
 export const metadata: Metadata = {
   description: 'SAME - Sistema de Acompanhamento e Monitoramento Estudantil',
-  title: 'SAME - Sistema de Acompanhamento e Monitoramento Estudantil',
+  title: {
+    default: 'SAME - CEREL',
+    template: '%s | SAME',
+  },
 }
 
 export default function RootLayout({

@@ -23,6 +23,7 @@ import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { routes } from '@/config/routes'
 import { cn } from '@/lib/utils'
+import { useSystemStore } from '@/stores/system-store'
 
 interface SidebarItem {
   href: string
@@ -65,6 +66,7 @@ interface SidebarProps {
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname()
   const [searchQuery, setSearchQuery] = useState('')
+  const systemUnavailable = useSystemStore((state) => state.isSystemUnavailable)
 
   const filteredSections = useMemo(() => {
     if (!searchQuery.trim()) return sidebarSections
@@ -119,6 +121,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
               <Search className="text-sidebar-foreground/40 pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
               <Input
                 className="bg-sidebar-foreground/5 border-sidebar-foreground/10 placeholder:text-sidebar-foreground/40 focus-visible:ring-sidebar-foreground/20 h-9 rounded-xl pl-9 text-sm"
+                disabled={systemUnavailable}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar links…"
                 value={searchQuery}
@@ -166,34 +169,51 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                               }}
                             >
                               <Button
-                                asChild
+                                asChild={!systemUnavailable}
                                 className={cn(
                                   'group relative h-10 w-full justify-start rounded-xl px-3 transition-all duration-200',
-                                  isActive
+                                  systemUnavailable && 'cursor-not-allowed opacity-40',
+                                  !systemUnavailable && isActive
                                     ? 'bg-sidebar-foreground/10 text-sidebar-foreground font-medium'
-                                    : 'text-sidebar-foreground/65 hover:bg-sidebar-foreground/5 hover:text-sidebar-foreground',
+                                    : !systemUnavailable &&
+                                        'text-sidebar-foreground/65 hover:bg-sidebar-foreground/5 hover:text-sidebar-foreground',
                                 )}
+                                disabled={systemUnavailable}
                                 key={item.href}
-                                onClick={onClose}
+                                onClick={systemUnavailable ? undefined : onClose}
                                 variant="ghost"
                               >
-                                <Link className="flex w-full items-center gap-3" href={item.href}>
-                                  <div
-                                    className={cn(
-                                      'bg-primary absolute top-1/2 left-0 h-5 w-1 -translate-y-1/2 rounded-r-full transition-all duration-200',
-                                      isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-40',
-                                    )}
-                                  />
+                                {systemUnavailable ? (
+                                  <span className="flex w-full items-center gap-3">
+                                    <div className="bg-sidebar-foreground/20 absolute top-1/2 left-0 h-5 w-1 -translate-y-1/2 rounded-r-full" />
+                                    <item.icon className="text-sidebar-foreground/30 size-4 shrink-0" />
+                                    <span className="transition-all duration-200">
+                                      {item.label}
+                                    </span>
+                                  </span>
+                                ) : (
+                                  <Link className="flex w-full items-center gap-3" href={item.href}>
+                                    <div
+                                      className={cn(
+                                        'bg-primary absolute top-1/2 left-0 h-5 w-1 -translate-y-1/2 rounded-r-full transition-all duration-200',
+                                        isActive
+                                          ? 'opacity-100'
+                                          : 'opacity-0 group-hover:opacity-40',
+                                      )}
+                                    />
 
-                                  <item.icon
-                                    className={cn(
-                                      'size-4 shrink-0 transition-all duration-200',
-                                      isActive ? 'text-primary' : 'text-sidebar-foreground/50',
-                                    )}
-                                  />
+                                    <item.icon
+                                      className={cn(
+                                        'size-4 shrink-0 transition-all duration-200',
+                                        isActive ? 'text-primary' : 'text-sidebar-foreground/50',
+                                      )}
+                                    />
 
-                                  <span className="transition-all duration-200">{item.label}</span>
-                                </Link>
+                                    <span className="transition-all duration-200">
+                                      {item.label}
+                                    </span>
+                                  </Link>
+                                )}
                               </Button>
                             </motion.div>
                           )

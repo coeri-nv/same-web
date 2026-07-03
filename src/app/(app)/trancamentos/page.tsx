@@ -1,4 +1,10 @@
+import type { Metadata } from 'next'
+
 import { TrancamentosContent } from './trancamentos-content'
+
+export const metadata: Metadata = {
+  title: 'Trancamentos',
+}
 
 export default function TrancamentosPage() {
   return <TrancamentosContent />

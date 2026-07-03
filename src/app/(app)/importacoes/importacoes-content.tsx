@@ -4,9 +4,10 @@ import {
   AlertCircle,
   CheckCircle2,
   FileSpreadsheet,
+  FileText,
+  History,
   ListFilter,
   Loader2,
-  Upload,
 } from 'lucide-react'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
@@ -14,14 +15,16 @@ import { useMemo } from 'react'
 import type { Column } from '@/components/ui/data-table'
 import type { ImportRecord } from '@/types'
 
+import { MatriculasImportContent } from '@/components/importacoes/matriculas-import-content'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { DataTable } from '@/components/ui/data-table'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { PageHeader } from '@/components/ui/page-header'
+import { Separator } from '@/components/ui/separator'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useExport } from '@/hooks/use-export'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { importHistory } from '@/lib/mocks/imports'
@@ -116,38 +119,33 @@ export function ImportacoesContent() {
       />
 
       <FadeIn delay={50}>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm font-medium">Upload de Arquivo</CardTitle>
-            <CardDescription className="text-xs">
-              Arraste um arquivo .xlsx ou clique para selecionar
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="border-muted-foreground/25 bg-muted/10 hover:border-muted-foreground/40 hover:bg-muted/20 flex flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-12 transition-colors">
-              <div className="bg-primary/10 mb-4 flex h-12 w-12 items-center justify-center rounded-full">
-                <Upload className="text-primary h-6 w-6" />
-              </div>
-              <p className="mb-1 text-sm font-medium">Arraste seu arquivo aqui</p>
-              <p className="text-muted-foreground mb-4 text-xs">
-                Formatos aceitos: .xlsx, .xls, .csv
-              </p>
-              <Button className="gap-2 text-xs" disabled size="sm" variant="outline">
-                <FileSpreadsheet className="size-3.5" />
-                Selecionar Arquivo
-              </Button>
-              <p className="text-muted-foreground mt-3 text-[10px]">
-                A funcionalidade de upload estará disponível após integração com o backend.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+        <Tabs defaultValue="matriculas">
+          <TabsList>
+            <TabsTrigger value="matriculas">
+              <FileText className="size-4" />
+              Relatório de Matrículas
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent className="mt-4 space-y-4" value="matriculas">
+            <MatriculasImportContent />
+          </TabsContent>
+        </Tabs>
       </FadeIn>
 
       <FadeIn delay={100}>
+        <Separator />
+      </FadeIn>
+
+      <FadeIn delay={150}>
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm font-medium">Histórico de Importações</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              <div className="flex items-center gap-2">
+                <History className="text-muted-foreground size-4" />
+                Histórico de Importações
+              </div>
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">

@@ -1,8 +1,14 @@
+import type { Metadata } from 'next'
+
 import Link from 'next/link'
 
 import { Button } from '@/components/ui/button'
 import { routes } from '@/config/routes'
 import { cn } from '@/lib/utils'
+
+export const metadata: Metadata = {
+  title: 'Página não encontrada',
+}
 
 export default function NotFound() {
   return (
