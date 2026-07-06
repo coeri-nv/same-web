@@ -8,6 +8,7 @@ import { StatsCards } from '@/components/dashboard/stats-cards'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { FadeIn } from '@/components/ui/fade-in'
 import { PageHeader } from '@/components/ui/page-header'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { students } from '@/lib/mocks/students'
 
 export function DashboardContent() {
@@ -23,7 +24,20 @@ export function DashboardContent() {
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm font-medium">Estudantes por Situação</CardTitle>
+              <CardTitle className="flex items-center gap-2 text-sm font-medium">
+                Estudantes por Situação
+                <TooltipProvider delayDuration={300}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="text-muted-foreground cursor-help text-xs">ⓘ</span>
+                    </TooltipTrigger>
+                    <TooltipContent className="text-xs" side="top">
+                      Distribuição dos vínculos por situação acadêmica (Cursando, Trancado,
+                      Concluinte, etc.)
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <StudentsBySituation students={students} />
@@ -32,7 +46,19 @@ export function DashboardContent() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm font-medium">Estudantes por Curso</CardTitle>
+              <CardTitle className="flex items-center gap-2 text-sm font-medium">
+                Estudantes por Curso
+                <TooltipProvider delayDuration={300}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="text-muted-foreground cursor-help text-xs">ⓘ</span>
+                    </TooltipTrigger>
+                    <TooltipContent className="text-xs" side="top">
+                      Quantidade de vínculos ativos agrupados por curso
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <StudentsByCourse students={students} />
@@ -41,7 +67,19 @@ export function DashboardContent() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm font-medium">Distribuição da Integralização</CardTitle>
+              <CardTitle className="flex items-center gap-2 text-sm font-medium">
+                Distribuição da Integralização
+                <TooltipProvider delayDuration={300}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="text-muted-foreground cursor-help text-xs">ⓘ</span>
+                    </TooltipTrigger>
+                    <TooltipContent className="text-xs" side="top">
+                      Faixas de percentual de disciplinas integralizadas pelos vínculos
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <IntegralizationDistribution students={students} />

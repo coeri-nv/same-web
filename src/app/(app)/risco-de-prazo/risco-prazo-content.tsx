@@ -42,6 +42,15 @@ export function RiscoPrazoContent() {
   const [courseFilter, setCourseFilter] = useQueryState('curso', parseAsString.withDefault('all'))
   const [periodFilter, setPeriodFilter] = useQueryState('periodo', parseAsString.withDefault('all'))
 
+  // Derive period options dynamically from vínculo data
+  const periodOptions = useMemo(() => {
+    const periodSet = new Set<string>()
+    for (const row of flattenStudentVinculos(students)) {
+      periodSet.add(row.vinculo.periodo_entrada)
+    }
+    return [...periodSet].sort((a, b) => b.localeCompare(a)).map((p) => ({ label: p, value: p }))
+  }, [])
+
   const cursoMap = useMemo(() => getCursoMap(cursosMock), [])
 
   const riscoData = useMemo(() => {
@@ -222,6 +231,7 @@ export function RiscoPrazoContent() {
             description="estudantes com prazo excedido"
             icon={AlertTriangle}
             title="Total em Risco"
+            tooltip="Estudantes que excederam o prazo normal do curso com menos de 50% de integralização"
             value={stats.total}
             variant="amber"
           />
@@ -229,6 +239,7 @@ export function RiscoPrazoContent() {
             description="média de integralização"
             icon={Clock}
             title="Média de Integralização"
+            tooltip="Média do percentual de disciplinas integralizadas entre os estudantes em risco"
             value={`${stats.avgIntegralization}%`}
             variant="red"
           />
@@ -245,7 +256,11 @@ export function RiscoPrazoContent() {
             setCourseFilter('all')
             setPeriodFilter('all')
           }}
-          periodFilter={{ onChange: setPeriodFilter, value: periodFilter }}
+          periodFilter={{
+            onChange: setPeriodFilter,
+            options: periodOptions,
+            value: periodFilter,
+          }}
         />
       </FadeIn>
 

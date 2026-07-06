@@ -1,6 +1,7 @@
 'use client'
 
-import { CalendarRange } from 'lucide-react'
+import { CalendarRange, ListFilter } from 'lucide-react'
+import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo, useState } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
@@ -9,6 +10,7 @@ import { EditSemestreDialog } from '@/components/calendarios/edit-semestre-dialo
 import { DataTable } from '@/components/ui/data-table'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
+import { FilterBar } from '@/components/ui/filter-bar'
 import { PageHeader } from '@/components/ui/page-header'
 import { StatsCardCompact } from '@/components/ui/stats-card'
 import { useExport } from '@/hooks/use-export'
@@ -25,6 +27,8 @@ interface CalendarioSemestre {
 
 export function CalendariosContent() {
   const [semestres, setSemestres] = useState<CalendarioSemestre[]>(initialSemestres)
+  const [nameFilter, setNameFilter] = useQueryState('nome', parseAsString.withDefault(''))
+  const [statusFilter, setStatusFilter] = useQueryState('status', parseAsString.withDefault('all'))
 
   function handleSave(data: CalendarioSemestre) {
     setSemestres((prev) => {
@@ -42,12 +46,20 @@ export function CalendariosContent() {
     setSemestres((prev) => prev.filter((s) => s.id !== id))
   }
 
-  const sortedSemestres = [...semestres].sort((a, b) => b.nome.localeCompare(a.nome))
+  const sortedSemestres = useMemo(() => {
+    return [...semestres]
+      .filter((s) => {
+        if (nameFilter && !s.nome.toLowerCase().includes(nameFilter.toLowerCase())) return false
+        if (statusFilter !== 'all' && getSemestreStatus(s) !== statusFilter) return false
+        return true
+      })
+      .sort((a, b) => b.nome.localeCompare(a.nome))
+  }, [semestres, nameFilter, statusFilter])
 
-  const total = semestres.length
-  const activeCount = semestres.filter((s) => getSemestreStatus(s) === 'active').length
-  const upcomingCount = semestres.filter((s) => getSemestreStatus(s) === 'upcoming').length
-  const pastCount = semestres.filter((s) => getSemestreStatus(s) === 'past').length
+  const total = sortedSemestres.length
+  const activeCount = sortedSemestres.filter((s) => getSemestreStatus(s) === 'active').length
+  const upcomingCount = sortedSemestres.filter((s) => getSemestreStatus(s) === 'upcoming').length
+  const pastCount = sortedSemestres.filter((s) => getSemestreStatus(s) === 'past').length
 
   const columns: Column<CalendarioSemestre>[] = [
     {
@@ -153,22 +165,30 @@ export function CalendariosContent() {
 
       <FadeIn delay={50}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatsCardCompact icon={CalendarRange} title="Total" value={total} />
+          <StatsCardCompact
+            icon={CalendarRange}
+            title="Total"
+            tooltip="Total de semestres no calendário acadêmico"
+            value={total}
+          />
           <StatsCardCompact
             icon={CalendarRange}
             title="Em Andamento"
+            tooltip="Semestres em andamento atualmente"
             value={activeCount}
             variant="emerald"
           />
           <StatsCardCompact
             icon={CalendarRange}
             title="Futuros"
+            tooltip="Semestres futuros ainda não iniciados"
             value={upcomingCount}
             variant="blue"
           />
           <StatsCardCompact
             icon={CalendarRange}
             title="Encerrados"
+            tooltip="Semestres já encerrados"
             value={pastCount}
             variant="default"
           />
@@ -176,12 +196,38 @@ export function CalendariosContent() {
       </FadeIn>
 
       <FadeIn delay={100}>
+        <FilterBar
+          customFilters={[
+            {
+              icon: ListFilter,
+              label: 'Status',
+              onChange: setStatusFilter,
+              options: [
+                { label: 'Todos os status', value: 'all' },
+                { label: 'Em andamento', value: 'active' },
+                { label: 'Futuro', value: 'upcoming' },
+                { label: 'Encerrado', value: 'past' },
+              ],
+              placeholder: 'Status',
+              value: statusFilter,
+            },
+          ]}
+          hasActiveFilters={nameFilter !== '' || statusFilter !== 'all'}
+          nameFilter={{ onChange: setNameFilter, value: nameFilter }}
+          onClear={() => {
+            setNameFilter('')
+            setStatusFilter('all')
+          }}
+        />
+      </FadeIn>
+
+      <FadeIn delay={120}>
         <div className="flex items-center justify-end">
           <ExportButton fileName="calendarios" loading={exportLoading} onExport={handleExport} />
         </div>
       </FadeIn>
 
-      <FadeIn delay={120}>
+      <FadeIn delay={140}>
         <DataTable
           columns={columns}
           data={sortedSemestres}

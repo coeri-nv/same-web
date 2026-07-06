@@ -3,6 +3,7 @@
 import { SuspensionTable } from '@/components/trancamentos/suspension-table'
 import { FadeIn } from '@/components/ui/fade-in'
 import { PageHeader } from '@/components/ui/page-header'
+import { semestres } from '@/lib/mocks/calendars'
 import { students } from '@/lib/mocks/students'
 
 export function TrancamentosContent() {
@@ -14,7 +15,7 @@ export function TrancamentosContent() {
       />
 
       <FadeIn delay={50}>
-        <SuspensionTable students={students} />
+        <SuspensionTable semestres={semestres} students={students} />
       </FadeIn>
     </div>
   )

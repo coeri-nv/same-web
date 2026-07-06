@@ -27,6 +27,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 const formSchema = z.object({
   data_fim: z.string().min(1, 'Data de fim é obrigatória'),
@@ -85,21 +86,41 @@ export function EditSemestreDialog({ onDelete, onSave, semestre }: EditSemestreD
 
   return (
     <Dialog onOpenChange={setOpen} open={open}>
-      <DialogTrigger asChild>
-        {isEditing ? (
-          <button
-            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs font-medium transition-colors"
-            type="button"
-          >
-            <Pencil className="size-3.5" />
-            Editar
-          </button>
-        ) : (
-          <Button className="gap-1.5 text-xs" size="sm">
-            + Novo Semestre
-          </Button>
-        )}
-      </DialogTrigger>
+      {isEditing ? (
+        <TooltipProvider delayDuration={300}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <DialogTrigger asChild>
+                <button
+                  className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs font-medium transition-colors"
+                  type="button"
+                >
+                  <Pencil className="size-3.5" />
+                  Editar
+                </button>
+              </DialogTrigger>
+            </TooltipTrigger>
+            <TooltipContent className="text-xs" side="top">
+              Editar semestre
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      ) : (
+        <TooltipProvider delayDuration={300}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <DialogTrigger asChild>
+                <Button className="gap-1.5 text-xs" size="sm">
+                  + Novo Semestre
+                </Button>
+              </DialogTrigger>
+            </TooltipTrigger>
+            <TooltipContent className="text-xs" side="top">
+              Adicionar novo semestre
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      )}
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{isEditing ? 'Editar Semestre' : 'Novo Semestre'}</DialogTitle>

@@ -45,6 +45,15 @@ export function TempoIntegralizacaoContent() {
   const [periodFilter, setPeriodFilter] = useQueryState('periodo', parseAsString.withDefault('all'))
   const [levelFilter, setLevelFilter] = useQueryState('nivel', parseAsString.withDefault('all'))
 
+  // Derive period options dynamically from vínculo data
+  const periodOptions = useMemo(() => {
+    const periodSet = new Set<string>()
+    for (const row of flattenStudentVinculos(students)) {
+      periodSet.add(row.vinculo.periodo_entrada)
+    }
+    return [...periodSet].sort((a, b) => b.localeCompare(a)).map((p) => ({ label: p, value: p }))
+  }, [])
+
   const cursoMap = useMemo(() => getCursoMap(cursosMock), [])
 
   const monitorData = useMemo(() => {
@@ -273,6 +282,7 @@ export function TempoIntegralizacaoContent() {
             description="Abaixo de 50% do limite"
             icon={Clock}
             title="Normal"
+            tooltip="Estudantes com até 50% do tempo limite de integralização utilizado"
             value={stats.normal}
             variant="emerald"
           />
@@ -280,6 +290,7 @@ export function TempoIntegralizacaoContent() {
             description="Entre 50% e 75% do limite"
             icon={AlertTriangle}
             title="Atenção"
+            tooltip="Estudantes entre 50% e 75% do tempo limite — precisam de acompanhamento"
             value={stats.atencao}
             variant="amber"
           />
@@ -287,6 +298,7 @@ export function TempoIntegralizacaoContent() {
             description="Acima de 75% do limite"
             icon={Gauge}
             title="Crítico"
+            tooltip="Estudantes acima de 75% do tempo limite — risco de jubilamento"
             value={stats.critico}
             variant="red"
           />
@@ -324,7 +336,11 @@ export function TempoIntegralizacaoContent() {
             setPeriodFilter('all')
             setLevelFilter('all')
           }}
-          periodFilter={{ onChange: setPeriodFilter, value: periodFilter }}
+          periodFilter={{
+            onChange: setPeriodFilter,
+            options: periodOptions,
+            value: periodFilter,
+          }}
         />
       </FadeIn>
 

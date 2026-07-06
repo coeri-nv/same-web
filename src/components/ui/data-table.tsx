@@ -21,6 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
 export interface Column<T> {
@@ -56,6 +57,8 @@ interface DataTableProps<T> {
   data: T[]
   emptyMessage?: string
   keyExtractor: (row: T) => number | string
+  /** Whether the data is currently loading from a remote source */
+  loading?: boolean
   pageSize?: number
   pageSizeOptions?: number[]
 }
@@ -65,6 +68,7 @@ export function DataTable<T>({
   data,
   emptyMessage = 'Nenhum registro encontrado.',
   keyExtractor,
+  loading = false,
   pageSize: defaultPageSize = 10,
   pageSizeOptions = [10, 20, 50],
 }: DataTableProps<T>) {
@@ -139,28 +143,56 @@ export function DataTable<T>({
                   key={String(col.accessorKey)}
                   onClick={() => col.sortable && handleSort(String(col.accessorKey))}
                 >
-                  <div className="flex items-center gap-1">
-                    {col.header}
-                    {col.sortable && (
-                      <span className="text-muted-foreground inline-flex">
-                        {sortKey === String(col.accessorKey) ? (
-                          sortDirection === 'asc' ? (
-                            <ChevronUp className="size-3" />
-                          ) : (
-                            <ChevronDown className="size-3" />
-                          )
-                        ) : (
-                          <ChevronsUpDown className="size-3 opacity-40" />
-                        )}
-                      </span>
-                    )}
-                  </div>
+                  {col.sortable ? (
+                    <TooltipProvider delayDuration={300}>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div className="flex items-center gap-1">
+                            {col.header}
+                            <span className="text-muted-foreground inline-flex">
+                              {sortKey === String(col.accessorKey) ? (
+                                sortDirection === 'asc' ? (
+                                  <ChevronUp className="size-3" />
+                                ) : (
+                                  <ChevronDown className="size-3" />
+                                )
+                              ) : (
+                                <ChevronsUpDown className="size-3 opacity-40" />
+                              )}
+                            </span>
+                          </div>
+                        </TooltipTrigger>
+                        <TooltipContent className="text-xs" side="top">
+                          {sortKey === String(col.accessorKey)
+                            ? `Ordenado por ${col.header} (${sortDirection === 'asc' ? 'crescente' : 'decrescente'})`
+                            : `Clique para ordenar por ${col.header}`}
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  ) : (
+                    <div className="flex items-center gap-1">{col.header}</div>
+                  )}
                 </TableHead>
               ))}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {paginatedData.length === 0 ? (
+            {loading ? (
+              <>
+                {Array.from({ length: 5 }).map((_, rowIdx) => (
+                  <TableRow key={`skeleton-${rowIdx}`}>
+                    {columns.map((col) => (
+                      <TableCell
+                        className={cn('py-3', col.className)}
+                        key={String(col.accessorKey)}
+                      >
+                        <div className="bg-muted h-3.5 w-full animate-pulse rounded" />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))}
+              </>
+            ) : paginatedData.length === 0 ? (
               <TableRow>
                 <TableCell
                   className="text-muted-foreground py-10 text-center text-sm"
@@ -200,7 +232,16 @@ export function DataTable<T>({
           <div className="flex items-center gap-3">
             {pageSizeOptions.length > 1 && (
               <div className="flex items-center gap-2">
-                <span className="text-muted-foreground text-xs">Por página:</span>
+                <TooltipProvider delayDuration={300}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="text-muted-foreground text-xs">Por página:</span>
+                    </TooltipTrigger>
+                    <TooltipContent className="text-xs" side="top">
+                      Quantidade de registros exibidos por página
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
                 <Select
                   onValueChange={(v) => {
                     setPageSize(Number(v))
@@ -222,27 +263,45 @@ export function DataTable<T>({
               </div>
             )}
             <div className="flex items-center gap-2">
-              <Button
-                className="size-7"
-                disabled={page === 0}
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
-                size="icon"
-                variant="outline"
-              >
-                <ChevronLeft className="size-3.5" />
-              </Button>
+              <TooltipProvider delayDuration={300}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      className="size-7"
+                      disabled={page === 0}
+                      onClick={() => setPage((p) => Math.max(0, p - 1))}
+                      size="icon"
+                      variant="outline"
+                    >
+                      <ChevronLeft className="size-3.5" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent className="text-xs" side="top">
+                    Página anterior
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
               <span className="text-muted-foreground min-w-[4ch] text-center text-xs tabular-nums">
                 {page + 1}/{totalPages}
               </span>
-              <Button
-                className="size-7"
-                disabled={page === totalPages - 1}
-                onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-                size="icon"
-                variant="outline"
-              >
-                <ChevronRight className="size-3.5" />
-              </Button>
+              <TooltipProvider delayDuration={300}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      className="size-7"
+                      disabled={page === totalPages - 1}
+                      onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                      size="icon"
+                      variant="outline"
+                    >
+                      <ChevronRight className="size-3.5" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent className="text-xs" side="top">
+                    Próxima página
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             </div>
           </div>
         </div>

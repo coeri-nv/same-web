@@ -29,8 +29,6 @@ import { useExport } from '@/hooks/use-export'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { students } from '@/lib/mocks/students'
 
-const situacoes = ['Cursando', 'Trancado', 'Concluinte']
-
 /**
  * Each row in the student listing represents a single academic bond (vínculo).
  * A student with multiple vínculos will appear multiple times in the list.
@@ -49,6 +47,31 @@ export function StudentsContent() {
   const [curso, setCurso] = useQueryState('curso', parseAsString.withDefault('all'))
   const [situacao, setSituacao] = useQueryState('situacao', parseAsString.withDefault('all'))
   const [periodo, setPeriodo] = useQueryState('periodo', parseAsString.withDefault('all'))
+
+  // Derive filter options dynamically from data
+  const filterOptions = useMemo(() => {
+    const periodSet = new Set<string>()
+    const situacaoSet = new Set<string>()
+
+    for (const student of students) {
+      const vinculos = student.vinculos?.length ? student.vinculos : []
+      if (vinculos.length === 0) {
+        periodSet.add(student.periodo_entrada)
+        situacaoSet.add(student.situacao)
+      }
+      for (const v of vinculos) {
+        periodSet.add(v.periodo_entrada)
+        situacaoSet.add(v.situacao)
+      }
+    }
+
+    const situacoes = [...situacaoSet].sort((a, b) => a.localeCompare(b, 'pt-BR'))
+    const periodOptions = [...periodSet]
+      .sort((a, b) => b.localeCompare(a))
+      .map((p) => ({ label: p, value: p }))
+
+    return { periodOptions, situacoes }
+  }, [])
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const filters = { curso, nome, periodo, situacao }
@@ -235,9 +258,18 @@ export function StudentsContent() {
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center gap-1.5 px-1">
                 <UserCheck className="text-foreground/60 size-3.5 shrink-0" />
-                <span className="text-foreground/70 text-xs font-semibold tracking-wider uppercase">
-                  Situação
-                </span>
+                <TooltipProvider delayDuration={300}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="text-foreground/70 text-xs font-semibold tracking-wider uppercase">
+                        Situação
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent className="text-xs" side="top">
+                      Filtrar por situação do vínculo (Cursando, Trancado, Concluinte)
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
               </div>
               <Select onValueChange={(v) => setSituacao(v)} value={filters.situacao}>
                 <SelectTrigger className="h-10 w-full max-w-full min-w-0">
@@ -245,7 +277,7 @@ export function StudentsContent() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Todas as situações</SelectItem>
-                  {situacoes.map((s) => (
+                  {filterOptions.situacoes.map((s) => (
                     <SelectItem className="truncate" key={s} value={s}>
                       {s}
                     </SelectItem>
@@ -269,6 +301,7 @@ export function StudentsContent() {
           }}
           periodFilter={{
             onChange: (v) => setPeriodo(v),
+            options: filterOptions.periodOptions,
             value: filters.periodo,
           }}
         />

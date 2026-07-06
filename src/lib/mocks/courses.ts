@@ -21,7 +21,7 @@ const rawCursos: CursoInput[] = [
     duracao_meses: 36,
     id: '2',
     limite_maximo_meses: 72,
-    nome: 'TADS',
+    nome: 'Curso Superior de Tecnologia em Análise e Desenvolvimento de Sistemas - Tecnologia',
   },
   {
     codigo_matriz: '003',
@@ -43,6 +43,13 @@ const rawCursos: CursoInput[] = [
     id: '5',
     limite_maximo_meses: 72,
     nome: 'Técnico em Agropecuária',
+  },
+  {
+    codigo_matriz: '006',
+    duracao_meses: 48,
+    id: '6',
+    limite_maximo_meses: 96,
+    nome: 'Engenharia de Software',
   },
 ]
 

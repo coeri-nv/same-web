@@ -21,14 +21,6 @@ export interface Curso {
   nome: string
 }
 
-export interface ImportRecord {
-  arquivo: string
-  data: string
-  id: string
-  quantidade_registros: number
-  status: 'Concluído' | 'Em andamento' | 'Erro'
-}
-
 export interface Student {
   /** @deprecated Use vinculos[].atividade_complementar instead */
   atividade_complementar: string

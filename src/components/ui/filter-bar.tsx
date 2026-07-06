@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cursos } from '@/lib/mocks/courses'
 import { cn } from '@/lib/utils'
 
@@ -50,8 +51,13 @@ interface FilterBarProps {
    * Callback to clear all filters
    */
   onClear?: () => void
+  /**
+   * Options for the period filter dropdown.
+   * If not provided and periodFilter is used, a default empty list is shown.
+   */
   periodFilter?: {
     onChange: (value: string) => void
+    options: FilterOption[]
     value: string
   }
 }
@@ -60,8 +66,6 @@ interface FilterOption {
   label: string
   value: string
 }
-
-const PERIODOS = ['2022/1', '2023/1', '2023/2', '2024/1', '2024/2']
 
 export function FilterBar({
   className,
@@ -103,9 +107,18 @@ export function FilterBar({
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex items-center gap-1.5 px-1">
             <Search className="text-foreground/60 size-3.5 shrink-0" />
-            <span className="text-foreground/70 text-xs font-semibold tracking-wider uppercase">
-              Nome
-            </span>
+            <TooltipProvider delayDuration={300}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="text-foreground/70 text-xs font-semibold tracking-wider uppercase">
+                    Nome
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent className="text-xs" side="top">
+                  Buscar pelo nome do estudante
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </div>
           <Input
             className="h-10 text-sm"
@@ -121,9 +134,18 @@ export function FilterBar({
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center gap-1.5 px-1">
             <BookOpen className="text-foreground/60 size-3.5 shrink-0" />
-            <span className="text-foreground/70 text-xs font-semibold tracking-wider uppercase">
-              Curso
-            </span>
+            <TooltipProvider delayDuration={300}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="text-foreground/70 text-xs font-semibold tracking-wider uppercase">
+                    Curso
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent className="text-xs" side="top">
+                  Filtrar por curso
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </div>
           <Select onValueChange={courseFilter.onChange} value={courseFilter.value}>
             <SelectTrigger className="h-10 w-full max-w-full min-w-0">
@@ -148,9 +170,18 @@ export function FilterBar({
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center gap-1.5 px-1">
             <Calendar className="text-foreground/60 size-3.5 shrink-0" />
-            <span className="text-foreground/70 text-xs font-semibold tracking-wider uppercase">
-              Período de entrada
-            </span>
+            <TooltipProvider delayDuration={300}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="text-foreground/70 text-xs font-semibold tracking-wider uppercase">
+                    Período de entrada
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent className="text-xs" side="top">
+                  Filtrar pelo período de ingresso do estudante
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </div>
           <Select onValueChange={periodFilter.onChange} value={periodFilter.value}>
             <SelectTrigger className="h-10 w-full max-w-full min-w-0">
@@ -158,9 +189,9 @@ export function FilterBar({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todos os períodos</SelectItem>
-              {PERIODOS.map((p) => (
-                <SelectItem className="truncate" key={p} value={p}>
-                  {p}
+              {periodFilter.options.map((opt) => (
+                <SelectItem className="truncate" key={opt.value} value={opt.value}>
+                  {opt.label}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -176,9 +207,18 @@ export function FilterBar({
             {filter.label && (
               <div className="flex items-center gap-1.5 px-1">
                 {FilterIcon && <FilterIcon className="text-foreground/60 size-3.5 shrink-0" />}
-                <span className="text-foreground/70 text-xs font-semibold tracking-wider uppercase">
-                  {filter.label}
-                </span>
+                <TooltipProvider delayDuration={300}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="text-foreground/70 text-xs font-semibold tracking-wider uppercase">
+                        {filter.label}
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent className="text-xs" side="top">
+                      Filtrar por {filter.label.toLowerCase()}
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
               </div>
             )}
             <Select onValueChange={filter.onChange} value={filter.value}>
@@ -205,10 +245,24 @@ export function FilterBar({
         <div className="flex flex-col justify-end gap-1.5 self-stretch">
           {/* Spacer to align with label row height of other filters */}
           <div className="invisible h-4.5" />
-          <Button className="h-10 gap-1.5 text-xs" onClick={onClear} size="sm" variant="outline">
-            <RotateCcw className="size-3.5" />
-            Limpar filtros
-          </Button>
+          <TooltipProvider delayDuration={300}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  className="h-10 gap-1.5 text-xs"
+                  onClick={onClear}
+                  size="sm"
+                  variant="outline"
+                >
+                  <RotateCcw className="size-3.5" />
+                  Limpar filtros
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent className="text-xs" side="top">
+                Remove todos os filtros aplicados
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         </div>
       )}
     </div>

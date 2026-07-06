@@ -1,6 +1,7 @@
 import { type LucideIcon } from 'lucide-react'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
 const colorVariants = {
@@ -34,6 +35,7 @@ const iconVariants = {
 interface StatsCardCompactProps {
   icon: LucideIcon
   title: string
+  tooltip?: string
   value: number | string
   variant?: keyof typeof colorVariants
 }
@@ -43,6 +45,7 @@ interface StatsCardProps {
   icon?: LucideIcon
   iconBg?: boolean
   title: string
+  tooltip?: string
   trend?: {
     direction: 'down' | 'up'
     label: string
@@ -56,17 +59,31 @@ export function StatsCard({
   icon: Icon,
   iconBg = true,
   title,
+  tooltip,
   value,
   variant = 'default',
 }: StatsCardProps) {
+  const iconElement = Icon ? (
+    <div className={cn('rounded-lg p-1.5', iconBg && bgVariants[variant])}>
+      <Icon className={cn('size-4', iconVariants[variant])} />
+    </div>
+  ) : null
+
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardTitle className="text-muted-foreground text-xs font-medium">{title}</CardTitle>
-        {Icon && (
-          <div className={cn('rounded-lg p-1.5', iconBg && bgVariants[variant])}>
-            <Icon className={cn('size-4', iconVariants[variant])} />
-          </div>
+        {tooltip && iconElement ? (
+          <TooltipProvider delayDuration={300}>
+            <Tooltip>
+              <TooltipTrigger asChild>{iconElement}</TooltipTrigger>
+              <TooltipContent className="max-w-56 text-xs" side="top">
+                {tooltip}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        ) : (
+          iconElement
         )}
       </CardHeader>
       <CardContent>
@@ -80,15 +97,31 @@ export function StatsCard({
 export function StatsCardCompact({
   icon: Icon,
   title,
+  tooltip,
   value,
   variant = 'default',
 }: StatsCardCompactProps) {
+  const iconElement = (
+    <div className={cn('rounded-lg p-2', bgVariants[variant])}>
+      <Icon className={cn('size-5', iconVariants[variant])} />
+    </div>
+  )
+
   return (
     <Card>
       <div className="flex items-center gap-3 p-4">
-        <div className={cn('rounded-lg p-2', bgVariants[variant])}>
-          <Icon className={cn('size-5', iconVariants[variant])} />
-        </div>
+        {tooltip ? (
+          <TooltipProvider delayDuration={300}>
+            <Tooltip>
+              <TooltipTrigger asChild>{iconElement}</TooltipTrigger>
+              <TooltipContent className="max-w-56 text-xs" side="top">
+                {tooltip}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        ) : (
+          iconElement
+        )}
         <div>
           <p className="text-muted-foreground text-xs font-medium">{title}</p>
           <p className={cn('text-2xl font-bold', colorVariants[variant])}>{value}</p>

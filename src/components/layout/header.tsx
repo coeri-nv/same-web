@@ -14,6 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useSystemStore } from '@/stores/system-store'
 
 interface HeaderProps {
@@ -33,10 +34,19 @@ export function Header({ onMenuClick }: HeaderProps) {
   return (
     <header className="bg-background/95 supports-backdrop-filter:bg-background/60 sticky top-0 z-30 flex h-14 items-center gap-4 border-b px-4 backdrop-blur lg:px-6">
       {/* Mobile menu button */}
-      <Button className="lg:hidden" onClick={onMenuClick} size="icon" variant="ghost">
-        <Menu className="size-5" />
-        <span className="sr-only">Abrir menu</span>
-      </Button>
+      <TooltipProvider delayDuration={300}>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button className="lg:hidden" onClick={onMenuClick} size="icon" variant="ghost">
+              <Menu className="size-5" />
+              <span className="sr-only">Abrir menu</span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent className="text-xs" side="bottom">
+            Abrir menu de navegação
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
 
       {/* System info */}
       <div className="flex flex-1 flex-col">

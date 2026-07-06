@@ -3,7 +3,9 @@
 import {
   AlertTriangle,
   Ban,
+  Calendar,
   CalendarClock,
+  CalendarRange,
   CheckCircle2,
   Clock,
   Eye,
@@ -14,7 +16,7 @@ import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
-import type { Student, StudentEnrollment } from '@/types'
+import type { CalendarioSemestre, Student, StudentEnrollment } from '@/types'
 
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
@@ -28,7 +30,6 @@ import { useExport } from '@/hooks/use-export'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { cn, flattenStudentVinculos } from '@/lib/utils'
 
-const SUSPENSION_MONTHS = 12
 const EXPIRING_SOON_DAYS = 30
 
 interface SuspensionProgressBarProps {
@@ -40,6 +41,7 @@ interface SuspensionProgressBarProps {
 type SuspensionStatus = 'active' | 'expired' | 'expiring'
 
 interface SuspensionTableProps {
+  semestres: CalendarioSemestre[]
   students: Student[]
 }
 
@@ -52,6 +54,8 @@ interface SuspensionVinculoRow {
   endDate: Date
   remainingDays: number
   rowKey: string
+  semestreFim: string
+  semestreInicio: string
   startDate: Date
   status: SuspensionStatus
   student: Student
@@ -59,8 +63,12 @@ interface SuspensionVinculoRow {
   vinculo: StudentEnrollment
 }
 
-export function SuspensionTable({ students }: SuspensionTableProps) {
+export function SuspensionTable({ semestres, students }: SuspensionTableProps) {
   const [search, setSearch] = useQueryState('nome', parseAsString.withDefault(''))
+  const [semestreFilter, setSemestreFilter] = useQueryState(
+    'semestre',
+    parseAsString.withDefault('all'),
+  )
   const [statusFilter, setStatusFilter] = useQueryState('status', parseAsString.withDefault('all'))
   const [courseFilter, setCourseFilter] = useQueryState('curso', parseAsString.withDefault('all'))
   const [periodFilter, setPeriodFilter] = useQueryState('periodo', parseAsString.withDefault('all'))
@@ -70,7 +78,7 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
     return flattenStudentVinculos(students)
       .filter((row) => row.vinculo.situacao === 'Trancado')
       .map((row) => {
-        const info = getSuspensionInfoFromDate(row.vinculo.ultima_modificacao_status)
+        const info = getSuspensionInfoFromDate(row.vinculo.ultima_modificacao_status, semestres)
         return {
           ...info,
           rowKey: row.rowKey,
@@ -78,19 +86,35 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
           vinculo: row.vinculo,
         }
       })
+  }, [semestres, students])
+
+  // Derive period options dynamically from all students
+  const periodOptions = useMemo(() => {
+    const periodSet = new Set<string>()
+    for (const row of flattenStudentVinculos(students)) {
+      periodSet.add(row.vinculo.periodo_entrada)
+    }
+    return [...periodSet].sort((a, b) => b.localeCompare(a)).map((p) => ({ label: p, value: p }))
   }, [students])
+
+  // Unique semester names for the filter dropdown, sorted reverse chronologically
+  const semestreOptions = useMemo(() => {
+    const nomes = [...new Set(suspensionData.map((s) => s.semestreInicio))]
+    return nomes.sort((a, b) => b.localeCompare(a))
+  }, [suspensionData])
 
   const filteredData = useMemo(() => {
     return suspensionData.filter((info) => {
       if (search && !info.student.nome_estudante.toLowerCase().includes(search.toLowerCase())) {
         return false
       }
+      if (semestreFilter !== 'all' && info.semestreInicio !== semestreFilter) return false
       if (statusFilter !== 'all' && info.status !== statusFilter) return false
       if (courseFilter !== 'all' && info.vinculo.curso !== courseFilter) return false
       if (periodFilter !== 'all' && info.vinculo.periodo_entrada !== periodFilter) return false
       return true
     })
-  }, [suspensionData, search, statusFilter, courseFilter, periodFilter])
+  }, [suspensionData, search, semestreFilter, statusFilter, courseFilter, periodFilter])
 
   // Sort: expiring first, then active (by remaining days asc), then expired (by overdue days desc)
   const sortedData = useMemo(() => {
@@ -167,18 +191,54 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
       header: 'Status',
     },
     {
-      accessorKey: 'startDate',
-      cell: (row) => formatDate(row.startDate),
-      className: 'hidden sm:table-cell',
-      exportAccessor: (row) => formatDate(row.startDate),
-      header: 'Início',
+      accessorKey: 'vinculo.ultima_modificacao_status',
+      cell: (row) => (
+        <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs">
+          <Calendar className="size-3" />
+          {formatDate(new Date(row.vinculo.ultima_modificacao_status + 'T12:00:00'))}
+        </span>
+      ),
+      className: 'hidden lg:table-cell',
+      exportAccessor: (row) =>
+        formatDate(new Date(row.vinculo.ultima_modificacao_status + 'T12:00:00')),
+      header: 'Data do Trancamento',
+      sortable: true,
+      sortValue: (row) => row.vinculo.ultima_modificacao_status,
     },
     {
-      accessorKey: 'endDate',
-      cell: (row) => formatDate(row.endDate),
+      accessorKey: 'semestreInicio',
+      cell: (row) => (
+        <TooltipProvider delayDuration={300}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="flex cursor-default flex-col gap-0.5">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium">
+                  <CalendarRange className="text-muted-foreground size-3" />
+                  {row.semestreInicio} → {row.semestreFim}
+                </span>
+                <span className="text-muted-foreground text-[10px]">
+                  {formatDate(row.startDate)} — {formatDate(row.endDate)}
+                </span>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent className="text-xs" side="top">
+              <p>
+                <span className="font-medium">Início:</span> {formatDate(row.startDate)} (
+                {row.semestreInicio})
+              </p>
+              <p>
+                <span className="font-medium">Término:</span> {formatDate(row.endDate)} (
+                {row.semestreFim})
+              </p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      ),
       className: 'hidden sm:table-cell',
-      exportAccessor: (row) => formatDate(row.endDate),
-      header: 'Término',
+      exportAccessor: (row) => `${row.semestreInicio} → ${row.semestreFim}`,
+      header: 'Período',
+      sortable: true,
+      sortValue: (row) => row.semestreInicio,
     },
     {
       accessorKey: 'remainingDays',
@@ -217,7 +277,7 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
       ),
       className: 'hidden lg:table-cell',
       exportAccessor: (row) => {
-        return Math.min(100, Math.round((row.elapsedDays / row.totalDays) * 100))
+        return Math.max(0, Math.min(100, Math.round((row.elapsedDays / row.totalDays) * 100)))
       },
       exportFormat: 'percentage',
       exportType: 'number',
@@ -258,20 +318,33 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
       {/* Stats Cards */}
       <FadeIn delay={50}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatsCardCompact icon={Clock} title="Total" value={stats.total} />
+          <StatsCardCompact
+            icon={Clock}
+            title="Total"
+            tooltip="Total de trancamentos ativos no período"
+            value={stats.total}
+          />
           <StatsCardCompact
             icon={CheckCircle2}
             title="Ativos"
+            tooltip="Trancamentos dentro do prazo regular"
             value={stats.active}
             variant="emerald"
           />
           <StatsCardCompact
             icon={AlertTriangle}
             title="Expirando"
+            tooltip="Trancamentos próximos do vencimento (até 30 dias restantes)"
             value={stats.expiring}
             variant="amber"
           />
-          <StatsCardCompact icon={Ban} title="Expirados" value={stats.expired} variant="red" />
+          <StatsCardCompact
+            icon={Ban}
+            title="Expirados"
+            tooltip="Trancamentos com prazo já vencido"
+            value={stats.expired}
+            variant="red"
+          />
         </div>
       </FadeIn>
 
@@ -280,6 +353,17 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
         <FilterBar
           courseFilter={{ onChange: setCourseFilter, value: courseFilter }}
           customFilters={[
+            {
+              icon: CalendarRange,
+              label: 'Início do Trancamento',
+              onChange: setSemestreFilter,
+              options: [
+                { label: 'Todos os semestres', value: 'all' },
+                ...semestreOptions.map((s) => ({ label: s, value: s })),
+              ],
+              placeholder: 'Semestre inicial',
+              value: semestreFilter,
+            },
             {
               icon: ListFilter,
               label: 'Status',
@@ -296,6 +380,7 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
           ]}
           hasActiveFilters={
             search !== '' ||
+            semestreFilter !== 'all' ||
             courseFilter !== 'all' ||
             periodFilter !== 'all' ||
             statusFilter !== 'all'
@@ -303,11 +388,16 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
           nameFilter={{ onChange: setSearch, value: search }}
           onClear={() => {
             setSearch('')
+            setSemestreFilter('all')
             setCourseFilter('all')
             setPeriodFilter('all')
             setStatusFilter('all')
           }}
-          periodFilter={{ onChange: setPeriodFilter, value: periodFilter }}
+          periodFilter={{
+            onChange: setPeriodFilter,
+            options: periodOptions,
+            value: periodFilter,
+          }}
         />
       </FadeIn>
 
@@ -330,6 +420,17 @@ export function SuspensionTable({ students }: SuspensionTableProps) {
   )
 }
 
+function findSemestreByDate(
+  date: Date,
+  semestres: CalendarioSemestre[],
+): CalendarioSemestre | undefined {
+  return semestres.find((s) => {
+    const inicio = new Date(s.data_inicio + 'T12:00:00')
+    const fim = new Date(s.data_fim + 'T12:00:00')
+    return date >= inicio && date <= fim
+  })
+}
+
 function formatDate(date: Date): string {
   return date.toLocaleDateString('pt-BR', {
     day: '2-digit',
@@ -350,12 +451,71 @@ function formatDays(days: number): string {
   return `${months} meses e ${remainingDays} dia${remainingDays > 1 ? 's' : ''}`
 }
 
-function getSuspensionInfoFromDate(dateStr: string) {
-  const startDate = new Date(dateStr)
-  const endDate = new Date(startDate)
-  endDate.setMonth(endDate.getMonth() + SUSPENSION_MONTHS)
-
+function getSuspensionInfoFromDate(dateStr: string, semestres: CalendarioSemestre[]) {
+  const suspensionDate = new Date(dateStr + 'T12:00:00')
   const now = new Date()
+
+  // Sort semesters chronologically for finding the next semester
+  const sortedSemestres = [...semestres].sort(
+    (a, b) =>
+      new Date(a.data_inicio + 'T12:00:00').getTime() -
+      new Date(b.data_inicio + 'T12:00:00').getTime(),
+  )
+
+  // Find the semester that contains the suspension date
+  const matchingSemestre = findSemestreByDate(suspensionDate, sortedSemestres)
+
+  let startDate: Date
+  let endDate: Date
+  let semestreInicio: string
+  let semestreFim: string
+
+  if (matchingSemestre) {
+    const matchingIndex = sortedSemestres.indexOf(matchingSemestre)
+    const nextSemestre = sortedSemestres[matchingIndex + 1]
+
+    startDate = new Date(matchingSemestre.data_inicio + 'T12:00:00')
+    semestreInicio = matchingSemestre.nome
+
+    if (nextSemestre) {
+      // Trancamento covers 2 consecutive semesters
+      endDate = new Date(nextSemestre.data_fim + 'T12:00:00')
+      semestreFim = nextSemestre.nome
+    } else {
+      // No next semester: extend ~6 months from current semester's end
+      endDate = new Date(matchingSemestre.data_fim + 'T12:00:00')
+      endDate.setMonth(endDate.getMonth() + 6)
+      semestreFim = matchingSemestre.nome
+    }
+  } else {
+    // Fallback: find the next upcoming semester
+    const nextSemestre = sortedSemestres.find(
+      (s) => new Date(s.data_inicio + 'T12:00:00') >= suspensionDate,
+    )
+
+    startDate = new Date(dateStr + 'T12:00:00')
+    semestreInicio = nextSemestre?.nome ?? '—'
+
+    if (nextSemestre) {
+      const nextIndex = sortedSemestres.indexOf(nextSemestre)
+      const nextNextSemestre = sortedSemestres[nextIndex + 1]
+
+      if (nextNextSemestre) {
+        endDate = new Date(nextNextSemestre.data_fim + 'T12:00:00')
+        semestreFim = nextNextSemestre.nome
+      } else {
+        endDate = new Date(nextSemestre.data_fim + 'T12:00:00')
+        endDate.setMonth(endDate.getMonth() + 6)
+        semestreFim = nextSemestre.nome
+      }
+    } else {
+      // No semesters at all, default to 12 months (~2 semesters)
+      endDate = new Date(startDate)
+      endDate.setMonth(endDate.getMonth() + 12)
+      semestreFim = '—'
+    }
+  }
+
   const totalDays = Math.round((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24))
   const elapsedDays = Math.round((now.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24))
   const remainingDays = Math.max(0, totalDays - elapsedDays)
@@ -373,6 +533,8 @@ function getSuspensionInfoFromDate(dateStr: string) {
     elapsedDays,
     endDate,
     remainingDays,
+    semestreFim,
+    semestreInicio,
     startDate,
     status,
     totalDays,
@@ -380,7 +542,7 @@ function getSuspensionInfoFromDate(dateStr: string) {
 }
 
 function SuspensionProgressBar({ elapsedDays, status, totalDays }: SuspensionProgressBarProps) {
-  const percentage = Math.min(100, Math.round((elapsedDays / totalDays) * 100))
+  const percentage = Math.max(0, Math.min(100, Math.round((elapsedDays / totalDays) * 100)))
 
   const barStyles = {
     active: 'bg-emerald-500',

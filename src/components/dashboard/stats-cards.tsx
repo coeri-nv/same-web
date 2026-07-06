@@ -13,9 +13,20 @@ import { useMemo } from 'react'
 import type { Student } from '@/types'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 interface StatsCardsProps {
   students: Student[]
+}
+
+const TOOLTIPS: Record<string, string> = {
+  Concluintes:
+    'Vínculos em fase de conclusão (TCC, Estágio ou Atividades Complementares pendentes)',
+  'Em Curso': 'Vínculos com situação Cursando atualmente',
+  'Integralização < 50%': 'Vínculos com menos de 50% das disciplinas integralizadas',
+  'Integralização > 75%': 'Vínculos com mais de 75% das disciplinas integralizadas',
+  'Total de Vínculos': 'Quantidade total de vínculos ativos no sistema',
+  Trancados: 'Vínculos com situação Trancado',
 }
 
 export function StatsCards({ students }: StatsCardsProps) {
@@ -93,31 +104,34 @@ export function StatsCards({ students }: StatsCardsProps) {
     ]
   }, [students])
 
+  const tooltipText = (title: string) => TOOLTIPS[title] ?? ''
+
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
       {stats.map((stat) => {
         const Icon = stat.icon
+        const tip = tooltipText(stat.title)
+
         return (
           <Card className="relative overflow-hidden" key={stat.title}>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-muted-foreground text-xs font-medium">
                 {stat.title}
               </CardTitle>
-              <Icon
-                className={`size-4 ${
-                  stat.variant === 'emerald'
-                    ? 'text-emerald-500'
-                    : stat.variant === 'amber'
-                      ? 'text-amber-500'
-                      : stat.variant === 'blue'
-                        ? 'text-blue-500'
-                        : stat.variant === 'red'
-                          ? 'text-red-500'
-                          : stat.variant === 'violet'
-                            ? 'text-violet-500'
-                            : 'text-muted-foreground'
-                }`}
-              />
+              {tip ? (
+                <TooltipProvider delayDuration={300}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Icon className={`size-4 ${iconClass(stat.variant)}`} />
+                    </TooltipTrigger>
+                    <TooltipContent className="text-xs" side="top">
+                      {tip}
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              ) : (
+                <Icon className={`size-4 ${iconClass(stat.variant)}`} />
+              )}
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{stat.value}</div>
@@ -127,4 +141,21 @@ export function StatsCards({ students }: StatsCardsProps) {
       })}
     </div>
   )
+}
+
+function iconClass(variant: string) {
+  switch (variant) {
+    case 'amber':
+      return 'text-amber-500'
+    case 'blue':
+      return 'text-blue-500'
+    case 'emerald':
+      return 'text-emerald-500'
+    case 'red':
+      return 'text-red-500'
+    case 'violet':
+      return 'text-violet-500'
+    default:
+      return 'text-muted-foreground'
+  }
 }

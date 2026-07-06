@@ -68,17 +68,22 @@ export function ConcluintesContent() {
     const tccSet = new Set<string>()
     const estagioSet = new Set<string>()
     const atividadeSet = new Set<string>()
+    const periodSet = new Set<string>()
 
     for (const row of flattenStudentVinculos(students)) {
       if (row.vinculo.situacao !== 'Concluinte') continue
       tccSet.add(row.vinculo.tcc)
       estagioSet.add(row.vinculo.estagio)
       atividadeSet.add(row.vinculo.atividade_complementar)
+      periodSet.add(row.vinculo.periodo_entrada)
     }
 
     return {
       atividadeOptions: [...atividadeSet].map((v) => ({ label: v, value: v })),
       estagioOptions: [...estagioSet].map((v) => ({ label: v, value: v })),
+      periodOptions: [...periodSet]
+        .sort((a, b) => b.localeCompare(a))
+        .map((p) => ({ label: p, value: p })),
       tccOptions: [...tccSet].map((v) => ({ label: v, value: v })),
     }
   }, [])
@@ -272,6 +277,7 @@ export function ConcluintesContent() {
             description="vínculos concluintes"
             icon={GraduationCap}
             title="Total de Concluintes"
+            tooltip="Quantidade de vínculos em fase de conclusão"
             value={stats.total}
             variant="blue"
           />
@@ -279,6 +285,7 @@ export function ConcluintesContent() {
             description={`de ${stats.total} concluintes`}
             icon={Trophy}
             title="TCC Aprovado"
+            tooltip="Concluintes com TCC aprovado"
             value={stats.tccAprovado}
             variant="amber"
           />
@@ -286,6 +293,7 @@ export function ConcluintesContent() {
             description={`de ${stats.total} concluintes`}
             icon={Briefcase}
             title="Estágio Concluído"
+            tooltip="Concluintes com estágio concluído"
             value={stats.estagioConcluido}
             variant="blue"
           />
@@ -293,6 +301,7 @@ export function ConcluintesContent() {
             description={`de ${stats.total} concluintes`}
             icon={Sparkles}
             title="Ativ. Complementar Concluída"
+            tooltip="Concluintes com atividades complementares concluídas"
             value={stats.ativComplementarConcluido}
             variant="violet"
           />
@@ -300,6 +309,7 @@ export function ConcluintesContent() {
             description={`de ${stats.total} concluintes`}
             icon={GraduationCap}
             title="Com Tudo Feito"
+            tooltip="Concluintes com TCC, estágio e atividades complementares concluídos"
             value={stats.tudoFeito}
             variant="emerald"
           />
@@ -352,7 +362,11 @@ export function ConcluintesContent() {
             setEstagioFilter('all')
             setAtividadeFilter('all')
           }}
-          periodFilter={{ onChange: setPeriodFilter, value: periodFilter }}
+          periodFilter={{
+            onChange: setPeriodFilter,
+            options: filterOptions.periodOptions,
+            value: periodFilter,
+          }}
         />
       </FadeIn>
 

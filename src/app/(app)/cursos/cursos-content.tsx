@@ -3,27 +3,52 @@
 import { BookOpen } from 'lucide-react'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo, useState } from 'react'
+import { toast } from 'sonner'
 
 import type { Column } from '@/components/ui/data-table'
 import type { Curso } from '@/types'
 
+import { DeleteCursoDialog } from '@/components/cursos/delete-curso-dialog'
 import { EditCursoDialog } from '@/components/cursos/edit-curso-dialog'
 import { DataTable } from '@/components/ui/data-table'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { PageHeader } from '@/components/ui/page-header'
+import { Separator } from '@/components/ui/separator'
 import { StatsCard } from '@/components/ui/stats-card'
 import { useExport } from '@/hooks/use-export'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { cursos } from '@/lib/mocks/courses'
+import { students } from '@/lib/mocks/students'
 
 export function CursosContent() {
   const [coursesList, setCoursesList] = useState<Curso[]>(cursos)
   const [nameFilter, setNameFilter] = useQueryState('nome', parseAsString.withDefault(''))
 
+  // Compute how many students are linked to each course
+  const linkedStudentCountMap = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const student of students) {
+      const vinculos = student.vinculos?.length ? student.vinculos : []
+      if (vinculos.length === 0) {
+        map.set(student.cursoId, (map.get(student.cursoId) ?? 0) + 1)
+      }
+      for (const v of vinculos) {
+        map.set(v.cursoId, (map.get(v.cursoId) ?? 0) + 1)
+      }
+    }
+    return map
+  }, [])
+
   function handleSave(id: string, data: Partial<Curso>) {
     setCoursesList((prev) => prev.map((curso) => (curso.id === id ? { ...curso, ...data } : curso)))
+    // Toast is fired by EditCursoDialog itself
+  }
+
+  function handleDelete(id: string) {
+    setCoursesList((prev) => prev.filter((curso) => curso.id !== id))
+    toast.success('Curso excluído com sucesso!')
   }
 
   const filteredCourses = useMemo(() => {
@@ -69,10 +94,20 @@ export function CursosContent() {
     },
     {
       accessorKey: 'acoes',
-      cell: (row) => <EditCursoDialog curso={row} onSave={handleSave} />,
-      className: 'w-20',
+      cell: (row) => (
+        <div className="flex items-center gap-2">
+          <EditCursoDialog curso={row} onSave={handleSave} />
+          <Separator className="h-4" orientation="vertical" />
+          <DeleteCursoDialog
+            curso={row}
+            onConfirm={handleDelete}
+            studentCount={linkedStudentCountMap.get(row.id) ?? 0}
+          />
+        </div>
+      ),
+      className: 'w-26',
       header: 'Ações',
-      headerClassName: 'w-20',
+      headerClassName: 'w-26',
     },
   ]
 
@@ -93,6 +128,7 @@ export function CursosContent() {
             description="cursos cadastrados"
             icon={BookOpen}
             title="Total de Cursos"
+            tooltip="Quantidade total de cursos cadastrados no sistema"
             value={filteredCourses.length}
           />
         </div>
