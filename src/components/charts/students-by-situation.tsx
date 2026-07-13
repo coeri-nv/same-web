@@ -3,7 +3,7 @@
 import { useMemo } from 'react'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 
-import type { Student } from '@/types'
+import type { ApiEstudanteDTO as Student } from '@/types/api'
 
 import { flattenStudentVinculos } from '@/lib/utils'
 
@@ -22,9 +22,9 @@ interface StudentsBySituationProps {
 
 export function StudentsBySituation({ students }: StudentsBySituationProps) {
   const data = useMemo(() => {
-    const vinculoRows = flattenStudentVinculos(students)
+    const rows = flattenStudentVinculos(students)
     const counts: Record<string, number> = {}
-    vinculoRows.forEach((row) => {
+    rows.forEach((row) => {
       counts[row.vinculo.situacao] = (counts[row.vinculo.situacao] || 0) + 1
     })
     return Object.entries(counts).map(([name, value]) => ({
@@ -68,7 +68,6 @@ export function StudentsBySituation({ students }: StudentsBySituationProps) {
         </PieChart>
       </ResponsiveContainer>
 
-      {/* Legend */}
       <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
         {data.map((item) => (
           <div className="flex items-center gap-1.5" key={item.name}>

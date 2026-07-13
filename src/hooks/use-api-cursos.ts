@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react'
 
 import type { ApiError } from '@/lib/api'
-import type { Curso } from '@/types'
+import type { ApiCursoDTO as Curso } from '@/types/api'
 
 import { fetchCursosAction } from '@/lib/actions/cursos'
 

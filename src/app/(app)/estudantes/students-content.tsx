@@ -6,7 +6,7 @@ import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
-import type { Student, StudentEnrollment } from '@/types'
+import type { ApiEstudanteDTO as Student, ApiMatriculaDTO as StudentEnrollment } from '@/types/api'
 
 import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
 import { SituationBadge } from '@/components/estudantes/situation-badge'
@@ -30,22 +30,22 @@ import { useApiStudents } from '@/hooks/use-api-students'
 import { useExport } from '@/hooks/use-export'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 
-interface StudentsContentProps {
-  fetchError?: boolean
-  students: Student[]
-}
-
 /**
- * Each row in the student listing represents a single academic bond (vínculo).
- * A student with multiple vínculos will appear multiple times in the list.
+ * Each row in the student listing represents a single academic bond (matrícula/vínculo).
+ * A student with multiple matrículas will appear multiple times in the list.
  */
-interface StudentVinculoRow {
-  /** Unique key for this row (studentId + vinculoId) */
+interface StudentMatriculaRow {
+  /** The specific matrícula/enrollment this row represents */
+  matricula: StudentEnrollment
+  /** Unique key for this row (studentId + matriculaId) */
   rowKey: string
   /** Reference back to the parent student */
   student: Student
-  /** The specific vínculo/enrollment this row represents */
-  vinculo: StudentEnrollment
+}
+
+interface StudentsContentProps {
+  fetchError?: boolean
+  students: Student[]
 }
 
 export function StudentsContent({ fetchError, students: initialStudents }: StudentsContentProps) {
@@ -67,21 +67,13 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
   const filterOptions = useMemo(() => {
     const cursoSet = new Set<string>()
     const periodSet = new Set<string>()
-    // Collect all unique situation values from the data (no pre-population)
-    // This preserves whatever the API returns, including unknown values
     const situacaoSet = new Set<string>()
 
     for (const student of students) {
-      const vinculos = student.vinculos?.length ? student.vinculos : []
-      if (vinculos.length === 0) {
-        cursoSet.add(student.curso)
-        periodSet.add(student.periodo_entrada)
-        situacaoSet.add(student.situacao)
-      }
-      for (const v of vinculos) {
-        cursoSet.add(v.curso)
-        periodSet.add(v.periodo_entrada)
-        situacaoSet.add(v.situacao)
+      for (const matricula of student.matriculas) {
+        cursoSet.add(matricula.curso.nome)
+        periodSet.add(matricula.periodoEntrada)
+        situacaoSet.add(matricula.situacao)
       }
     }
 
@@ -104,146 +96,109 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const filters = { curso, nome, periodo, situacao }
 
-  /** Flatten students into one row per vínculo, then filter */
+  /** Flatten students into one row per matrícula, then filter */
   const filteredRows = useMemo(() => {
-    const rows: StudentVinculoRow[] = []
+    const rows: StudentMatriculaRow[] = []
 
     for (const student of students) {
-      const vinculos = student.vinculos?.length ? student.vinculos : []
+      for (const matricula of student.matriculas) {
+        // Name filter applies to the student
+        if (filters.nome && !student.nome.toLowerCase().includes(filters.nome.toLowerCase())) {
+          continue
+        }
 
-      if (vinculos.length === 0) {
-        // Student has no vínculos — still show them using deprecated fields as fallback
-        if (
-          (filters.nome &&
-            !student.nome_estudante.toLowerCase().includes(filters.nome.toLowerCase())) ||
-          (filters.curso !== 'all' && student.curso !== filters.curso) ||
-          (filters.situacao !== 'all' && student.situacao !== filters.situacao) ||
-          (filters.periodo !== 'all' && student.periodo_entrada !== filters.periodo)
-        ) {
+        // Course filter applies to the matrícula's course name
+        if (filters.curso !== 'all' && matricula.curso.nome !== filters.curso) {
+          continue
+        }
+
+        // Situation filter applies to the matrícula's situation
+        if (filters.situacao !== 'all' && matricula.situacao !== filters.situacao) {
+          continue
+        }
+
+        // Period filter applies to the matrícula's period
+        if (filters.periodo !== 'all' && matricula.periodoEntrada !== filters.periodo) {
           continue
         }
 
         rows.push({
-          rowKey: `${student.id}-fallback`,
+          matricula,
+          rowKey: `${student.id}-${matricula.id}`,
           student,
-          vinculo: {
-            atividade_complementar: student.atividade_complementar,
-            coordenacao: student.coordenacao,
-            curso: student.curso,
-            cursoId: student.cursoId,
-            data_de_ingresso: student.data_de_ingresso,
-            data_provavel_conclusao: student.data_provavel_conclusao,
-            estagio: student.estagio,
-            id: `${student.id}-fallback`,
-            integralizacao_porcentagem_disciplinas: student.integralizacao_porcentagem_disciplinas,
-            matriz_de_vinculo: student.matriz_de_vinculo,
-            periodo_entrada: student.periodo_entrada,
-            polo: student.polo,
-            situacao: student.situacao,
-            tcc: student.tcc,
-            ultima_modificacao_status: student.ultima_modificacao_status,
-          },
-        })
-        continue
-      }
-
-      for (const vinculo of vinculos) {
-        // Name filter applies to the student, not the vínculo
-        if (
-          filters.nome &&
-          !student.nome_estudante.toLowerCase().includes(filters.nome.toLowerCase())
-        ) {
-          continue
-        }
-
-        // Course filter applies to the vínculo's course
-        if (filters.curso !== 'all' && vinculo.curso !== filters.curso) {
-          continue
-        }
-
-        // Situation filter applies to the vínculo's situation
-        if (filters.situacao !== 'all' && vinculo.situacao !== filters.situacao) {
-          continue
-        }
-
-        // Period filter applies to the vínculo's period
-        if (filters.periodo !== 'all' && vinculo.periodo_entrada !== filters.periodo) {
-          continue
-        }
-
-        rows.push({
-          rowKey: `${student.id}-${vinculo.id}`,
-          student,
-          vinculo,
         })
       }
     }
 
-    rows.sort((a, b) => a.student.nome_estudante.localeCompare(b.student.nome_estudante, 'pt-BR'))
+    rows.sort((a, b) => a.student.nome.localeCompare(b.student.nome, 'pt-BR'))
 
     return rows
   }, [filters, students])
 
-  const columns: Column<StudentVinculoRow>[] = [
+  const columns: Column<StudentMatriculaRow>[] = [
     {
-      accessorKey: 'student.nome_estudante',
+      accessorKey: 'student.nome',
       cell: (row) => (
         <div>
-          <p className="text-xs font-medium">{row.student.nome_estudante}</p>
-          <p className="text-muted-foreground text-[10px]">{row.student.matricula}</p>
+          <p className="text-xs font-medium">{row.student.nome}</p>
+          <p className="text-muted-foreground text-[10px]">{row.matricula.codigoMatricula}</p>
         </div>
       ),
-      exportAccessor: (row) => `${row.student.nome_estudante} (${row.student.matricula})`,
+      exportAccessor: (row) => `${row.student.nome} (${row.matricula.codigoMatricula})`,
       header: 'Aluno',
       sortable: true,
-      sortValue: (row) => row.student.nome_estudante,
+      sortValue: (row) => row.student.nome,
     },
     {
-      accessorKey: 'vinculo.curso',
+      accessorKey: 'matricula.curso.nome',
       cell: (row) => (
-        <span className="text-muted-foreground max-w-50 truncate text-xs">{row.vinculo.curso}</span>
+        <span className="text-muted-foreground max-w-50 truncate text-xs">
+          {row.matricula.curso.nome}
+        </span>
       ),
       className: 'hidden md:table-cell text-muted-foreground max-w-50 truncate',
       header: 'Curso',
       sortable: true,
-      sortValue: (row) => row.vinculo.curso,
+      sortValue: (row) => row.matricula.curso.nome,
     },
     {
-      accessorKey: 'vinculo.situacao',
-      cell: (row) => <SituationBadge situacao={row.vinculo.situacao} />,
-      exportAccessor: (row) => row.vinculo.situacao,
+      accessorKey: 'matricula.situacao',
+      cell: (row) => <SituationBadge situacao={row.matricula.situacao} />,
+      exportAccessor: (row) => row.matricula.situacao,
       header: 'Situação',
       sortable: true,
-      sortValue: (row) => row.vinculo.situacao,
+      sortValue: (row) => row.matricula.situacao,
     },
     {
-      accessorKey: 'vinculo.integralizacao_porcentagem_disciplinas',
+      accessorKey: 'matricula.integralizacaoPorcentagemDisciplinas',
       cell: (row) => (
-        <IntegralizationBar value={row.vinculo.integralizacao_porcentagem_disciplinas} />
+        <IntegralizationBar value={row.matricula.integralizacaoPorcentagemDisciplinas} />
       ),
       className: 'hidden sm:table-cell min-w-30',
       exportFormat: 'percentage',
       exportType: 'number',
       header: 'Integralização',
       sortable: true,
-      sortValue: (row) => row.vinculo.integralizacao_porcentagem_disciplinas,
+      sortValue: (row) => row.matricula.integralizacaoPorcentagemDisciplinas,
     },
     {
-      accessorKey: 'vinculo.data_provavel_conclusao',
+      accessorKey: 'matricula.dataProvavelConclusao',
       cell: (row) => {
-        // Parse ISO date as local to show correct Brazilian format
-        const [y, m, d] = row.vinculo.data_provavel_conclusao.split('-').map(Number)
+        if (!row.matricula.dataProvavelConclusao) {
+          return <span className="text-muted-foreground text-xs">—</span>
+        }
+        const [y, m, d] = row.matricula.dataProvavelConclusao.split('-').map(Number)
         const date = new Date(y, m - 1, d)
         return (
           <span className="text-muted-foreground text-xs">{date.toLocaleDateString('pt-BR')}</span>
         )
       },
       className: 'hidden lg:table-cell text-muted-foreground',
-      exportAccessor: (row) => row.vinculo.data_provavel_conclusao,
+      exportAccessor: (row) => row.matricula.dataProvavelConclusao,
       exportType: 'date',
       header: 'Conclusão Prevista',
       sortable: true,
-      sortValue: (row) => row.vinculo.data_provavel_conclusao,
+      sortValue: (row) => row.matricula.dataProvavelConclusao ?? '',
     },
     {
       accessorKey: 'acoes',
@@ -366,7 +321,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
           data={filteredRows}
           emptyMessage={
             students.length === 0
-              ? 'Nenhum estudante com vínculo ativo encontrado.'
+              ? 'Nenhum estudante encontrado.'
               : 'Nenhum resultado para os filtros aplicados.'
           }
           keyExtractor={(row) => row.rowKey}

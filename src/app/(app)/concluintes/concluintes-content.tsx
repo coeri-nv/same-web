@@ -39,31 +39,31 @@ export function ConcluintesContent() {
     parseAsString.withDefault('all'),
   )
 
-  /** Flatten all vínculos, then filter to Concluinte status + user filters */
+  /** Flatten all matrículas, then filter to Concluinte status + user filters */
   const filteredRows = useMemo(() => {
     return flattenStudentVinculos(students)
       .filter((row) => {
         if (row.vinculo.situacao !== 'Concluinte') return false
 
-        if (
-          nameFilter &&
-          !row.student.nome_estudante.toLowerCase().includes(nameFilter.toLowerCase())
-        ) {
+        if (nameFilter && !row.student.nome.toLowerCase().includes(nameFilter.toLowerCase())) {
           return false
         }
-        if (courseFilter !== 'all' && row.vinculo.curso !== courseFilter) return false
-        if (periodFilter !== 'all' && row.vinculo.periodo_entrada !== periodFilter) return false
-        if (tccFilter !== 'all' && row.vinculo.tcc !== tccFilter) return false
-        if (estagioFilter !== 'all' && row.vinculo.estagio !== estagioFilter) return false
-        if (atividadeFilter !== 'all' && row.vinculo.atividade_complementar !== atividadeFilter)
+        if (courseFilter !== 'all' && row.vinculo.curso.nome !== courseFilter) return false
+        if (periodFilter !== 'all' && row.vinculo.periodoEntrada !== periodFilter) return false
+        if (tccFilter !== 'all' && String(row.vinculo.tcc) !== tccFilter) return false
+        if (estagioFilter !== 'all' && String(row.vinculo.estagio) !== estagioFilter) return false
+        if (
+          atividadeFilter !== 'all' &&
+          String(row.vinculo.atividadeComplementar) !== atividadeFilter
+        )
           return false
 
         return true
       })
-      .sort((a, b) => a.student.nome_estudante.localeCompare(b.student.nome_estudante, 'pt-BR'))
+      .sort((a, b) => a.student.nome.localeCompare(b.student.nome, 'pt-BR'))
   }, [nameFilter, courseFilter, periodFilter, tccFilter, estagioFilter, atividadeFilter])
 
-  // Compute filter options from vínculo-level data
+  // Compute filter options from matrícula-level data
   const filterOptions = useMemo(() => {
     const tccSet = new Set<string>()
     const estagioSet = new Set<string>()
@@ -72,10 +72,10 @@ export function ConcluintesContent() {
 
     for (const row of flattenStudentVinculos(students)) {
       if (row.vinculo.situacao !== 'Concluinte') continue
-      tccSet.add(row.vinculo.tcc)
-      estagioSet.add(row.vinculo.estagio)
-      atividadeSet.add(row.vinculo.atividade_complementar)
-      periodSet.add(row.vinculo.periodo_entrada)
+      tccSet.add(String(row.vinculo.tcc))
+      estagioSet.add(String(row.vinculo.estagio))
+      atividadeSet.add(String(row.vinculo.atividadeComplementar))
+      periodSet.add(row.vinculo.periodoEntrada)
     }
 
     return {
@@ -88,19 +88,19 @@ export function ConcluintesContent() {
     }
   }, [])
 
-  // Stats based on filtered rows (counting vínculos, not students)
+  // Stats based on filtered rows (counting matrículas, not students)
   const stats = useMemo(() => {
     const total = filteredRows.length
-    const tccAprovado = filteredRows.filter((r) => r.vinculo.tcc === 'Aprovado').length
-    const estagioConcluido = filteredRows.filter((r) => r.vinculo.estagio === 'Concluído').length
+    const tccAprovado = filteredRows.filter((r) => r.vinculo.tcc === true).length
+    const estagioConcluido = filteredRows.filter((r) => r.vinculo.estagio === true).length
     const ativComplementarConcluido = filteredRows.filter(
-      (r) => r.vinculo.atividade_complementar === 'Concluído',
+      (r) => r.vinculo.atividadeComplementar === true,
     ).length
     const tudoFeito = filteredRows.filter(
       (r) =>
-        r.vinculo.tcc === 'Aprovado' &&
-        r.vinculo.estagio === 'Concluído' &&
-        r.vinculo.atividade_complementar === 'Concluído',
+        r.vinculo.tcc === true &&
+        r.vinculo.estagio === true &&
+        r.vinculo.atividadeComplementar === true,
     ).length
 
     return {
@@ -114,52 +114,52 @@ export function ConcluintesContent() {
 
   const columns: Column<StudentVinculoRow>[] = [
     {
-      accessorKey: 'student.nome_estudante',
+      accessorKey: 'student.nome',
       cell: (row) => (
         <div>
-          <p className="text-xs font-medium">{row.student.nome_estudante}</p>
-          <p className="text-muted-foreground text-[10px]">{row.student.matricula}</p>
+          <p className="text-xs font-medium">{row.student.nome}</p>
+          <p className="text-muted-foreground text-[10px]">{row.vinculo.codigoMatricula}</p>
         </div>
       ),
-      exportAccessor: (row) => `${row.student.nome_estudante} (${row.student.matricula})`,
+      exportAccessor: (row) => `${row.student.nome} (${row.vinculo.codigoMatricula})`,
       header: 'Aluno',
       sortable: true,
-      sortValue: (row) => row.student.nome_estudante,
+      sortValue: (row) => row.student.nome,
     },
     {
-      accessorKey: 'vinculo.curso',
+      accessorKey: 'vinculo.curso.nome',
       cell: (row) => (
-        <span className="text-muted-foreground truncate text-xs">{row.vinculo.curso}</span>
+        <span className="text-muted-foreground truncate text-xs">{row.vinculo.curso.nome}</span>
       ),
       className: 'hidden md:table-cell text-muted-foreground max-w-45 truncate',
-      exportAccessor: (row) => row.vinculo.curso,
+      exportAccessor: (row) => row.vinculo.curso.nome,
       header: 'Curso',
       sortable: true,
-      sortValue: (row) => row.vinculo.curso,
+      sortValue: (row) => row.vinculo.curso.nome,
     },
     {
-      accessorKey: 'vinculo.integralizacao_porcentagem_disciplinas',
+      accessorKey: 'vinculo.integralizacaoPorcentagemDisciplinas',
       cell: (row) => (
-        <IntegralizationBar value={row.vinculo.integralizacao_porcentagem_disciplinas} />
+        <IntegralizationBar value={row.vinculo.integralizacaoPorcentagemDisciplinas} />
       ),
       exportFormat: 'percentage',
       exportType: 'number',
       header: 'Integralização',
       sortable: true,
-      sortValue: (row) => row.vinculo.integralizacao_porcentagem_disciplinas,
+      sortValue: (row) => row.vinculo.integralizacaoPorcentagemDisciplinas,
     },
     {
       accessorKey: 'vinculo.tcc',
       cell: (row) => (
         <Badge
           className={
-            row.vinculo.tcc === 'Aprovado'
+            row.vinculo.tcc === true
               ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400'
               : 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400'
           }
           variant="secondary"
         >
-          {row.vinculo.tcc === 'Aprovado' ? '✓ Aprovado' : row.vinculo.tcc}
+          {row.vinculo.tcc === true ? '✓ Concluído' : 'Pendente'}
         </Badge>
       ),
       className: 'hidden sm:table-cell',
@@ -170,53 +170,50 @@ export function ConcluintesContent() {
       cell: (row) => (
         <Badge
           className={
-            row.vinculo.estagio === 'Concluído'
+            row.vinculo.estagio === true
               ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400'
               : 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400'
           }
           variant="secondary"
         >
-          {row.vinculo.estagio === 'Concluído' ? '✓ Concluído' : row.vinculo.estagio}
+          {row.vinculo.estagio === true ? '✓ Concluído' : 'Pendente'}
         </Badge>
       ),
       className: 'hidden sm:table-cell',
       header: 'Estágio',
     },
     {
-      accessorKey: 'vinculo.atividade_complementar',
+      accessorKey: 'vinculo.atividadeComplementar',
       cell: (row) => (
         <Badge
           className={cn(
             'font-medium',
-            row.vinculo.atividade_complementar === 'Concluído'
+            row.vinculo.atividadeComplementar === true
               ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400'
-              : row.vinculo.atividade_complementar === 'Em andamento'
-                ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400'
-                : 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400',
+              : 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400',
           )}
           variant="secondary"
         >
-          {row.vinculo.atividade_complementar === 'Concluído'
-            ? '✓ Concluído'
-            : row.vinculo.atividade_complementar === 'Em andamento'
-              ? 'Em andamento'
-              : row.vinculo.atividade_complementar}
+          {row.vinculo.atividadeComplementar === true ? '✓ Concluído' : 'Pendente'}
         </Badge>
       ),
       className: 'hidden lg:table-cell',
       header: 'Ativ. Complementar',
     },
     {
-      accessorKey: 'vinculo.data_provavel_conclusao',
+      accessorKey: 'vinculo.dataProvavelConclusao',
       cell: (row) => {
-        const [y, m, d] = row.vinculo.data_provavel_conclusao.split('-').map(Number)
+        if (!row.vinculo.dataProvavelConclusao) {
+          return <span className="text-muted-foreground text-xs">—</span>
+        }
+        const [y, m, d] = row.vinculo.dataProvavelConclusao.split('-').map(Number)
         const date = new Date(y, m - 1, d)
         return (
           <span className="text-muted-foreground text-xs">{date.toLocaleDateString('pt-BR')}</span>
         )
       },
       className: 'text-muted-foreground',
-      exportAccessor: (row) => row.vinculo.data_provavel_conclusao,
+      exportAccessor: (row) => row.vinculo.dataProvavelConclusao,
       exportType: 'date',
       header: 'Conclusão Prevista',
     },
@@ -324,7 +321,11 @@ export function ConcluintesContent() {
               icon: FileText,
               label: 'TCC',
               onChange: setTccFilter,
-              options: [{ label: 'Todos', value: 'all' }, ...filterOptions.tccOptions],
+              options: [
+                { label: 'Todos', value: 'all' },
+                { label: 'true', value: 'true' },
+                { label: 'false', value: 'false' },
+              ],
               placeholder: 'TCC',
               value: tccFilter,
             },
@@ -332,7 +333,11 @@ export function ConcluintesContent() {
               icon: Briefcase,
               label: 'Estágio',
               onChange: setEstagioFilter,
-              options: [{ label: 'Todos', value: 'all' }, ...filterOptions.estagioOptions],
+              options: [
+                { label: 'Todos', value: 'all' },
+                { label: 'true', value: 'true' },
+                { label: 'false', value: 'false' },
+              ],
               placeholder: 'Estágio',
               value: estagioFilter,
             },
@@ -340,7 +345,11 @@ export function ConcluintesContent() {
               icon: Sparkles,
               label: 'Ativ. Complementar',
               onChange: setAtividadeFilter,
-              options: [{ label: 'Todos', value: 'all' }, ...filterOptions.atividadeOptions],
+              options: [
+                { label: 'Todos', value: 'all' },
+                { label: 'true', value: 'true' },
+                { label: 'false', value: 'false' },
+              ],
               placeholder: 'Ativ. Complementar',
               value: atividadeFilter,
             },

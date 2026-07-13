@@ -6,7 +6,11 @@ import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
-import type { Curso, Student, StudentEnrollment } from '@/types'
+import type {
+  ApiCursoDTO as Curso,
+  ApiEstudanteDTO as Student,
+  ApiMatriculaDTO as StudentEnrollment,
+} from '@/types/api'
 
 import { ObservationCard } from '@/components/observation-card'
 import { Button } from '@/components/ui/button'
@@ -45,11 +49,11 @@ export function TempoIntegralizacaoContent() {
   const [periodFilter, setPeriodFilter] = useQueryState('periodo', parseAsString.withDefault('all'))
   const [levelFilter, setLevelFilter] = useQueryState('nivel', parseAsString.withDefault('all'))
 
-  // Derive period options dynamically from vínculo data
+  // Derive period options dynamically from matrícula data
   const periodOptions = useMemo(() => {
     const periodSet = new Set<string>()
     for (const row of flattenStudentVinculos(students)) {
-      periodSet.add(row.vinculo.periodo_entrada)
+      periodSet.add(row.vinculo.periodoEntrada)
     }
     return [...periodSet].sort((a, b) => b.localeCompare(a)).map((p) => ({ label: p, value: p }))
   }, [])
@@ -65,10 +69,10 @@ export function TempoIntegralizacaoContent() {
       const course = cursoMap.get(row.vinculo.cursoId)
       if (!course) continue
 
-      const ingressDate = new Date(row.vinculo.data_de_ingresso)
+      const ingressDate = new Date(row.vinculo.dataIngresso)
 
       const limitEndDate = new Date(ingressDate)
-      limitEndDate.setMonth(limitEndDate.getMonth() + course.limite_maximo_meses)
+      limitEndDate.setMonth(limitEndDate.getMonth() + course.prazoLimiteIntegralizacaoSemestres * 6)
 
       const totalDays = Math.round(
         (limitEndDate.getTime() - ingressDate.getTime()) / (1000 * 60 * 60 * 24),
@@ -85,7 +89,7 @@ export function TempoIntegralizacaoContent() {
         elapsedPercent,
         ingressDate,
         limitEndDate,
-        periodoEntrada: row.vinculo.periodo_entrada,
+        periodoEntrada: row.vinculo.periodoEntrada,
         remainingDays,
         student: row.student,
         totalDays,
@@ -93,7 +97,6 @@ export function TempoIntegralizacaoContent() {
       })
     }
 
-    // Sort by closest to limit (highest elapsed % first)
     result.sort((a, b) => b.elapsedPercent - a.elapsedPercent)
 
     return result
@@ -101,7 +104,7 @@ export function TempoIntegralizacaoContent() {
 
   const filteredData = useMemo(() => {
     return monitorData.filter((info) => {
-      if (search && !info.student.nome_estudante.toLowerCase().includes(search.toLowerCase())) {
+      if (search && !info.student.nome.toLowerCase().includes(search.toLowerCase())) {
         return false
       }
       if (!studentHasCourse(info.student, courseFilter)) return false
@@ -112,7 +115,6 @@ export function TempoIntegralizacaoContent() {
     })
   }, [monitorData, search, courseFilter, periodFilter, levelFilter])
 
-  // Stats
   const stats = useMemo(() => {
     const data = filteredData
     const critico = data.filter((s) => getLevelFromPercent(s.elapsedPercent) === 'critico').length
@@ -123,29 +125,30 @@ export function TempoIntegralizacaoContent() {
 
   const columns: Column<TimeMonitorInfo>[] = [
     {
-      accessorKey: 'student.nome_estudante',
+      accessorKey: 'student.nome',
       cell: (row) => (
         <div>
-          <p className="text-xs font-medium">{row.student.nome_estudante}</p>
-          <p className="text-muted-foreground text-[10px]">{row.student.matricula}</p>
+          <p className="text-xs font-medium">{row.student.nome}</p>
+          <p className="text-muted-foreground text-[10px]">{row.vinculo.codigoMatricula}</p>
         </div>
       ),
-      exportAccessor: (row) => `${row.student.nome_estudante} (${row.student.matricula})`,
+      exportAccessor: (row) => `${row.student.nome} (${row.vinculo.codigoMatricula})`,
       header: 'Aluno',
       sortable: true,
-      sortValue: (row) => row.student.nome_estudante,
+      sortValue: (row) => row.student.nome,
     },
     {
-      accessorKey: 'vinculo.curso',
+      accessorKey: 'vinculo.curso.nome',
       cell: (row) => (
-        <span className="text-muted-foreground truncate text-xs">{row.vinculo.curso}</span>
+        <span className="text-muted-foreground truncate text-xs">{row.vinculo.curso.nome}</span>
       ),
       className: 'hidden md:table-cell text-muted-foreground max-w-45 truncate',
-      exportAccessor: (row) => row.vinculo.curso,
+      exportAccessor: (row) => row.vinculo.curso.nome,
       header: 'Curso',
       sortable: true,
-      sortValue: (row) => row.vinculo.curso,
+      sortValue: (row) => row.vinculo.curso.nome,
     },
+    // ... rest of columns remain the same
     {
       accessorKey: 'nivel',
       cell: (row) => {

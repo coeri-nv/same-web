@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 import { useMemo } from 'react'
 
-import type { Student } from '@/types'
+import type { ApiEstudanteDTO as Student } from '@/types/api'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -31,7 +31,7 @@ const TOOLTIPS: Record<string, string> = {
 
 export function StatsCards({ students }: StatsCardsProps) {
   const stats = useMemo(() => {
-    let totalVinculos = 0
+    let total = 0
     let emCurso = 0
     let trancados = 0
     let concluintes = 0
@@ -39,28 +39,14 @@ export function StatsCards({ students }: StatsCardsProps) {
     let acima75 = 0
 
     for (const student of students) {
-      const vinculos = student.vinculos?.length ? student.vinculos : []
+      for (const matricula of student.matriculas) {
+        total++
+        if (matricula.situacao === 'Cursando') emCurso++
+        else if (matricula.situacao === 'Trancado') trancados++
+        else if (matricula.situacao === 'Concluinte') concluintes++
 
-      if (vinculos.length === 0) {
-        // Fallback: use deprecated top-level fields
-        totalVinculos++
-        if (student.situacao === 'Cursando') emCurso++
-        else if (student.situacao === 'Trancado') trancados++
-        else if (student.situacao === 'Concluinte') concluintes++
-
-        if (student.integralizacao_porcentagem_disciplinas < 50) abaixo50++
-        if (student.integralizacao_porcentagem_disciplinas >= 75) acima75++
-        continue
-      }
-
-      for (const vinculo of vinculos) {
-        totalVinculos++
-        if (vinculo.situacao === 'Cursando') emCurso++
-        else if (vinculo.situacao === 'Trancado') trancados++
-        else if (vinculo.situacao === 'Concluinte') concluintes++
-
-        if (vinculo.integralizacao_porcentagem_disciplinas < 50) abaixo50++
-        if (vinculo.integralizacao_porcentagem_disciplinas >= 75) acima75++
+        if (matricula.integralizacaoPorcentagemDisciplinas < 50) abaixo50++
+        if (matricula.integralizacaoPorcentagemDisciplinas >= 75) acima75++
       }
     }
 
@@ -68,7 +54,7 @@ export function StatsCards({ students }: StatsCardsProps) {
       {
         icon: Users,
         title: 'Total de Vínculos',
-        value: totalVinculos,
+        value: total,
         variant: 'default' as const,
       },
       {

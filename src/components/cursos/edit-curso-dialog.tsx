@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
-import type { Curso } from '@/types'
+import type { ApiCursoDTO as Curso } from '@/types/api'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -49,8 +49,8 @@ export function EditCursoDialog({ curso, onSave }: EditCursoDialogProps) {
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     values: {
-      duracao_semestres: Math.round(curso.duracao_meses / 6),
-      limite_maximo_semestres: Math.round(curso.limite_maximo_meses / 6),
+      duracao_semestres: curso.prazoIntegralizacaoSemestres,
+      limite_maximo_semestres: curso.prazoLimiteIntegralizacaoSemestres,
     },
   })
 
@@ -59,8 +59,8 @@ export function EditCursoDialog({ curso, onSave }: EditCursoDialogProps) {
     try {
       // Convert semesters back to months for storage
       await onSave?.(curso.id, {
-        duracao_meses: data.duracao_semestres * 6,
-        limite_maximo_meses: data.limite_maximo_semestres * 6,
+        prazoIntegralizacaoSemestres: data.duracao_semestres,
+        prazoLimiteIntegralizacaoSemestres: data.limite_maximo_semestres,
       })
       toast.success('Curso atualizado com sucesso!')
       setOpen(false)
@@ -123,7 +123,7 @@ export function EditCursoDialog({ curso, onSave }: EditCursoDialogProps) {
                   </span>
                 </FormLabel>
                 <FormControl>
-                  <Input disabled value={curso.codigo_matriz} />
+                  <Input disabled value={String(curso.matrizVinculo)} />
                 </FormControl>
               </FormItem>
             </div>

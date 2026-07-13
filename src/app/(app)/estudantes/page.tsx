@@ -4,7 +4,6 @@ import type { ApiEstudanteDTO, ApiResponse } from '@/types/api'
 
 import { apiRoutes } from '@/config/api-routes'
 import { serverApi } from '@/lib/api-server'
-import { mapApiResponseToStudents } from '@/lib/mappers'
 
 import { StudentsContent } from './students-content'
 
@@ -13,7 +12,7 @@ export const metadata: Metadata = {
 }
 
 export default async function StudentsPage() {
-  let students: ReturnType<typeof mapApiResponseToStudents> = []
+  let students: ApiEstudanteDTO[] = []
   let fetchError = false
 
   try {
@@ -22,7 +21,8 @@ export default async function StudentsPage() {
     })
 
     if (result.ok && result.data) {
-      students = mapApiResponseToStudents(result.data)
+      // Filter only students with at least one matrícula
+      students = result.data.data.filter((dto) => dto.matriculas.length > 0)
     } else {
       fetchError = true
     }

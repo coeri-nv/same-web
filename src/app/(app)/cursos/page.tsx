@@ -4,7 +4,6 @@ import type { ApiCursoDTO, ApiResponse } from '@/types/api'
 
 import { apiRoutes } from '@/config/api-routes'
 import { serverApi } from '@/lib/api-server'
-import { mapApiCursoToCurso } from '@/lib/mappers'
 
 import { CursosContent } from './cursos-content'
 
@@ -13,7 +12,7 @@ export const metadata: Metadata = {
 }
 
 export default async function CursosPage() {
-  let cursos: ReturnType<typeof mapApiCursoToCurso>[] = []
+  let cursos: ApiCursoDTO[] = []
   let fetchError = false
 
   try {
@@ -22,7 +21,7 @@ export default async function CursosPage() {
     })
 
     if (result.ok && result.data) {
-      cursos = result.data.data.map(mapApiCursoToCurso)
+      cursos = result.data.data
     } else {
       fetchError = true
     }

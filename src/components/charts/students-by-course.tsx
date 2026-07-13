@@ -4,7 +4,7 @@ import { useTheme } from 'next-themes'
 import { useMemo } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
-import type { Student } from '@/types'
+import type { ApiEstudanteDTO as Student } from '@/types/api'
 
 import { flattenStudentVinculos } from '@/lib/utils'
 
@@ -14,10 +14,10 @@ interface StudentsByCourseProps {
 
 export function StudentsByCourse({ students }: StudentsByCourseProps) {
   const data = useMemo(() => {
-    const vinculoRows = flattenStudentVinculos(students)
+    const rows = flattenStudentVinculos(students)
     const counts: Record<string, number> = {}
-    vinculoRows.forEach((row) => {
-      counts[row.vinculo.curso] = (counts[row.vinculo.curso] || 0) + 1
+    rows.forEach((row) => {
+      counts[row.vinculo.curso.nome] = (counts[row.vinculo.curso.nome] || 0) + 1
     })
     return Object.entries(counts)
       .map(([name, value]) => ({ name: name.split(' em ')[1] || name, value }))

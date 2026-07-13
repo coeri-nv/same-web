@@ -18,7 +18,7 @@ import { notFound } from 'next/navigation'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
-import type { Student, StudentEnrollment } from '@/types'
+import type { ApiEstudanteDTO as Student, ApiMatriculaDTO as StudentEnrollment } from '@/types/api'
 
 import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
 import { SituationBadge } from '@/components/estudantes/situation-badge'
@@ -42,15 +42,15 @@ export function StudentProfileContent({ student }: StudentProfileContentProps) {
     notFound()
   }
 
-  const vinculos = student.vinculos || []
-  const [activeVinculoId, setActiveVinculoId] = useState<null | string>(
-    vinculos.length > 0 ? vinculos[0].id : null,
+  const matriculas = student.matriculas || []
+  const [activeMatriculaId, setActiveMatriculaId] = useState<null | string>(
+    matriculas.length > 0 ? matriculas[0].id : null,
   )
 
-  const activeVinculo = vinculos.find((v) => v.id === activeVinculoId) || vinculos[0]
-  const multipleVinculos = vinculos.length > 1
+  const activeMatricula = matriculas.find((m) => m.id === activeMatriculaId) || matriculas[0]
+  const multipleMatriculas = matriculas.length > 1
 
-  const initials = student.nome_estudante
+  const initials = student.nome
     .split(' ')
     .map((n) => n[0])
     .join('')
@@ -80,17 +80,19 @@ export function StudentProfileContent({ student }: StudentProfileContentProps) {
             </Avatar>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-lg font-semibold">{student.nome_estudante}</h2>
-                {activeVinculo && <SituationBadge situacao={activeVinculo.situacao} />}
+                <h2 className="text-lg font-semibold">{student.nome}</h2>
+                {activeMatricula && <SituationBadge situacao={activeMatricula.situacao} />}
               </div>
-              {student.nome_social && (
-                <p className="text-muted-foreground text-sm">Nome social: {student.nome_social}</p>
+              {student.nomeSocial && (
+                <p className="text-muted-foreground text-sm">Nome social: {student.nomeSocial}</p>
               )}
-              <p className="text-muted-foreground text-xs">Matrícula: {student.matricula}</p>
-              {multipleVinculos && (
+              <p className="text-muted-foreground text-xs">
+                Matrícula: {activeMatricula?.codigoMatricula ?? '—'}
+              </p>
+              {multipleMatriculas && (
                 <p className="text-muted-foreground mt-1 text-xs">
-                  {vinculos.length} vínculo{vinculos.length > 1 ? 's' : ''} cadastrado
-                  {vinculos.length > 1 ? 's' : ''}
+                  {matriculas.length} vínculo{matriculas.length > 1 ? 's' : ''} cadastrado
+                  {matriculas.length > 1 ? 's' : ''}
                 </p>
               )}
             </div>
@@ -110,65 +112,15 @@ export function StudentProfileContent({ student }: StudentProfileContentProps) {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <InfoRow icon={User} label="Nome" value={student.nome_estudante} />
-              {student.nome_social && (
-                <InfoRow icon={User} label="Nome Social" value={student.nome_social} />
+              <InfoRow icon={User} label="Nome" value={student.nome} />
+              {student.nomeSocial && (
+                <InfoRow icon={User} label="Nome Social" value={student.nomeSocial} />
               )}
               <InfoRow
-                action={
-                  <TooltipProvider>
-                    <div className="flex items-center gap-1">
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            className="size-7 shrink-0"
-                            onClick={() => {
-                              const phone = student.celular.replace(/\D/g, '')
-                              window.open(`https://wa.me/55${phone}`, '_blank')
-                            }}
-                            size="icon"
-                            variant="ghost"
-                          >
-                            <svg
-                              className="size-3.5"
-                              fill="currentColor"
-                              viewBox="0 0 24 24"
-                              xmlns="http://www.w3.org/2000/svg"
-                            >
-                              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
-                            </svg>
-                            <span className="sr-only">Abrir WhatsApp</span>
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent side="right">
-                          <p className="text-xs">Abrir no WhatsApp</p>
-                        </TooltipContent>
-                      </Tooltip>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            className="size-7 shrink-0"
-                            onClick={() => {
-                              navigator.clipboard.writeText(student.celular)
-                              toast.success('Telefone copiado!')
-                            }}
-                            size="icon"
-                            variant="ghost"
-                          >
-                            <Copy className="size-3.5" />
-                            <span className="sr-only">Copiar telefone</span>
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent side="right">
-                          <p className="text-xs">Copiar telefone</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </div>
-                  </TooltipProvider>
-                }
+                action={student.celular ? <PhoneActions celular={student.celular} /> : undefined}
                 icon={Phone}
                 label="Telefone"
-                value={student.celular}
+                value={student.celular ?? '—'}
               />
               <InfoRow
                 action={
@@ -178,7 +130,7 @@ export function StudentProfileContent({ student }: StudentProfileContentProps) {
                         <Button
                           className="size-7 shrink-0"
                           onClick={() => {
-                            navigator.clipboard.writeText(student.email_institucional)
+                            navigator.clipboard.writeText(student.email)
                             toast.success('E-mail copiado!')
                           }}
                           size="icon"
@@ -196,7 +148,7 @@ export function StudentProfileContent({ student }: StudentProfileContentProps) {
                 }
                 icon={Mail}
                 label="Email Institucional"
-                value={student.email_institucional}
+                value={student.email}
               />
             </CardContent>
           </Card>
@@ -214,16 +166,11 @@ export function StudentProfileContent({ student }: StudentProfileContentProps) {
             <CardContent className="space-y-4">
               <InfoRow
                 icon={MapPin}
-                label="Campus"
-                value={student.campus || activeVinculo?.polo || '-'}
+                label="Matrícula"
+                value={activeMatricula?.codigoMatricula ?? '—'}
               />
-              <InfoRow icon={GraduationCap} label="Matrícula" value={student.matricula} />
-              {activeVinculo && (
-                <InfoRow
-                  icon={BookOpen}
-                  label="Matriz de Vínculo"
-                  value={activeVinculo.matriz_de_vinculo}
-                />
+              {activeMatricula && (
+                <InfoRow icon={BookOpen} label="Curso" value={activeMatricula.curso.nome} />
               )}
             </CardContent>
           </Card>
@@ -237,16 +184,16 @@ export function StudentProfileContent({ student }: StudentProfileContentProps) {
             <CardTitle className="flex items-center gap-2 text-sm font-medium">
               <GraduationCap className="size-4" />
               Vínculos com Cursos
-              {multipleVinculos && (
+              {multipleMatriculas && (
                 <Badge className="ml-2 text-[10px]" variant="secondary">
-                  {vinculos.length} vínculos
+                  {matriculas.length} vínculos
                 </Badge>
               )}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
-            {/* Summary overview of all vínculos */}
-            {multipleVinculos && (
+            {/* Summary overview of all matrículas */}
+            {multipleMatriculas && (
               <div className="bg-muted/30 rounded-lg border p-3">
                 <div className="mb-2 flex items-center gap-2">
                   <LayoutGrid className="text-muted-foreground size-3.5" />
@@ -255,67 +202,67 @@ export function StudentProfileContent({ student }: StudentProfileContentProps) {
                   </span>
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  {vinculos.map((v) => (
+                  {matriculas.map((m) => (
                     <div
                       className="bg-background flex items-center justify-between gap-2 rounded-md border px-3 py-2"
-                      key={v.id}
+                      key={m.id}
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-medium">{v.curso}</p>
+                        <p className="truncate text-xs font-medium">{m.curso.nome}</p>
                         <p className="text-muted-foreground text-[10px]">
-                          Ingresso: {v.periodo_entrada}
+                          Ingresso: {m.periodoEntrada}
                         </p>
                       </div>
-                      <SituationBadge className="shrink-0 text-[10px]" situacao={v.situacao} />
+                      <SituationBadge className="shrink-0 text-[10px]" situacao={m.situacao} />
                     </div>
                   ))}
                 </div>
               </div>
             )}
 
-            {multipleVinculos ? (
+            {multipleMatriculas ? (
               <Tabs
-                defaultValue={vinculos[0]?.id}
-                onValueChange={(v) => setActiveVinculoId(v)}
-                value={activeVinculo?.id}
+                defaultValue={matriculas[0]?.id}
+                onValueChange={(v) => setActiveMatriculaId(v)}
+                value={activeMatricula?.id}
               >
                 <TabsList className="mb-4 w-full flex-nowrap overflow-x-auto">
-                  {vinculos.map((v, idx) => (
+                  {matriculas.map((m, idx) => (
                     <TabsTrigger
                       className="gap-2 text-xs whitespace-nowrap"
-                      key={v.id}
-                      value={v.id}
+                      key={m.id}
+                      value={m.id}
                     >
                       <span>{idx + 1}º Vínculo</span>
                       <span
                         className={cn(
                           'inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium',
-                          v.situacao === 'Cursando' &&
+                          m.situacao === 'Cursando' &&
                             'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
-                          v.situacao === 'Trancado' &&
+                          m.situacao === 'Trancado' &&
                             'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
-                          v.situacao === 'Concluinte' &&
+                          m.situacao === 'Concluinte' &&
                             'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
-                          v.situacao !== 'Cursando' &&
-                            v.situacao !== 'Trancado' &&
-                            v.situacao !== 'Concluinte' &&
+                          m.situacao !== 'Cursando' &&
+                            m.situacao !== 'Trancado' &&
+                            m.situacao !== 'Concluinte' &&
                             'bg-gray-100 text-gray-700 dark:bg-gray-800/50 dark:text-gray-300',
                         )}
                       >
-                        {v.curso}
+                        {m.curso.nome}
                       </span>
                     </TabsTrigger>
                   ))}
                 </TabsList>
 
-                {vinculos.map((v) => (
-                  <TabsContent className="mt-0" key={v.id} value={v.id}>
-                    <EnrollmentDetail enrollment={v} />
+                {matriculas.map((m) => (
+                  <TabsContent className="mt-0" key={m.id} value={m.id}>
+                    <EnrollmentDetail enrollment={m} />
                   </TabsContent>
                 ))}
               </Tabs>
-            ) : vinculos[0] ? (
-              <EnrollmentDetail enrollment={vinculos[0]} />
+            ) : matriculas[0] ? (
+              <EnrollmentDetail enrollment={matriculas[0]} />
             ) : (
               <p className="text-muted-foreground py-8 text-center text-sm">
                 Nenhum vínculo acadêmico encontrado.
@@ -330,10 +277,6 @@ export function StudentProfileContent({ student }: StudentProfileContentProps) {
 
 // Sub-component for enrollment details
 function EnrollmentDetail({ enrollment }: { enrollment: StudentEnrollment }) {
-  const tccStatus = getProgressStatus(enrollment.tcc)
-  const estagioStatus = getProgressStatus(enrollment.estagio)
-  const atividadeStatus = getProgressStatus(enrollment.atividade_complementar)
-
   return (
     <div className="space-y-6">
       {/* Enrollment info header */}
@@ -344,8 +287,8 @@ function EnrollmentDetail({ enrollment }: { enrollment: StudentEnrollment }) {
               <GraduationCap className="text-primary size-5" />
             </div>
             <div>
-              <p className="text-sm font-semibold">{enrollment.curso}</p>
-              <p className="text-muted-foreground text-xs">{enrollment.coordenacao}</p>
+              <p className="text-sm font-semibold">{enrollment.curso.nome}</p>
+              <p className="text-muted-foreground text-xs">{enrollment.cursoId}</p>
             </div>
           </div>
           <SituationBadge situacao={enrollment.situacao} />
@@ -360,9 +303,9 @@ function EnrollmentDetail({ enrollment }: { enrollment: StudentEnrollment }) {
             <p className="text-muted-foreground text-[10px] font-medium tracking-wider uppercase">
               Ingresso
             </p>
-            <p className="text-xs font-medium">{enrollment.periodo_entrada}</p>
+            <p className="text-xs font-medium">{enrollment.periodoEntrada}</p>
             <p className="text-muted-foreground text-[10px]">
-              {new Date(enrollment.data_de_ingresso).toLocaleDateString('pt-BR')}
+              {new Date(enrollment.dataIngresso).toLocaleDateString('pt-BR')}
             </p>
           </div>
         </div>
@@ -372,7 +315,7 @@ function EnrollmentDetail({ enrollment }: { enrollment: StudentEnrollment }) {
             <p className="text-muted-foreground text-[10px] font-medium tracking-wider uppercase">
               Polo
             </p>
-            <p className="text-xs font-medium">{enrollment.polo}</p>
+            <p className="text-xs font-medium">—</p>
           </div>
         </div>
         <div className="flex items-center gap-3 rounded-lg border px-3 py-2.5">
@@ -381,7 +324,11 @@ function EnrollmentDetail({ enrollment }: { enrollment: StudentEnrollment }) {
             <p className="text-muted-foreground text-[10px] font-medium tracking-wider uppercase">
               Conclusão Prevista
             </p>
-            <p className="text-xs font-medium">{enrollment.data_provavel_conclusao}</p>
+            <p className="text-xs font-medium">
+              {enrollment.dataProvavelConclusao
+                ? new Date(enrollment.dataProvavelConclusao).toLocaleDateString('pt-BR')
+                : '—'}
+            </p>
           </div>
         </div>
       </div>
@@ -398,30 +345,33 @@ function EnrollmentDetail({ enrollment }: { enrollment: StudentEnrollment }) {
           <Badge
             className={cn(
               'text-xs',
-              enrollment.integralizacao_porcentagem_disciplinas >= 75 &&
+              enrollment.integralizacaoPorcentagemDisciplinas >= 75 &&
                 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
-              enrollment.integralizacao_porcentagem_disciplinas >= 50 &&
-                enrollment.integralizacao_porcentagem_disciplinas < 75 &&
+              enrollment.integralizacaoPorcentagemDisciplinas >= 50 &&
+                enrollment.integralizacaoPorcentagemDisciplinas < 75 &&
                 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
-              enrollment.integralizacao_porcentagem_disciplinas < 50 &&
+              enrollment.integralizacaoPorcentagemDisciplinas < 50 &&
                 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
             )}
             variant="secondary"
           >
-            {enrollment.integralizacao_porcentagem_disciplinas}% integralizado
+            {enrollment.integralizacaoPorcentagemDisciplinas}% integralizado
           </Badge>
         </div>
 
         {/* Integralization bar */}
         <div className="mb-6">
-          <IntegralizationBar size="md" value={enrollment.integralizacao_porcentagem_disciplinas} />
+          <IntegralizationBar size="md" value={enrollment.integralizacaoPorcentagemDisciplinas} />
         </div>
 
-        {/* TCC, Estágio, Atividades */}
+        {/* TCC, Estágio, Atividades (now booleans from API) */}
         <div className="grid gap-4 sm:grid-cols-3">
-          <ProgressCard label="TCC" status={tccStatus} />
-          <ProgressCard label="Estágio" status={estagioStatus} />
-          <ProgressCard label="Atividades Complementares" status={atividadeStatus} />
+          <ProgressCard completed={enrollment.tcc} label="TCC" />
+          <ProgressCard completed={enrollment.estagio} label="Estágio" />
+          <ProgressCard
+            completed={enrollment.atividadeComplementar}
+            label="Atividades Complementares"
+          />
         </div>
       </div>
 
@@ -429,39 +379,18 @@ function EnrollmentDetail({ enrollment }: { enrollment: StudentEnrollment }) {
       <Separator />
       <div className="grid gap-4 text-xs sm:grid-cols-2">
         <div>
-          <span className="text-muted-foreground">Matriz de Vínculo: </span>
-          <span className="font-mono font-medium">{enrollment.matriz_de_vinculo}</span>
+          <span className="text-muted-foreground">Período Atual: </span>
+          <span className="font-medium">{enrollment.periodoAtual}º período</span>
         </div>
         <div>
           <span className="text-muted-foreground">Última alteração de status: </span>
           <span className="font-medium">
-            {new Date(enrollment.ultima_modificacao_status).toLocaleDateString('pt-BR')}
+            {new Date(enrollment.ultimaModificacaoStatus).toLocaleDateString('pt-BR')}
           </span>
         </div>
       </div>
     </div>
   )
-}
-
-function getProgressStatus(value: string) {
-  switch (value) {
-    case 'Aprovado':
-    case 'Concluído':
-      return {
-        color: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
-        label: value,
-      }
-    case 'Em andamento':
-      return {
-        color: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
-        label: value,
-      }
-    default:
-      return {
-        color: 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400',
-        label: value,
-      }
-  }
 }
 
 function InfoRow({
@@ -489,27 +418,82 @@ function InfoRow({
   )
 }
 
-function ProgressCard({
-  label,
-  status,
-}: {
-  label: string
-  status: { color: string; label: string }
-}) {
+function PhoneActions({ celular }: { celular: string }) {
+  return (
+    <TooltipProvider>
+      <div className="flex items-center gap-1">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              className="size-7 shrink-0"
+              onClick={() => {
+                const phone = celular.replace(/\D/g, '')
+                window.open(`https://wa.me/55${phone}`, '_blank')
+              }}
+              size="icon"
+              variant="ghost"
+            >
+              <svg
+                className="size-3.5"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+              </svg>
+              <span className="sr-only">Abrir WhatsApp</span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="right">
+            <p className="text-xs">Abrir no WhatsApp</p>
+          </TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              className="size-7 shrink-0"
+              onClick={() => {
+                navigator.clipboard.writeText(celular)
+                toast.success('Telefone copiado!')
+              }}
+              size="icon"
+              variant="ghost"
+            >
+              <Copy className="size-3.5" />
+              <span className="sr-only">Copiar telefone</span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="right">
+            <p className="text-xs">Copiar telefone</p>
+          </TooltipContent>
+        </Tooltip>
+      </div>
+    </TooltipProvider>
+  )
+}
+
+function ProgressCard({ completed, label }: { completed: boolean; label: string }) {
   return (
     <Card className="transition-shadow hover:shadow-sm">
       <CardContent className="pt-4">
         <div className="space-y-2">
           <p className="text-muted-foreground text-xs">{label}</p>
           <div className="flex items-center gap-2">
-            <Badge className={status.color} variant="secondary">
-              {status.label === 'Concluído' || status.label === 'Aprovado' ? (
+            <Badge
+              className={
+                completed
+                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400'
+                  : 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400'
+              }
+              variant="secondary"
+            >
+              {completed ? (
                 <>
                   <CheckCircle2 className="mr-1 size-3" />
-                  {status.label}
+                  Concluído
                 </>
               ) : (
-                status.label
+                'Pendente'
               )}
             </Badge>
           </div>

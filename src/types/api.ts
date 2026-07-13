@@ -1,14 +1,12 @@
 /**
- * Tipagens que representam exatamente a resposta da API.
+ * Tipagens que representam exatamente a resposta da API (camelCase).
  *
- * - A API retorna camelCase (`nomeSocial`, `dataIngresso`)
- * - Os tipos internos do app usam snake_case (`nome_social`, `data_de_ingresso`)
- * - Esta separação permite mapear (mapper/adaptador) entre os dois mundos
- *   e evita conflitos enquanto o app ainda usa dados mockados.
+ * Fonte única da verdade para `Curso`, `Student`, `StudentEnrollment`,
+ * re-exportados via `@/types` com nomes limpos.
  */
 
 // ---------------------------------------------------------------------------
-// Wrapper genérico de resposta paginada
+// Curso
 // ---------------------------------------------------------------------------
 
 export interface ApiCursoDTO {
@@ -22,7 +20,7 @@ export interface ApiCursoDTO {
 }
 
 // ---------------------------------------------------------------------------
-// Curso (rota /curso)
+// Curso (versão simplificada usada dentro da matrícula)
 // ---------------------------------------------------------------------------
 
 export interface ApiCursoSimplificadoDTO {
@@ -35,57 +33,7 @@ export interface ApiCursoSimplificadoDTO {
 }
 
 // ---------------------------------------------------------------------------
-// Curso simplificado (aninhado dentro de matrícula)
-// ---------------------------------------------------------------------------
-
-export interface ApiErrorDetail {
-  field: string
-  message: string
-  problem: string
-  value: unknown
-}
-
-// ---------------------------------------------------------------------------
-// Matrícula (vínculo) — aninhada dentro do estudante
-// ---------------------------------------------------------------------------
-
-export interface ApiErrorMessage {
-  code: string
-  details: ApiErrorDetail[]
-  message: string
-  statusCode: number
-}
-
-// ---------------------------------------------------------------------------
-// Estudante (rota /estudante) — nota: o campo chama-se `email`, não
-// `email_institucional`; `celular` pode vir `null`; `matriculas` substitui
-// `vinculos`; `nome` substitui `nome_estudante`; `nomeSocial` substitui
-// `nome_social`.
-// ---------------------------------------------------------------------------
-
-/**
- * Resposta de erro da API.
- *
- * Exemplo:
- * ```json
- * {
- *   "error": {
- *     "code": "VALIDATION_ERROR",
- *     "details": [{ "field": "cursoId", "message": "...", "problem": "...", "value": "..." }],
- *     "message": "Dados inválidos",
- *     "statusCode": 400
- *   },
- *   "success": false
- * }
- * ```
- */
-export interface ApiErrorResponse {
-  error: ApiErrorMessage
-  success: false
-}
-
-// ---------------------------------------------------------------------------
-// Error response (quando success = false)
+// Matrícula (vínculo acadêmico)
 // ---------------------------------------------------------------------------
 
 export interface ApiEstudanteDTO {
@@ -98,6 +46,10 @@ export interface ApiEstudanteDTO {
   nomeSocial: string
   updatedAt: string
 }
+
+// ---------------------------------------------------------------------------
+// Estudante
+// ---------------------------------------------------------------------------
 
 export interface ApiMatriculaDTO {
   atividadeComplementar: boolean
@@ -118,6 +70,10 @@ export interface ApiMatriculaDTO {
   ultimaModificacaoStatus: string
   updatedAt: string
 }
+
+// ---------------------------------------------------------------------------
+// Resposta genérica da API
+// ---------------------------------------------------------------------------
 
 export interface ApiResponse<T> {
   data: T

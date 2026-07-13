@@ -1,56 +1,58 @@
-import type { Curso } from '@/types'
+import type { ApiCursoDTO as Curso } from '@/types/api'
 
-interface CursoInput {
-  codigo_matriz: string
-  duracao_meses: number
-  id: string
-  limite_maximo_meses: number
-  nome: string
-}
-
-const rawCursos: CursoInput[] = [
+export const cursos: Curso[] = [
   {
-    codigo_matriz: '001',
-    duracao_meses: 36,
+    createdAt: '2024-01-01T00:00:00.000Z',
     id: '1',
-    limite_maximo_meses: 72,
+    matrizVinculo: 1,
     nome: 'Técnico em Informática',
+    prazoIntegralizacaoSemestres: 6,
+    prazoLimiteIntegralizacaoSemestres: 12,
+    updatedAt: '2024-01-01T00:00:00.000Z',
   },
   {
-    codigo_matriz: '002',
-    duracao_meses: 36,
+    createdAt: '2024-01-01T00:00:00.000Z',
     id: '2',
-    limite_maximo_meses: 72,
+    matrizVinculo: 2,
     nome: 'Curso Superior de Tecnologia em Análise e Desenvolvimento de Sistemas - Tecnologia',
+    prazoIntegralizacaoSemestres: 6,
+    prazoLimiteIntegralizacaoSemestres: 12,
+    updatedAt: '2024-01-01T00:00:00.000Z',
   },
   {
-    codigo_matriz: '003',
-    duracao_meses: 48,
+    createdAt: '2024-01-01T00:00:00.000Z',
     id: '3',
-    limite_maximo_meses: 96,
+    matrizVinculo: 3,
     nome: 'Licenciatura em Matemática',
+    prazoIntegralizacaoSemestres: 8,
+    prazoLimiteIntegralizacaoSemestres: 16,
+    updatedAt: '2024-01-01T00:00:00.000Z',
   },
   {
-    codigo_matriz: '004',
-    duracao_meses: 48,
+    createdAt: '2024-01-01T00:00:00.000Z',
     id: '4',
-    limite_maximo_meses: 96,
+    matrizVinculo: 4,
     nome: 'Bacharelado em Administração',
+    prazoIntegralizacaoSemestres: 8,
+    prazoLimiteIntegralizacaoSemestres: 16,
+    updatedAt: '2024-01-01T00:00:00.000Z',
   },
   {
-    codigo_matriz: '005',
-    duracao_meses: 36,
+    createdAt: '2024-01-01T00:00:00.000Z',
     id: '5',
-    limite_maximo_meses: 72,
+    matrizVinculo: 5,
     nome: 'Técnico em Agropecuária',
+    prazoIntegralizacaoSemestres: 6,
+    prazoLimiteIntegralizacaoSemestres: 12,
+    updatedAt: '2024-01-01T00:00:00.000Z',
   },
   {
-    codigo_matriz: '006',
-    duracao_meses: 48,
+    createdAt: '2024-01-01T00:00:00.000Z',
     id: '6',
-    limite_maximo_meses: 96,
+    matrizVinculo: 6,
     nome: 'Engenharia de Software',
+    prazoIntegralizacaoSemestres: 8,
+    prazoLimiteIntegralizacaoSemestres: 16,
+    updatedAt: '2024-01-01T00:00:00.000Z',
   },
 ]
-
-export const cursos: Curso[] = rawCursos

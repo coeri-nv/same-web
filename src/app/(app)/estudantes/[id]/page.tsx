@@ -6,7 +6,6 @@ import type { ApiEstudanteDTO, ApiResponse } from '@/types/api'
 
 import { apiRoutes, dynamicApiRoutes } from '@/config/api-routes'
 import { serverApi } from '@/lib/api-server'
-import { mapApiEstudanteToStudent } from '@/lib/mappers'
 
 import { StudentProfileContent } from './student-profile-content'
 
@@ -17,7 +16,7 @@ export default async function EstudanteProfilePage({
 }) {
   const { id } = await params
 
-  const student = await fetchStudent(id)
+  const student = await fetchStudentDto(id)
 
   if (!student) notFound()
 
@@ -36,15 +35,6 @@ export async function generateMetadata({
   return {
     title: student?.nome ?? 'Perfil do Estudante',
   }
-}
-
-async function fetchStudent(id: string) {
-  const dto = await fetchStudentDto(id)
-
-  if (!dto?.matriculas.length) return null
-
-  // TODO: Usado apenas para compatibilidade, remover depois que o front-end for atualizado para usar o DTO diretamente
-  return mapApiEstudanteToStudent(dto)
 }
 
 async function fetchStudentDto(id: string): Promise<ApiEstudanteDTO | null> {

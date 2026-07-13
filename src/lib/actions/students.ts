@@ -1,22 +1,17 @@
 'use server'
 
-import type { Student } from '@/types'
 import type { ApiEstudanteDTO, ApiResponse } from '@/types/api'
 
 import { apiRoutes } from '@/config/api-routes'
 import { serverApi } from '@/lib/api-server'
-import { mapApiResponseToStudents } from '@/lib/mappers'
 
 import { type ActionResult, createCatchErrorResult, createErrorResult } from './helpers'
 
 /**
  * Server Action that fetches students from the backend API.
- * Can be called from client components without exposing the backend URL.
- *
- * Always returns a structured ActionResult with full ApiError details,
- * including validation field errors from the API.
+ * Types now match exactly — ApiEstudanteDTO is the same shape as Student.
  */
-export async function fetchStudentsAction(): Promise<ActionResult<Student[]>> {
+export async function fetchStudentsAction(): Promise<ActionResult<ApiEstudanteDTO[]>> {
   try {
     const result = await serverApi.get<ApiResponse<ApiEstudanteDTO[]>>(apiRoutes.estudante, {
       cache: 'no-store',
@@ -24,7 +19,7 @@ export async function fetchStudentsAction(): Promise<ActionResult<Student[]>> {
 
     if (result.ok && result.data) {
       return {
-        data: mapApiResponseToStudents(result.data),
+        data: result.data.data.filter((dto) => dto.matriculas.length > 0),
         error: null,
         errorMessage: null,
         success: true,

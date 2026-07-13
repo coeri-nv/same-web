@@ -16,7 +16,8 @@ import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
-import type { CalendarioSemestre, Student, StudentEnrollment } from '@/types'
+import type { CalendarioSemestre } from '@/types'
+import type { ApiEstudanteDTO as Student, ApiMatriculaDTO as StudentEnrollment } from '@/types/api'
 
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
@@ -78,7 +79,7 @@ export function SuspensionTable({ semestres, students }: SuspensionTableProps) {
     return flattenStudentVinculos(students)
       .filter((row) => row.vinculo.situacao === 'Trancado')
       .map((row) => {
-        const info = getSuspensionInfoFromDate(row.vinculo.ultima_modificacao_status, semestres)
+        const info = getSuspensionInfoFromDate(row.vinculo.ultimaModificacaoStatus, semestres)
         return {
           ...info,
           rowKey: row.rowKey,
@@ -92,7 +93,7 @@ export function SuspensionTable({ semestres, students }: SuspensionTableProps) {
   const periodOptions = useMemo(() => {
     const periodSet = new Set<string>()
     for (const row of flattenStudentVinculos(students)) {
-      periodSet.add(row.vinculo.periodo_entrada)
+      periodSet.add(row.vinculo.periodoEntrada)
     }
     return [...periodSet].sort((a, b) => b.localeCompare(a)).map((p) => ({ label: p, value: p }))
   }, [students])
@@ -105,13 +106,13 @@ export function SuspensionTable({ semestres, students }: SuspensionTableProps) {
 
   const filteredData = useMemo(() => {
     return suspensionData.filter((info) => {
-      if (search && !info.student.nome_estudante.toLowerCase().includes(search.toLowerCase())) {
+      if (search && !info.student.nome.toLowerCase().includes(search.toLowerCase())) {
         return false
       }
       if (semestreFilter !== 'all' && info.semestreInicio !== semestreFilter) return false
       if (statusFilter !== 'all' && info.status !== statusFilter) return false
-      if (courseFilter !== 'all' && info.vinculo.curso !== courseFilter) return false
-      if (periodFilter !== 'all' && info.vinculo.periodo_entrada !== periodFilter) return false
+      if (courseFilter !== 'all' && info.vinculo.curso.nome !== courseFilter) return false
+      if (periodFilter !== 'all' && info.vinculo.periodoEntrada !== periodFilter) return false
       return true
     })
   }, [suspensionData, search, semestreFilter, statusFilter, courseFilter, periodFilter])
@@ -137,28 +138,28 @@ export function SuspensionTable({ semestres, students }: SuspensionTableProps) {
 
   const columns: Column<SuspensionVinculoRow>[] = [
     {
-      accessorKey: 'student.nome_estudante',
+      accessorKey: 'student.nome',
       cell: (row) => (
         <div>
-          <p className="text-xs font-medium">{row.student.nome_estudante}</p>
-          <p className="text-muted-foreground text-[10px]">{row.student.matricula}</p>
+          <p className="text-xs font-medium">{row.student.nome}</p>
+          <p className="text-muted-foreground text-[10px]">{row.vinculo.codigoMatricula}</p>
         </div>
       ),
-      exportAccessor: (row) => `${row.student.nome_estudante} (${row.student.matricula})`,
+      exportAccessor: (row) => `${row.student.nome} (${row.vinculo.codigoMatricula})`,
       header: 'Aluno',
       sortable: true,
-      sortValue: (row) => row.student.nome_estudante,
+      sortValue: (row) => row.student.nome,
     },
     {
       accessorKey: 'vinculo.curso',
       cell: (row) => (
-        <span className="text-muted-foreground truncate text-xs">{row.vinculo.curso}</span>
+        <span className="text-muted-foreground truncate text-xs">{row.vinculo.curso.nome}</span>
       ),
       className: 'hidden md:table-cell text-muted-foreground max-w-50 truncate',
-      exportAccessor: (row) => row.vinculo.curso,
+      exportAccessor: (row) => row.vinculo.curso.nome,
       header: 'Curso',
       sortable: true,
-      sortValue: (row) => row.vinculo.curso,
+      sortValue: (row) => row.vinculo.curso.nome,
     },
     {
       accessorKey: 'status',
@@ -191,19 +192,19 @@ export function SuspensionTable({ semestres, students }: SuspensionTableProps) {
       header: 'Status',
     },
     {
-      accessorKey: 'vinculo.ultima_modificacao_status',
+      accessorKey: 'vinculo.ultimaModificacaoStatus',
       cell: (row) => (
         <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs">
           <Calendar className="size-3" />
-          {formatDate(new Date(row.vinculo.ultima_modificacao_status + 'T12:00:00'))}
+          {formatDate(new Date(row.vinculo.ultimaModificacaoStatus + 'T12:00:00'))}
         </span>
       ),
       className: 'hidden lg:table-cell',
       exportAccessor: (row) =>
-        formatDate(new Date(row.vinculo.ultima_modificacao_status + 'T12:00:00')),
+        formatDate(new Date(row.vinculo.ultimaModificacaoStatus + 'T12:00:00')),
       header: 'Data do Trancamento',
       sortable: true,
-      sortValue: (row) => row.vinculo.ultima_modificacao_status,
+      sortValue: (row) => row.vinculo.ultimaModificacaoStatus,
     },
     {
       accessorKey: 'semestreInicio',

@@ -4,7 +4,7 @@ import { ArrowRight, Eye } from 'lucide-react'
 import Link from 'next/link'
 import { useMemo } from 'react'
 
-import type { Student } from '@/types'
+import type { ApiEstudanteDTO as Student } from '@/types/api'
 
 import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
 import { SituationBadge } from '@/components/estudantes/situation-badge'
@@ -31,9 +31,7 @@ export function RecentStudentsTable({ students }: RecentStudentsTableProps) {
     return flattenStudentVinculos(students)
       .map((row) => ({
         ...row,
-        updatedAt: new Date(
-          row.vinculo.ultima_modificacao_status || row.student.ultima_modificacao_status,
-        ),
+        updatedAt: new Date(row.vinculo.ultimaModificacaoStatus),
       }))
       .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
       .slice(0, 5)
@@ -65,17 +63,17 @@ export function RecentStudentsTable({ students }: RecentStudentsTableProps) {
             {recentRows.map((row) => (
               <TableRow key={row.rowKey}>
                 <TableCell>
-                  <p className="text-xs font-medium">{row.student.nome_estudante}</p>
-                  <p className="text-muted-foreground text-[10px]">{row.student.matricula}</p>
+                  <p className="text-xs font-medium">{row.student.nome}</p>
+                  <p className="text-muted-foreground text-[10px]">{row.vinculo.codigoMatricula}</p>
                 </TableCell>
                 <TableCell className="text-muted-foreground max-w-50 truncate text-xs">
-                  {row.vinculo.curso}
+                  {row.vinculo.curso.nome}
                 </TableCell>
                 <TableCell>
                   <SituationBadge situacao={row.vinculo.situacao} />
                 </TableCell>
                 <TableCell className="min-w-25">
-                  <IntegralizationBar value={row.vinculo.integralizacao_porcentagem_disciplinas} />
+                  <IntegralizationBar value={row.vinculo.integralizacaoPorcentagemDisciplinas} />
                 </TableCell>
                 <TableCell>
                   <TooltipProvider delayDuration={300}>

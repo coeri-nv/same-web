@@ -6,7 +6,11 @@ import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
-import type { Curso, Student, StudentEnrollment } from '@/types'
+import type {
+  ApiCursoDTO as Curso,
+  ApiEstudanteDTO as Student,
+  ApiMatriculaDTO as StudentEnrollment,
+} from '@/types/api'
 
 import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
 import { ObservationCard } from '@/components/observation-card'
@@ -42,11 +46,10 @@ export function RiscoPrazoContent() {
   const [courseFilter, setCourseFilter] = useQueryState('curso', parseAsString.withDefault('all'))
   const [periodFilter, setPeriodFilter] = useQueryState('periodo', parseAsString.withDefault('all'))
 
-  // Derive period options dynamically from vínculo data
   const periodOptions = useMemo(() => {
     const periodSet = new Set<string>()
     for (const row of flattenStudentVinculos(students)) {
-      periodSet.add(row.vinculo.periodo_entrada)
+      periodSet.add(row.vinculo.periodoEntrada)
     }
     return [...periodSet].sort((a, b) => b.localeCompare(a)).map((p) => ({ label: p, value: p }))
   }, [])
@@ -62,14 +65,14 @@ export function RiscoPrazoContent() {
       const course = cursoMap.get(row.vinculo.cursoId)
       if (!course) continue
 
-      const ingressDate = new Date(row.vinculo.data_de_ingresso)
+      const ingressDate = new Date(row.vinculo.dataIngresso)
 
       const courseEndDate = new Date(ingressDate)
-      courseEndDate.setMonth(courseEndDate.getMonth() + course.duracao_meses)
+      courseEndDate.setMonth(courseEndDate.getMonth() + course.prazoIntegralizacaoSemestres * 6)
 
       if (
         now > courseEndDate &&
-        row.vinculo.integralizacao_porcentagem_disciplinas < MIN_INTEGRALIZATION
+        row.vinculo.integralizacaoPorcentagemDisciplinas < MIN_INTEGRALIZATION
       ) {
         const daysOverdue = Math.round(
           (now.getTime() - courseEndDate.getTime()) / (1000 * 60 * 60 * 24),
@@ -78,14 +81,13 @@ export function RiscoPrazoContent() {
           course,
           courseEndDate,
           daysOverdue,
-          periodoEntrada: row.vinculo.periodo_entrada,
+          periodoEntrada: row.vinculo.periodoEntrada,
           student: row.student,
           vinculo: row.vinculo,
         })
       }
     }
 
-    // Sort by most overdue first
     result.sort((a, b) => b.daysOverdue - a.daysOverdue)
 
     return result
@@ -93,7 +95,7 @@ export function RiscoPrazoContent() {
 
   const filteredData = useMemo(() => {
     return riscoData.filter((info) => {
-      if (search && !info.student.nome_estudante.toLowerCase().includes(search.toLowerCase())) {
+      if (search && !info.student.nome.toLowerCase().includes(search.toLowerCase())) {
         return false
       }
       if (!studentHasCourse(info.student, courseFilter)) return false
@@ -102,14 +104,13 @@ export function RiscoPrazoContent() {
     })
   }, [riscoData, search, courseFilter, periodFilter])
 
-  // Stats based on filtered data
   const stats = useMemo(() => {
     const data = filteredData
     return {
       avgIntegralization:
         data.length > 0
           ? (
-              data.reduce((acc, s) => acc + s.vinculo.integralizacao_porcentagem_disciplinas, 0) /
+              data.reduce((acc, s) => acc + s.vinculo.integralizacaoPorcentagemDisciplinas, 0) /
               data.length
             ).toFixed(1)
           : '0',
@@ -119,28 +120,28 @@ export function RiscoPrazoContent() {
 
   const columns: Column<PrazoRiscoInfo>[] = [
     {
-      accessorKey: 'student.nome_estudante',
+      accessorKey: 'student.nome',
       cell: (row) => (
         <div>
-          <p className="text-xs font-medium">{row.student.nome_estudante}</p>
-          <p className="text-muted-foreground text-[10px]">{row.student.matricula}</p>
+          <p className="text-xs font-medium">{row.student.nome}</p>
+          <p className="text-muted-foreground text-[10px]">{row.vinculo.codigoMatricula}</p>
         </div>
       ),
-      exportAccessor: (row) => `${row.student.nome_estudante} (${row.student.matricula})`,
+      exportAccessor: (row) => `${row.student.nome} (${row.vinculo.codigoMatricula})`,
       header: 'Aluno',
       sortable: true,
-      sortValue: (row) => row.student.nome_estudante,
+      sortValue: (row) => row.student.nome,
     },
     {
-      accessorKey: 'vinculo.curso',
+      accessorKey: 'vinculo.curso.nome',
       cell: (row) => (
-        <span className="text-muted-foreground truncate text-xs">{row.vinculo.curso}</span>
+        <span className="text-muted-foreground truncate text-xs">{row.vinculo.curso.nome}</span>
       ),
       className: 'hidden md:table-cell text-muted-foreground max-w-45 truncate',
-      exportAccessor: (row) => row.vinculo.curso,
+      exportAccessor: (row) => row.vinculo.curso.nome,
       header: 'Curso',
       sortable: true,
-      sortValue: (row) => row.vinculo.curso,
+      sortValue: (row) => row.vinculo.curso.nome,
     },
     {
       accessorKey: 'courseEndDate',
@@ -164,14 +165,14 @@ export function RiscoPrazoContent() {
     {
       accessorKey: 'integralizacao',
       cell: (row) => (
-        <IntegralizationBar value={row.vinculo.integralizacao_porcentagem_disciplinas} />
+        <IntegralizationBar value={row.vinculo.integralizacaoPorcentagemDisciplinas} />
       ),
-      exportAccessor: (row) => row.vinculo.integralizacao_porcentagem_disciplinas,
+      exportAccessor: (row) => row.vinculo.integralizacaoPorcentagemDisciplinas,
       exportFormat: 'percentage',
       exportType: 'number',
       header: 'Integralização',
       sortable: true,
-      sortValue: (row) => row.vinculo.integralizacao_porcentagem_disciplinas,
+      sortValue: (row) => row.vinculo.integralizacaoPorcentagemDisciplinas,
     },
     {
       accessorKey: 'acoes',

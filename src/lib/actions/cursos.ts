@@ -1,22 +1,17 @@
 'use server'
 
-import type { Curso } from '@/types'
 import type { ApiCursoDTO, ApiResponse } from '@/types/api'
 
 import { apiRoutes } from '@/config/api-routes'
 import { serverApi } from '@/lib/api-server'
-import { mapApiResponseToCursos } from '@/lib/mappers'
 
 import { type ActionResult, createCatchErrorResult, createErrorResult } from './helpers'
 
 /**
  * Server Action that fetches courses from the backend API.
- * Can be called from client components without exposing the backend URL.
- *
- * Always returns a structured ActionResult with full ApiError details,
- * including validation field errors from the API.
+ * Types now match exactly — ApiCursoDTO is the same shape as Curso.
  */
-export async function fetchCursosAction(): Promise<ActionResult<Curso[]>> {
+export async function fetchCursosAction(): Promise<ActionResult<ApiCursoDTO[]>> {
   try {
     const result = await serverApi.get<ApiResponse<ApiCursoDTO[]>>(apiRoutes.curso, {
       cache: 'no-store',
@@ -24,7 +19,7 @@ export async function fetchCursosAction(): Promise<ActionResult<Curso[]>> {
 
     if (result.ok && result.data) {
       return {
-        data: mapApiResponseToCursos(result.data),
+        data: result.data.data,
         error: null,
         errorMessage: null,
         success: true,

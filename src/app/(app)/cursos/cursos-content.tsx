@@ -6,7 +6,7 @@ import { useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
 
 import type { Column } from '@/components/ui/data-table'
-import type { Curso } from '@/types'
+import type { ApiCursoDTO as Curso } from '@/types/api'
 
 import { DeleteCursoDialog } from '@/components/cursos/delete-curso-dialog'
 import { EditCursoDialog } from '@/components/cursos/edit-curso-dialog'
@@ -59,19 +59,14 @@ export function CursosContent({ cursos: initialCursos, fetchError }: CursosConte
   const linkedStudentCountMap = useMemo(() => {
     const map = new Map<string, number>()
     for (const student of students) {
-      const vinculos = student.vinculos?.length ? student.vinculos : []
-      if (vinculos.length === 0) {
-        map.set(student.cursoId, (map.get(student.cursoId) ?? 0) + 1)
-      }
-      for (const v of vinculos) {
-        map.set(v.cursoId, (map.get(v.cursoId) ?? 0) + 1)
+      for (const matricula of student.matriculas) {
+        map.set(matricula.cursoId, (map.get(matricula.cursoId) ?? 0) + 1)
       }
     }
     return map
   }, [])
 
   async function handleSave(_id: string, _data: Partial<Curso>) {
-    // Optimistic: show toast, then refetch to sync with backend
     toast.success('Curso atualizado com sucesso!')
     await refetch()
   }
@@ -99,9 +94,9 @@ export function CursosContent({ cursos: initialCursos, fetchError }: CursosConte
       sortable: true,
     },
     {
-      accessorKey: 'codigo_matriz',
+      accessorKey: 'matrizVinculo',
       cell: (row) => (
-        <span className="font-mono text-xs font-medium tabular-nums">{row.codigo_matriz}</span>
+        <span className="font-mono text-xs font-medium tabular-nums">{row.matrizVinculo}</span>
       ),
       className: 'hidden sm:table-cell',
       exportType: 'string',
@@ -109,17 +104,17 @@ export function CursosContent({ cursos: initialCursos, fetchError }: CursosConte
       sortable: true,
     },
     {
-      accessorKey: 'duracao_meses',
-      cell: (row) => `${Math.round(row.duracao_meses / 6)} semestres`,
+      accessorKey: 'prazoIntegralizacaoSemestres',
+      cell: (row) => `${row.prazoIntegralizacaoSemestres} semestres`,
       className: 'hidden sm:table-cell',
-      exportAccessor: (row) => `${Math.round(row.duracao_meses / 6)} semestres`,
+      exportAccessor: (row) => `${row.prazoIntegralizacaoSemestres} semestres`,
       header: 'Prazo Normal',
     },
     {
-      accessorKey: 'limite_maximo_meses',
-      cell: (row) => `${Math.round(row.limite_maximo_meses / 6)} semestres`,
+      accessorKey: 'prazoLimiteIntegralizacaoSemestres',
+      cell: (row) => `${row.prazoLimiteIntegralizacaoSemestres} semestres`,
       className: 'hidden sm:table-cell',
-      exportAccessor: (row) => `${Math.round(row.limite_maximo_meses / 6)} semestres`,
+      exportAccessor: (row) => `${row.prazoLimiteIntegralizacaoSemestres} semestres`,
       header: 'Prazo Limite',
     },
     {
@@ -152,7 +147,6 @@ export function CursosContent({ cursos: initialCursos, fetchError }: CursosConte
     <div className="space-y-6">
       <PageHeader description="Gerenciamento dos cursos cadastrados no sistema" title="Cursos" />
 
-      {/* Error banner — show for non-validation errors (validation errors use toast via useEffect above) */}
       {error && errorDetails?.code !== 'VALIDATION_ERROR' && (
         <ErrorBanner
           error={errorDetails}

@@ -4,7 +4,7 @@ import { useTheme } from 'next-themes'
 import { useMemo } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
-import type { Student } from '@/types'
+import type { ApiEstudanteDTO as Student } from '@/types/api'
 
 import { flattenStudentVinculos } from '@/lib/utils'
 
@@ -14,7 +14,7 @@ interface IntegralizationDistributionProps {
 
 export function IntegralizationDistribution({ students }: IntegralizationDistributionProps) {
   const data = useMemo(() => {
-    const vinculoRows = flattenStudentVinculos(students)
+    const rows = flattenStudentVinculos(students)
 
     const intervals = [
       { max: 10, min: 0, name: '0-10%' },
@@ -27,10 +27,10 @@ export function IntegralizationDistribution({ students }: IntegralizationDistrib
 
     return intervals.map((interval) => ({
       name: interval.name,
-      value: vinculoRows.filter(
+      value: rows.filter(
         (row) =>
-          row.vinculo.integralizacao_porcentagem_disciplinas >= interval.min &&
-          row.vinculo.integralizacao_porcentagem_disciplinas <= interval.max,
+          row.vinculo.integralizacaoPorcentagemDisciplinas >= interval.min &&
+          row.vinculo.integralizacaoPorcentagemDisciplinas <= interval.max,
       ).length,
     }))
   }, [students])

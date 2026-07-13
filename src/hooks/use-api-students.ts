@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react'
 
 import type { ApiError } from '@/lib/api'
-import type { Student } from '@/types'
+import type { ApiEstudanteDTO as Student } from '@/types/api'
 
 import { fetchStudentsAction } from '@/lib/actions/students'
 
