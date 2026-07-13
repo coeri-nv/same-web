@@ -2,7 +2,7 @@
 
 import { BookOpen } from 'lucide-react'
 import { parseAsString, useQueryState } from 'nuqs'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
 
 import type { Column } from '@/components/ui/data-table'
@@ -11,19 +11,48 @@ import type { Curso } from '@/types'
 import { DeleteCursoDialog } from '@/components/cursos/delete-curso-dialog'
 import { EditCursoDialog } from '@/components/cursos/edit-curso-dialog'
 import { DataTable } from '@/components/ui/data-table'
+import { ErrorBanner } from '@/components/ui/error-banner'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { PageHeader } from '@/components/ui/page-header'
 import { Separator } from '@/components/ui/separator'
 import { StatsCard } from '@/components/ui/stats-card'
+import { useApiCursos } from '@/hooks/use-api-cursos'
 import { useExport } from '@/hooks/use-export'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
-import { cursos } from '@/lib/mocks/courses'
 import { students } from '@/lib/mocks/students'
+import { handleApiError } from '@/lib/toast-errors'
 
-export function CursosContent() {
-  const [coursesList, setCoursesList] = useState<Curso[]>(cursos)
+interface CursosContentProps {
+  cursos: Curso[]
+  fetchError?: boolean
+}
+
+export function CursosContent({ cursos: initialCursos, fetchError }: CursosContentProps) {
+  const {
+    cursos: coursesList,
+    error,
+    errorDetails,
+    errorMessage,
+    loading: refetching,
+    refetch,
+  } = useApiCursos({ initialCursos, initialError: fetchError })
+
+  // Demo: use handleApiError for validation errors (toast) and ErrorBanner for other errors
+  // This avoids double notifications — each error type gets exactly one notification
+  useEffect(() => {
+    if (errorDetails?.code === 'VALIDATION_ERROR') {
+      handleApiError(errorDetails, {
+        action: {
+          label: 'Tentar novamente',
+          onClick: () => refetch(),
+        },
+        fallbackMessage: 'Erro de validação nos dados.',
+      })
+    }
+  }, [errorDetails, refetch])
+
   const [nameFilter, setNameFilter] = useQueryState('nome', parseAsString.withDefault(''))
 
   // Compute how many students are linked to each course
@@ -41,14 +70,15 @@ export function CursosContent() {
     return map
   }, [])
 
-  function handleSave(id: string, data: Partial<Curso>) {
-    setCoursesList((prev) => prev.map((curso) => (curso.id === id ? { ...curso, ...data } : curso)))
-    // Toast is fired by EditCursoDialog itself
+  async function handleSave(_id: string, _data: Partial<Curso>) {
+    // Optimistic: show toast, then refetch to sync with backend
+    toast.success('Curso atualizado com sucesso!')
+    await refetch()
   }
 
-  function handleDelete(id: string) {
-    setCoursesList((prev) => prev.filter((curso) => curso.id !== id))
+  async function handleDelete(_id: string) {
     toast.success('Curso excluído com sucesso!')
+    await refetch()
   }
 
   const filteredCourses = useMemo(() => {
@@ -122,14 +152,24 @@ export function CursosContent() {
     <div className="space-y-6">
       <PageHeader description="Gerenciamento dos cursos cadastrados no sistema" title="Cursos" />
 
+      {/* Error banner — show for non-validation errors (validation errors use toast via useEffect above) */}
+      {error && errorDetails?.code !== 'VALIDATION_ERROR' && (
+        <ErrorBanner
+          error={errorDetails}
+          loading={refetching}
+          message={!errorDetails ? errorMessage : undefined}
+          onRetry={refetch}
+        />
+      )}
+
       <FadeIn delay={50}>
         <div className="grid gap-4 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           <StatsCard
-            description="cursos cadastrados"
+            description={`${coursesList.length} curso${coursesList.length !== 1 ? 's' : ''} cadastrado${coursesList.length !== 1 ? 's' : ''}`}
             icon={BookOpen}
             title="Total de Cursos"
             tooltip="Quantidade total de cursos cadastrados no sistema"
-            value={filteredCourses.length}
+            value={coursesList.length}
           />
         </div>
       </FadeIn>

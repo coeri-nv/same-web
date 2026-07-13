@@ -56,7 +56,7 @@ export interface Student {
   /** @deprecated Use vinculos[].polo instead */
   polo: string
   /** @deprecated Use vinculos[].situacao instead */
-  situacao: StudentSituation
+  situacao: string
   /** @deprecated Use vinculos[].tcc instead */
   tcc: string
   /** @deprecated Use vinculos[].ultima_modificacao_status instead */
@@ -83,7 +83,7 @@ export interface StudentEnrollment {
   matriz_de_vinculo: string
   periodo_entrada: string
   polo: string
-  situacao: StudentSituation
+  situacao: string
   tcc: string
   ultima_modificacao_status: string
 }

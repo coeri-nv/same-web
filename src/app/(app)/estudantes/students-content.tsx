@@ -1,6 +1,6 @@
 'use client'
 
-import { Eye, UserCheck } from 'lucide-react'
+import { BookOpen, Eye, UserCheck } from 'lucide-react'
 import Link from 'next/link'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
@@ -12,6 +12,7 @@ import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
 import { SituationBadge } from '@/components/estudantes/situation-badge'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
+import { ErrorBanner } from '@/components/ui/error-banner'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
@@ -25,9 +26,14 @@ import {
 } from '@/components/ui/select'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { dynamicRoutes } from '@/config/routes'
+import { useApiStudents } from '@/hooks/use-api-students'
 import { useExport } from '@/hooks/use-export'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
-import { students } from '@/lib/mocks/students'
+
+interface StudentsContentProps {
+  fetchError?: boolean
+  students: Student[]
+}
 
 /**
  * Each row in the student listing represents a single academic bond (vínculo).
@@ -42,36 +48,58 @@ interface StudentVinculoRow {
   vinculo: StudentEnrollment
 }
 
-export function StudentsContent() {
+export function StudentsContent({ fetchError, students: initialStudents }: StudentsContentProps) {
+  const {
+    error,
+    errorDetails,
+    errorMessage,
+    loading: refetching,
+    refetch,
+    students,
+  } = useApiStudents({ initialError: fetchError, initialStudents })
+
   const [nome, setNome] = useQueryState('nome', parseAsString.withDefault(''))
   const [curso, setCurso] = useQueryState('curso', parseAsString.withDefault('all'))
   const [situacao, setSituacao] = useQueryState('situacao', parseAsString.withDefault('all'))
   const [periodo, setPeriodo] = useQueryState('periodo', parseAsString.withDefault('all'))
 
-  // Derive filter options dynamically from data
+  // Derive filter options dynamically from data (no mock imports)
   const filterOptions = useMemo(() => {
+    const cursoSet = new Set<string>()
     const periodSet = new Set<string>()
+    // Collect all unique situation values from the data (no pre-population)
+    // This preserves whatever the API returns, including unknown values
     const situacaoSet = new Set<string>()
 
     for (const student of students) {
       const vinculos = student.vinculos?.length ? student.vinculos : []
       if (vinculos.length === 0) {
+        cursoSet.add(student.curso)
         periodSet.add(student.periodo_entrada)
         situacaoSet.add(student.situacao)
       }
       for (const v of vinculos) {
+        cursoSet.add(v.curso)
         periodSet.add(v.periodo_entrada)
         situacaoSet.add(v.situacao)
       }
     }
 
-    const situacoes = [...situacaoSet].sort((a, b) => a.localeCompare(b, 'pt-BR'))
+    const cursoOptions = [
+      { label: 'Todos os cursos', value: 'all' },
+      ...[...cursoSet]
+        .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+        .map((c) => ({ label: c, value: c })),
+    ]
+    const situacaoOptions = [...situacaoSet]
+      .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+      .map((s) => ({ label: s, value: s }))
     const periodOptions = [...periodSet]
       .sort((a, b) => b.localeCompare(a))
       .map((p) => ({ label: p, value: p }))
 
-    return { periodOptions, situacoes }
-  }, [])
+    return { cursoOptions, periodOptions, situacaoOptions }
+  }, [students])
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const filters = { curso, nome, periodo, situacao }
@@ -154,7 +182,7 @@ export function StudentsContent() {
     rows.sort((a, b) => a.student.nome_estudante.localeCompare(b.student.nome_estudante, 'pt-BR'))
 
     return rows
-  }, [filters])
+  }, [filters, students])
 
   const columns: Column<StudentVinculoRow>[] = [
     {
@@ -251,9 +279,28 @@ export function StudentsContent() {
     <div className="space-y-6">
       <PageHeader description="Listagem completa de estudantes matriculados" title="Estudantes" />
 
+      {/* Error banner with structured details */}
+      {error && (
+        <ErrorBanner
+          error={errorDetails}
+          loading={refetching}
+          message={!errorDetails ? errorMessage : undefined}
+          onRetry={refetch}
+        />
+      )}
+
       <FadeIn delay={50}>
         <FilterBar
-          courseFilter={{ onChange: (v) => setCurso(v), value: filters.curso }}
+          customFilters={[
+            {
+              icon: BookOpen,
+              label: 'Curso',
+              onChange: (v) => setCurso(v),
+              options: filterOptions.cursoOptions,
+              placeholder: 'todos os cursos',
+              value: filters.curso,
+            },
+          ]}
           extraFilters={
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center gap-1.5 px-1">
@@ -277,9 +324,9 @@ export function StudentsContent() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Todas as situações</SelectItem>
-                  {filterOptions.situacoes.map((s) => (
-                    <SelectItem className="truncate" key={s} value={s}>
-                      {s}
+                  {filterOptions.situacaoOptions.map((opt) => (
+                    <SelectItem className="truncate" key={opt.value} value={opt.value}>
+                      {opt.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -317,7 +364,11 @@ export function StudentsContent() {
         <DataTable
           columns={columns}
           data={filteredRows}
-          emptyMessage="Nenhum estudante encontrado."
+          emptyMessage={
+            students.length === 0
+              ? 'Nenhum estudante com vínculo ativo encontrado.'
+              : 'Nenhum resultado para os filtros aplicados.'
+          }
           keyExtractor={(row) => row.rowKey}
         />
       </FadeIn>

@@ -13,5 +13,5 @@ export const routes = {
 } as const
 
 export const dynamicRoutes = {
-  estudante: (id: number | string) => `/estudantes/${id}`,
+  estudante: (id: string) => `/estudantes/${encodeURIComponent(id)}`,
 }
