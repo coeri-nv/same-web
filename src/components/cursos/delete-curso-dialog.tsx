@@ -37,9 +37,9 @@ export function DeleteCursoDialog({ curso, onConfirm, studentCount = 0 }: Delete
     setIsPending(true)
     try {
       await onConfirm?.(curso.id)
+      setOpen(false)
     } finally {
       setIsPending(false)
-      setOpen(false)
     }
   }
 

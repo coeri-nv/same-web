@@ -45,9 +45,11 @@ export interface ApiError {
 
 export type ApiErrorCode =
   | 'BAD_REQUEST'
+  | 'CONFLICT'
   | 'FORBIDDEN'
   | 'INTERNAL_ERROR'
   | 'NOT_FOUND'
+  | 'SERVICE_UNAVAILABLE'
   | 'UNAUTHORIZED'
   | 'UNKNOWN'
   | 'VALIDATION_ERROR'
@@ -132,8 +134,12 @@ function mapStatusToCode(status: number): ApiErrorCode {
       return 'FORBIDDEN'
     case 404:
       return 'NOT_FOUND'
+    case 409:
+      return 'CONFLICT'
     case 422:
       return 'VALIDATION_ERROR'
+    case 503:
+      return 'SERVICE_UNAVAILABLE'
     default:
       return status >= 500 ? 'INTERNAL_ERROR' : 'UNKNOWN'
   }
@@ -145,8 +151,10 @@ function mapStatusToMessage(status: number): string {
     401: 'Não autorizado',
     403: 'Acesso proibido',
     404: 'Recurso não encontrado',
+    409: 'Conflito ao processar a requisição',
     422: 'Erro de validação',
     500: 'Erro interno do servidor',
+    503: 'Serviço temporariamente indisponível',
   }
   return messages[status] ?? `Erro desconhecido (${status})`
 }

@@ -20,16 +20,22 @@ import { Separator } from '@/components/ui/separator'
 import { StatsCard } from '@/components/ui/stats-card'
 import { useApiCursos } from '@/hooks/use-api-cursos'
 import { useExport } from '@/hooks/use-export'
+import { deleteCursoAction, updateCursoAction } from '@/lib/actions/cursos'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
-import { students } from '@/lib/mocks/students'
 import { handleApiError } from '@/lib/toast-errors'
 
 interface CursosContentProps {
   cursos: Curso[]
   fetchError?: boolean
+  /** Map of cursoId → number of linked student enrollments. Used to disable delete button. */
+  studentCountMap?: Record<string, number>
 }
 
-export function CursosContent({ cursos: initialCursos, fetchError }: CursosContentProps) {
+export function CursosContent({
+  cursos: initialCursos,
+  fetchError,
+  studentCountMap = {},
+}: CursosContentProps) {
   const {
     cursos: coursesList,
     error,
@@ -55,23 +61,36 @@ export function CursosContent({ cursos: initialCursos, fetchError }: CursosConte
 
   const [nameFilter, setNameFilter] = useQueryState('nome', parseAsString.withDefault(''))
 
-  // Compute how many students are linked to each course
-  const linkedStudentCountMap = useMemo(() => {
-    const map = new Map<string, number>()
-    for (const student of students) {
-      for (const matricula of student.matriculas) {
-        map.set(matricula.cursoId, (map.get(matricula.cursoId) ?? 0) + 1)
-      }
-    }
-    return map
-  }, [])
+  async function handleSave(id: string, data: Partial<Curso>) {
+    const result = await updateCursoAction(id, data)
 
-  async function handleSave(_id: string, _data: Partial<Curso>) {
+    if (!result.success) {
+      handleApiError(
+        result.error
+          ? { ...result.error, message: `Erro ao atualizar curso: ${result.error.message}` }
+          : result.error,
+        { fallbackMessage: 'Erro ao atualizar curso' },
+      )
+      throw new Error('Falha ao atualizar curso')
+    }
+
     toast.success('Curso atualizado com sucesso!')
     await refetch()
   }
 
-  async function handleDelete(_id: string) {
+  async function handleDelete(id: string) {
+    const result = await deleteCursoAction(id)
+
+    if (!result.success) {
+      handleApiError(
+        result.error
+          ? { ...result.error, message: `Erro ao excluir curso: ${result.error.message}` }
+          : result.error,
+        { fallbackMessage: 'Erro ao excluir curso' },
+      )
+      throw new Error('Falha ao excluir curso')
+    }
+
     toast.success('Curso excluído com sucesso!')
     await refetch()
   }
@@ -126,7 +145,7 @@ export function CursosContent({ cursos: initialCursos, fetchError }: CursosConte
           <DeleteCursoDialog
             curso={row}
             onConfirm={handleDelete}
-            studentCount={linkedStudentCountMap.get(row.id) ?? 0}
+            studentCount={studentCountMap[row.id] ?? 0}
           />
         </div>
       ),

@@ -16,9 +16,11 @@ import type { ApiError, ApiErrorCode, ApiErrorDetail, ApiResult } from '@/lib/ap
 /** Maps internal error codes to user-friendly titles in Portuguese */
 const ERROR_CODE_TITLES: Readonly<Record<ApiErrorCode, string>> = {
   BAD_REQUEST: 'Requisição Inválida',
+  CONFLICT: 'Conflito',
   FORBIDDEN: 'Acesso Negado',
   INTERNAL_ERROR: 'Erro Interno',
   NOT_FOUND: 'Não Encontrado',
+  SERVICE_UNAVAILABLE: 'Serviço Indisponível',
   UNAUTHORIZED: 'Não Autorizado',
   UNKNOWN: 'Erro',
   VALIDATION_ERROR: 'Erro de Validação',

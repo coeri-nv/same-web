@@ -1,9 +1,8 @@
 import type { Metadata } from 'next'
 
-import type { ApiEstudanteDTO, ApiResponse } from '@/types/api'
+import type { ApiEstudanteDTO } from '@/types/api'
 
-import { apiRoutes } from '@/config/api-routes'
-import { serverApi } from '@/lib/api-server'
+import { fetchStudentsAction } from '@/lib/actions/students'
 
 import { StudentsContent } from './students-content'
 
@@ -15,18 +14,11 @@ export default async function StudentsPage() {
   let students: ApiEstudanteDTO[] = []
   let fetchError = false
 
-  try {
-    const result = await serverApi.get<ApiResponse<ApiEstudanteDTO[]>>(apiRoutes.estudante, {
-      cache: 'no-store',
-    })
+  const result = await fetchStudentsAction()
 
-    if (result.ok && result.data) {
-      // Filter only students with at least one matrícula
-      students = result.data.data.filter((dto) => dto.matriculas.length > 0)
-    } else {
-      fetchError = true
-    }
-  } catch {
+  if (result.success) {
+    students = result.data
+  } else {
     fetchError = true
   }
 

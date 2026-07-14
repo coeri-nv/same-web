@@ -102,7 +102,7 @@ export function handleApiError(
     }
 
     const fullDescription =
-      detailLines.length > 0 ? `${formatted.title} · ${detailLines.join(' · ')}` : formatted.title
+      detailLines.length > 0 ? `${formatted.title} · ${detailLines.join(' · ')}` : undefined
 
     toast.error(formatted.message, {
       action: options?.action?.onClick

@@ -2,10 +2,7 @@ import type { Metadata } from 'next'
 
 import { notFound } from 'next/navigation'
 
-import type { ApiEstudanteDTO, ApiResponse } from '@/types/api'
-
-import { apiRoutes, dynamicApiRoutes } from '@/config/api-routes'
-import { serverApi } from '@/lib/api-server'
+import { fetchStudentByIdAction } from '@/lib/actions/students'
 
 import { StudentProfileContent } from './student-profile-content'
 
@@ -16,25 +13,17 @@ export default async function EstudanteProfilePage({
 }) {
   const { id } = await params
 
-  let student: ApiEstudanteDTO | null = null
-  let fetchError = false
+  const result = await fetchStudentByIdAction(id)
 
-  try {
-    student = await fetchStudentDto(id)
-  } catch {
-    fetchError = true
+  if (!result.success) {
+    return <StudentProfileContent fetchError student={null} />
   }
 
-  if (!fetchError && !student) {
+  if (!result.data) {
     notFound()
   }
 
-  // TypeScript narrow: student is guaranteed non-null here (fetchError=true or student exists)
-  if (!student) {
-    throw new Error('Estado inválido: fetchError é false mas student é null')
-  }
-
-  return <StudentProfileContent fetchError={fetchError} student={student} />
+  return <StudentProfileContent fetchError={false} student={result.data} />
 }
 
 export async function generateMetadata({
@@ -44,38 +33,13 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params
 
-  try {
-    const student = await fetchStudentDto(id)
+  const result = await fetchStudentByIdAction(id)
 
-    if (student) {
-      return { title: student.nome }
-    }
-  } catch {
-    // API unavailable — use fallback title
+  if (result.success && result.data) {
+    return { title: result.data.nome }
   }
 
   return { title: 'Perfil do Estudante' }
-}
-
-async function fetchStudentDto(id: string): Promise<ApiEstudanteDTO | null> {
-  const result = await serverApi.get<ApiResponse<ApiEstudanteDTO>>(
-    dynamicApiRoutes.estudantePorId(id),
-    { cache: 'no-store' },
-  )
-
-  if (result.ok && result.data) {
-    return result.data.data
-  }
-
-  const listResult = await serverApi.get<ApiResponse<ApiEstudanteDTO[]>>(apiRoutes.estudante, {
-    cache: 'no-store',
-  })
-
-  if (!listResult.ok || !listResult.data) {
-    throw new Error('Falha ao conectar com o servidor')
-  }
-
-  return listResult.data.data.find((student) => student.id === id) ?? null
 }
 
 export const dynamic = 'force-dynamic'

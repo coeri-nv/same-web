@@ -1,9 +1,8 @@
 import type { Metadata } from 'next'
 
-import type { ApiCursoDTO, ApiResponse } from '@/types/api'
+import type { ApiCursoDTO } from '@/types/api'
 
-import { apiRoutes } from '@/config/api-routes'
-import { serverApi } from '@/lib/api-server'
+import { fetchCursosAction, fetchEnrollmentCountsAction } from '@/lib/actions/cursos'
 
 import { CursosContent } from './cursos-content'
 
@@ -14,22 +13,25 @@ export const metadata: Metadata = {
 export default async function CursosPage() {
   let cursos: ApiCursoDTO[] = []
   let fetchError = false
+  let studentCountMap: Record<string, number> = {}
 
-  try {
-    const result = await serverApi.get<ApiResponse<ApiCursoDTO[]>>(apiRoutes.curso, {
-      cache: 'no-store',
-    })
+  const cursosResult = await fetchCursosAction()
 
-    if (result.ok && result.data) {
-      cursos = result.data.data
-    } else {
-      fetchError = true
-    }
-  } catch {
+  if (cursosResult.success) {
+    cursos = cursosResult.data
+  } else {
     fetchError = true
   }
 
-  return <CursosContent cursos={cursos} fetchError={fetchError} />
+  // Count how many students are linked to each course (non-critical — if it fails, delete button stays active)
+  if (!fetchError) {
+    const enrollmentResult = await fetchEnrollmentCountsAction()
+    if (enrollmentResult.success) {
+      studentCountMap = enrollmentResult.data
+    }
+  }
+
+  return <CursosContent cursos={cursos} fetchError={fetchError} studentCountMap={studentCountMap} />
 }
 
 export const dynamic = 'force-dynamic'

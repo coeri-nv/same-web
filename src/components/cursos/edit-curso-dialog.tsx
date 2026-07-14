@@ -4,7 +4,6 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2, Lock, Pencil } from 'lucide-react'
 import * as React from 'react'
 import { useForm } from 'react-hook-form'
-import { toast } from 'sonner'
 import { z } from 'zod'
 
 import type { ApiCursoDTO as Curso } from '@/types/api'
@@ -30,10 +29,20 @@ import {
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
-const formSchema = z.object({
-  duracao_semestres: z.coerce.number().min(1, 'Prazo normal é obrigatório'),
-  limite_maximo_semestres: z.coerce.number().min(1, 'Prazo limite é obrigatório'),
-})
+const formSchema = z
+  .object({
+    duracao_semestres: z.coerce.number().min(1, 'Prazo normal é obrigatório'),
+    limite_maximo_semestres: z.coerce.number().min(1, 'Prazo limite é obrigatório'),
+  })
+  .superRefine((data, ctx) => {
+    if (data.limite_maximo_semestres <= data.duracao_semestres) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Prazo limite deve ser maior que o prazo normal',
+        path: ['limite_maximo_semestres'],
+      })
+    }
+  })
 
 interface EditCursoDialogProps {
   curso: Curso
@@ -62,7 +71,6 @@ export function EditCursoDialog({ curso, onSave }: EditCursoDialogProps) {
         prazoIntegralizacaoSemestres: data.duracao_semestres,
         prazoLimiteIntegralizacaoSemestres: data.limite_maximo_semestres,
       })
-      toast.success('Curso atualizado com sucesso!')
       setOpen(false)
     } finally {
       setIsPending(false)

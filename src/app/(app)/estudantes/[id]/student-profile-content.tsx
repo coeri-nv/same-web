@@ -38,7 +38,7 @@ import { cn } from '@/lib/utils'
 
 interface StudentProfileContentProps {
   fetchError?: boolean
-  student: Student
+  student: null | Student
 }
 
 export function StudentProfileContent({ fetchError, student }: StudentProfileContentProps) {
