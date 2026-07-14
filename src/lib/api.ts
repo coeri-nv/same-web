@@ -254,7 +254,12 @@ async function request<T>(
     }
   } catch (err) {
     // Network errors, JSON parse failures, etc.
-    const message = err instanceof Error ? err.message : 'Ocorreu um erro inesperado'
+    const message =
+      err instanceof TypeError
+        ? 'Não foi possível conectar ao servidor. Verifique sua conexão de rede.'
+        : err instanceof Error
+          ? err.message
+          : 'Ocorreu um erro inesperado'
 
     return {
       data: null,

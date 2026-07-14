@@ -16,11 +16,25 @@ export default async function EstudanteProfilePage({
 }) {
   const { id } = await params
 
-  const student = await fetchStudentDto(id)
+  let student: ApiEstudanteDTO | null = null
+  let fetchError = false
 
-  if (!student) notFound()
+  try {
+    student = await fetchStudentDto(id)
+  } catch {
+    fetchError = true
+  }
 
-  return <StudentProfileContent student={student} />
+  if (!fetchError && !student) {
+    notFound()
+  }
+
+  // TypeScript narrow: student is guaranteed non-null here (fetchError=true or student exists)
+  if (!student) {
+    throw new Error('Estado inválido: fetchError é false mas student é null')
+  }
+
+  return <StudentProfileContent fetchError={fetchError} student={student} />
 }
 
 export async function generateMetadata({
@@ -30,11 +44,17 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params
 
-  const student = await fetchStudentDto(id)
+  try {
+    const student = await fetchStudentDto(id)
 
-  return {
-    title: student?.nome ?? 'Perfil do Estudante',
+    if (student) {
+      return { title: student.nome }
+    }
+  } catch {
+    // API unavailable — use fallback title
   }
+
+  return { title: 'Perfil do Estudante' }
 }
 
 async function fetchStudentDto(id: string): Promise<ApiEstudanteDTO | null> {
@@ -51,7 +71,9 @@ async function fetchStudentDto(id: string): Promise<ApiEstudanteDTO | null> {
     cache: 'no-store',
   })
 
-  if (!listResult.ok || !listResult.data) return null
+  if (!listResult.ok || !listResult.data) {
+    throw new Error('Falha ao conectar com o servidor')
+  }
 
   return listResult.data.data.find((student) => student.id === id) ?? null
 }

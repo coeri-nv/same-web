@@ -52,6 +52,9 @@ export function createCatchErrorResult<T>(
  * - HTTP status code
  * - Error code
  *
+ * When `statusCode` is 0 (network error), the fallback message is used
+ * instead of the raw error message (e.g., "fetch failed").
+ *
  * @example
  * ```ts
  * const result = await serverApi.get<ApiResponse<T>>('/path')
@@ -62,10 +65,12 @@ export function createErrorResult<T>(
   result: ApiResult<unknown>,
   fallbackMessage: string,
 ): ActionResult<T> {
+  const isNetworkError = result.status === 0
+
   return {
     data: [] as unknown as T,
     error: result.error ?? toApiError(null),
-    errorMessage: result.error?.message ?? fallbackMessage,
+    errorMessage: isNetworkError ? fallbackMessage : (result.error?.message ?? fallbackMessage),
     success: false,
   }
 }

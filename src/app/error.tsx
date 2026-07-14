@@ -1,6 +1,8 @@
 'use client'
 
+import { RefreshCw } from 'lucide-react'
 import Link from 'next/link'
+import { useTransition } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { routes } from '@/config/routes'
@@ -13,6 +15,8 @@ export default function Error({
   error: Error & { digest?: string }
   reset: () => void
 }) {
+  const [isPending, startTransition] = useTransition()
+
   return (
     <div className="flex min-h-dvh items-center justify-center p-4">
       <div className="flex flex-col items-center gap-6 text-center">
@@ -47,7 +51,10 @@ export default function Error({
 
         {/* Actions */}
         <div className="flex items-center gap-3">
-          <Button onClick={reset}>Tentar novamente</Button>
+          <Button disabled={isPending} onClick={() => startTransition(() => reset())}>
+            <RefreshCw className={cn('mr-1.5 size-3.5', isPending && 'animate-spin')} />
+            {isPending ? 'Recarregando...' : 'Tentar novamente'}
+          </Button>
           <Button asChild variant="outline">
             <Link href={routes.dashboard}>Ir para o Dashboard</Link>
           </Button>

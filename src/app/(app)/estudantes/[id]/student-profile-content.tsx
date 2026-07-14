@@ -1,21 +1,24 @@
 'use client'
 
 import {
+  AlertTriangle,
   ArrowLeft,
   BookOpen,
   Calendar,
   CheckCircle2,
+  ClipboardList,
   Copy,
+  FileText,
   GraduationCap,
   LayoutGrid,
   Mail,
-  MapPin,
   Phone,
+  RefreshCw,
   User,
 } from 'lucide-react'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
-import { useState } from 'react'
+import { notFound, useRouter } from 'next/navigation'
+import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
 
 import type { ApiEstudanteDTO as Student, ApiMatriculaDTO as StudentEnrollment } from '@/types/api'
@@ -34,18 +37,34 @@ import { routes } from '@/config/routes'
 import { cn } from '@/lib/utils'
 
 interface StudentProfileContentProps {
+  fetchError?: boolean
   student: Student
 }
 
-export function StudentProfileContent({ student }: StudentProfileContentProps) {
+export function StudentProfileContent({ fetchError, student }: StudentProfileContentProps) {
+  const router = useRouter()
+  const [isRetrying, startRetryTransition] = useTransition()
+  const [activeMatriculaId, setActiveMatriculaId] = useState<null | string>(null)
+
+  if (fetchError) {
+    return (
+      <StudentProfileErrorState
+        isRetrying={isRetrying}
+        onRetry={() => startRetryTransition(() => router.refresh())}
+      />
+    )
+  }
+
   if (!student) {
     notFound()
   }
 
   const matriculas = student.matriculas || []
-  const [activeMatriculaId, setActiveMatriculaId] = useState<null | string>(
-    matriculas.length > 0 ? matriculas[0].id : null,
-  )
+
+  // Sync activeMatriculaId when matriculas are available
+  if (matriculas.length > 0 && activeMatriculaId === null) {
+    setActiveMatriculaId(matriculas[0].id)
+  }
 
   const activeMatricula = matriculas.find((m) => m.id === activeMatriculaId) || matriculas[0]
   const multipleMatriculas = matriculas.length > 1
@@ -91,8 +110,7 @@ export function StudentProfileContent({ student }: StudentProfileContentProps) {
               </p>
               {multipleMatriculas && (
                 <p className="text-muted-foreground mt-1 text-xs">
-                  {matriculas.length} vínculo{matriculas.length > 1 ? 's' : ''} cadastrado
-                  {matriculas.length > 1 ? 's' : ''}
+                  {matriculas.length} matrícula{matriculas.length > 1 ? 's' : ''}
                 </p>
               )}
             </div>
@@ -159,13 +177,13 @@ export function StudentProfileContent({ student }: StudentProfileContentProps) {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm font-medium">
-                <MapPin className="size-4" />
+                <FileText className="size-4" />
                 Dados Cadastrais
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <InfoRow
-                icon={MapPin}
+                icon={ClipboardList}
                 label="Matrícula"
                 value={activeMatricula?.codigoMatricula ?? '—'}
               />
@@ -183,10 +201,10 @@ export function StudentProfileContent({ student }: StudentProfileContentProps) {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-sm font-medium">
               <GraduationCap className="size-4" />
-              Vínculos com Cursos
+              Matrículas
               {multipleMatriculas && (
                 <Badge className="ml-2 text-[10px]" variant="secondary">
-                  {matriculas.length} vínculos
+                  {matriculas.length} matrículas
                 </Badge>
               )}
             </CardTitle>
@@ -198,7 +216,7 @@ export function StudentProfileContent({ student }: StudentProfileContentProps) {
                 <div className="mb-2 flex items-center gap-2">
                   <LayoutGrid className="text-muted-foreground size-3.5" />
                   <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-                    Resumo dos Vínculos
+                    Resumo das Matrículas
                   </span>
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -233,7 +251,7 @@ export function StudentProfileContent({ student }: StudentProfileContentProps) {
                       key={m.id}
                       value={m.id}
                     >
-                      <span>{idx + 1}º Vínculo</span>
+                      <span>{idx + 1}ª Matrícula</span>
                       <span
                         className={cn(
                           'inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium',
@@ -265,7 +283,7 @@ export function StudentProfileContent({ student }: StudentProfileContentProps) {
               <EnrollmentDetail enrollment={matriculas[0]} />
             ) : (
               <p className="text-muted-foreground py-8 text-center text-sm">
-                Nenhum vínculo acadêmico encontrado.
+                Nenhuma matrícula encontrada.
               </p>
             )}
           </CardContent>
@@ -288,7 +306,10 @@ function EnrollmentDetail({ enrollment }: { enrollment: StudentEnrollment }) {
             </div>
             <div>
               <p className="text-sm font-semibold">{enrollment.curso.nome}</p>
-              <p className="text-muted-foreground text-xs">{enrollment.cursoId}</p>
+              <p className="text-muted-foreground text-xs">
+                {enrollment.curso.prazoIntegralizacaoSemestres} semestres (limite:{' '}
+                {enrollment.curso.prazoLimiteIntegralizacaoSemestres} semestres)
+              </p>
             </div>
           </div>
           <SituationBadge situacao={enrollment.situacao} />
@@ -296,7 +317,7 @@ function EnrollmentDetail({ enrollment }: { enrollment: StudentEnrollment }) {
       </div>
 
       {/* Key dates */}
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex items-center gap-3 rounded-lg border px-3 py-2.5">
           <Calendar className="text-muted-foreground size-4 shrink-0" />
           <div>
@@ -307,15 +328,6 @@ function EnrollmentDetail({ enrollment }: { enrollment: StudentEnrollment }) {
             <p className="text-muted-foreground text-[10px]">
               {new Date(enrollment.dataIngresso).toLocaleDateString('pt-BR')}
             </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3 rounded-lg border px-3 py-2.5">
-          <MapPin className="text-muted-foreground size-4 shrink-0" />
-          <div>
-            <p className="text-muted-foreground text-[10px] font-medium tracking-wider uppercase">
-              Polo
-            </p>
-            <p className="text-xs font-medium">—</p>
           </div>
         </div>
         <div className="flex items-center gap-3 rounded-lg border px-3 py-2.5">
@@ -500,5 +512,47 @@ function ProgressCard({ completed, label }: { completed: boolean; label: string 
         </div>
       </CardContent>
     </Card>
+  )
+}
+
+function StudentProfileErrorState({
+  isRetrying,
+  onRetry,
+}: {
+  isRetrying: boolean
+  onRetry: () => void
+}) {
+  return (
+    <div className="flex min-h-[60vh] items-center justify-center p-4">
+      <div className="flex flex-col items-center gap-6 text-center">
+        {/* Error Icon */}
+        <div className="bg-destructive/10 flex h-16 w-16 items-center justify-center rounded-full">
+          <AlertTriangle className="text-destructive h-8 w-8" />
+        </div>
+
+        {/* Message */}
+        <div className="space-y-2">
+          <h1 className="text-lg font-semibold md:text-xl">Erro ao carregar perfil</h1>
+          <p className="text-muted-foreground max-w-sm text-sm">
+            Não foi possível carregar os dados do estudante. Verifique sua conexão de rede e tente
+            novamente.
+          </p>
+        </div>
+
+        {/* Actions */}
+        <div className="flex items-center gap-3">
+          <Button disabled={isRetrying} onClick={onRetry}>
+            <RefreshCw className={cn('mr-1.5 size-3.5', isRetrying && 'animate-spin')} />
+            {isRetrying ? 'Recarregando...' : 'Tentar novamente'}
+          </Button>
+          <Button asChild variant="outline">
+            <Link href={routes.estudantes}>
+              <ArrowLeft className="mr-1.5 size-3.5" />
+              Voltar para lista
+            </Link>
+          </Button>
+        </div>
+      </div>
+    </div>
   )
 }

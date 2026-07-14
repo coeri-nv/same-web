@@ -18,6 +18,7 @@ export const students: Student[] = [
         curso: {
           createdAt: '2024-01-01T00:00:00.000Z',
           id: '1',
+          matrizVinculo: 1,
           nome: 'Técnico em Informática',
           prazoIntegralizacaoSemestres: 6,
           prazoLimiteIntegralizacaoSemestres: 12,
@@ -55,6 +56,7 @@ export const students: Student[] = [
         curso: {
           createdAt: '2024-01-01T00:00:00.000Z',
           id: '1',
+          matrizVinculo: 1,
           nome: 'Técnico em Informática',
           prazoIntegralizacaoSemestres: 6,
           prazoLimiteIntegralizacaoSemestres: 12,
@@ -76,7 +78,7 @@ export const students: Student[] = [
       },
     ],
     nome: 'Carlos Eduardo Mendes Santos',
-    nomeSocial: '',
+    nomeSocial: null,
     updatedAt: '2025-06-18T14:00:00.000Z',
   },
   {
@@ -92,6 +94,7 @@ export const students: Student[] = [
         curso: {
           createdAt: '2024-01-01T00:00:00.000Z',
           id: '1',
+          matrizVinculo: 1,
           nome: 'Técnico em Informática',
           prazoIntegralizacaoSemestres: 6,
           prazoLimiteIntegralizacaoSemestres: 12,
@@ -129,6 +132,7 @@ export const students: Student[] = [
         curso: {
           createdAt: '2024-01-01T00:00:00.000Z',
           id: '1',
+          matrizVinculo: 1,
           nome: 'Técnico em Informática',
           prazoIntegralizacaoSemestres: 6,
           prazoLimiteIntegralizacaoSemestres: 12,
@@ -150,7 +154,7 @@ export const students: Student[] = [
       },
     ],
     nome: 'Eduardo Henrique Pereira',
-    nomeSocial: '',
+    nomeSocial: null,
     updatedAt: '2025-06-15T14:00:00.000Z',
   },
   {
@@ -166,6 +170,7 @@ export const students: Student[] = [
         curso: {
           createdAt: '2024-01-01T00:00:00.000Z',
           id: '1',
+          matrizVinculo: 1,
           nome: 'Técnico em Informática',
           prazoIntegralizacaoSemestres: 6,
           prazoLimiteIntegralizacaoSemestres: 12,
@@ -187,7 +192,7 @@ export const students: Student[] = [
       },
     ],
     nome: 'Fernanda Gabriela Souza',
-    nomeSocial: '',
+    nomeSocial: null,
     updatedAt: '2025-06-22T14:00:00.000Z',
   },
   // =========================================================================
@@ -206,6 +211,7 @@ export const students: Student[] = [
         curso: {
           createdAt: '2024-01-01T00:00:00.000Z',
           id: '2',
+          matrizVinculo: 2,
           nome: 'Curso Superior de Tecnologia em Análise e Desenvolvimento de Sistemas - Tecnologia',
           prazoIntegralizacaoSemestres: 6,
           prazoLimiteIntegralizacaoSemestres: 12,
@@ -227,7 +233,7 @@ export const students: Student[] = [
       },
     ],
     nome: 'Keila Cristina Barbosa',
-    nomeSocial: '',
+    nomeSocial: null,
     updatedAt: '2025-06-22T14:00:00.000Z',
   },
   {
@@ -243,6 +249,7 @@ export const students: Student[] = [
         curso: {
           createdAt: '2024-01-01T00:00:00.000Z',
           id: '3',
+          matrizVinculo: 3,
           nome: 'Licenciatura em Matemática',
           prazoIntegralizacaoSemestres: 8,
           prazoLimiteIntegralizacaoSemestres: 16,
@@ -269,6 +276,7 @@ export const students: Student[] = [
         curso: {
           createdAt: '2024-01-01T00:00:00.000Z',
           id: '2',
+          matrizVinculo: 2,
           nome: 'Curso Superior de Tecnologia em Análise e Desenvolvimento de Sistemas - Tecnologia',
           prazoIntegralizacaoSemestres: 6,
           prazoLimiteIntegralizacaoSemestres: 12,
@@ -309,6 +317,7 @@ export const students: Student[] = [
         curso: {
           createdAt: '2024-01-01T00:00:00.000Z',
           id: '2',
+          matrizVinculo: 2,
           nome: 'Curso Superior de Tecnologia em Análise e Desenvolvimento de Sistemas - Tecnologia',
           prazoIntegralizacaoSemestres: 6,
           prazoLimiteIntegralizacaoSemestres: 12,
@@ -330,7 +339,7 @@ export const students: Student[] = [
       },
     ],
     nome: 'Gabriel Antônio Carvalho',
-    nomeSocial: '',
+    nomeSocial: null,
     updatedAt: '2025-06-21T14:00:00.000Z',
   },
   {
@@ -346,6 +355,7 @@ export const students: Student[] = [
         curso: {
           createdAt: '2024-01-01T00:00:00.000Z',
           id: '2',
+          matrizVinculo: 2,
           nome: 'Curso Superior de Tecnologia em Análise e Desenvolvimento de Sistemas - Tecnologia',
           prazoIntegralizacaoSemestres: 6,
           prazoLimiteIntegralizacaoSemestres: 12,
@@ -367,7 +377,7 @@ export const students: Student[] = [
       },
     ],
     nome: 'Helena Maria Rodrigues',
-    nomeSocial: '',
+    nomeSocial: null,
     updatedAt: '2025-06-19T14:00:00.000Z',
   },
   // =========================================================================
@@ -386,6 +396,7 @@ export const students: Student[] = [
         curso: {
           createdAt: '2024-01-01T00:00:00.000Z',
           id: '2',
+          matrizVinculo: 2,
           nome: 'Curso Superior de Tecnologia em Análise e Desenvolvimento de Sistemas - Tecnologia',
           prazoIntegralizacaoSemestres: 6,
           prazoLimiteIntegralizacaoSemestres: 12,
@@ -407,7 +418,7 @@ export const students: Student[] = [
       },
     ],
     nome: 'Igor Felipe Nascimento',
-    nomeSocial: '',
+    nomeSocial: null,
     updatedAt: '2024-09-15T14:00:00.000Z',
   },
   // =========================================================================
@@ -426,6 +437,7 @@ export const students: Student[] = [
         curso: {
           createdAt: '2024-01-01T00:00:00.000Z',
           id: '2',
+          matrizVinculo: 2,
           nome: 'Curso Superior de Tecnologia em Análise e Desenvolvimento de Sistemas - Tecnologia',
           prazoIntegralizacaoSemestres: 6,
           prazoLimiteIntegralizacaoSemestres: 12,
@@ -452,6 +464,7 @@ export const students: Student[] = [
         curso: {
           createdAt: '2024-01-01T00:00:00.000Z',
           id: '3',
+          matrizVinculo: 3,
           nome: 'Licenciatura em Matemática',
           prazoIntegralizacaoSemestres: 8,
           prazoLimiteIntegralizacaoSemestres: 16,
@@ -478,6 +491,7 @@ export const students: Student[] = [
         curso: {
           createdAt: '2024-01-01T00:00:00.000Z',
           id: '1',
+          matrizVinculo: 1,
           nome: 'Técnico em Informática',
           prazoIntegralizacaoSemestres: 6,
           prazoLimiteIntegralizacaoSemestres: 12,
@@ -499,7 +513,7 @@ export const students: Student[] = [
       },
     ],
     nome: 'Rafaela Cristina Duarte',
-    nomeSocial: '',
+    nomeSocial: null,
     updatedAt: '2026-06-15T14:00:00.000Z',
   },
   // =========================================================================
@@ -518,6 +532,7 @@ export const students: Student[] = [
         curso: {
           createdAt: '2024-01-01T00:00:00.000Z',
           id: '4',
+          matrizVinculo: 4,
           nome: 'Bacharelado em Administração',
           prazoIntegralizacaoSemestres: 8,
           prazoLimiteIntegralizacaoSemestres: 16,
@@ -539,7 +554,7 @@ export const students: Student[] = [
       },
     ],
     nome: 'Rafaela Souza Moreira',
-    nomeSocial: '',
+    nomeSocial: null,
     updatedAt: '2025-06-10T14:00:00.000Z',
   },
   {
@@ -555,6 +570,7 @@ export const students: Student[] = [
         curso: {
           createdAt: '2024-01-01T00:00:00.000Z',
           id: '4',
+          matrizVinculo: 4,
           nome: 'Bacharelado em Administração',
           prazoIntegralizacaoSemestres: 8,
           prazoLimiteIntegralizacaoSemestres: 16,
@@ -576,7 +592,7 @@ export const students: Student[] = [
       },
     ],
     nome: 'Tatiane Cristina Dias',
-    nomeSocial: '',
+    nomeSocial: null,
     updatedAt: '2025-06-23T14:00:00.000Z',
   },
   // =========================================================================
@@ -595,6 +611,7 @@ export const students: Student[] = [
         curso: {
           createdAt: '2024-01-01T00:00:00.000Z',
           id: '3',
+          matrizVinculo: 3,
           nome: 'Licenciatura em Matemática',
           prazoIntegralizacaoSemestres: 8,
           prazoLimiteIntegralizacaoSemestres: 16,
@@ -616,7 +633,7 @@ export const students: Student[] = [
       },
     ],
     nome: 'Leonardo Rafael Almeida',
-    nomeSocial: '',
+    nomeSocial: null,
     updatedAt: '2025-06-17T14:00:00.000Z',
   },
   // =========================================================================
@@ -635,6 +652,7 @@ export const students: Student[] = [
         curso: {
           createdAt: '2024-01-01T00:00:00.000Z',
           id: '5',
+          matrizVinculo: 5,
           nome: 'Técnico em Agropecuária',
           prazoIntegralizacaoSemestres: 6,
           prazoLimiteIntegralizacaoSemestres: 12,
@@ -656,7 +674,7 @@ export const students: Student[] = [
       },
     ],
     nome: 'William Fernando Costa',
-    nomeSocial: '',
+    nomeSocial: null,
     updatedAt: '2025-06-15T14:00:00.000Z',
   },
 ]

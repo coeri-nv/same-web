@@ -105,7 +105,7 @@ export function ErrorBanner({
           )}
 
           {/* Status code hint */}
-          {error?.statusCode && error.statusCode > 0 && (
+          {error?.statusCode != null && error.statusCode > 0 && (
             <p className="mt-1 text-[10px] text-red-500/60 dark:text-red-400/50">
               Status {error.statusCode}
             </p>

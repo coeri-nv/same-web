@@ -69,7 +69,7 @@ export function createCatchErrorResult<T>(
   return {
     data: [] as unknown as T,
     error: apiError,
-    errorMessage: apiError.message || fallbackMessage,
+    errorMessage: apiError.statusCode === 0 ? fallbackMessage : apiError.message || fallbackMessage,
     success: false,
   }
 }

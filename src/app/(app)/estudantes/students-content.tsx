@@ -311,7 +311,13 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
 
       <FadeIn delay={100}>
         <div className="flex items-center justify-end">
-          <ExportButton fileName="estudantes" loading={exportLoading} onExport={handleExport} />
+          <ExportButton
+            fileName="estudantes"
+            loading={exportLoading}
+            onExport={handleExport}
+            onRefresh={refetch}
+            refreshing={refetching}
+          />
         </div>
       </FadeIn>
 

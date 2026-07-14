@@ -20,20 +20,7 @@ export interface ApiCursoDTO {
 }
 
 // ---------------------------------------------------------------------------
-// Curso (versão simplificada usada dentro da matrícula)
-// ---------------------------------------------------------------------------
-
-export interface ApiCursoSimplificadoDTO {
-  createdAt: string
-  id: string
-  nome: string
-  prazoIntegralizacaoSemestres: number
-  prazoLimiteIntegralizacaoSemestres: number
-  updatedAt: string
-}
-
-// ---------------------------------------------------------------------------
-// Matrícula (vínculo acadêmico)
+// Estudante
 // ---------------------------------------------------------------------------
 
 export interface ApiEstudanteDTO {
@@ -43,22 +30,22 @@ export interface ApiEstudanteDTO {
   id: string
   matriculas: ApiMatriculaDTO[]
   nome: string
-  nomeSocial: string
+  nomeSocial: null | string
   updatedAt: string
 }
 
 // ---------------------------------------------------------------------------
-// Estudante
+// Matrícula (vínculo acadêmico)
 // ---------------------------------------------------------------------------
 
 export interface ApiMatriculaDTO {
   atividadeComplementar: boolean
   codigoMatricula: string
   createdAt: string
-  curso: ApiCursoSimplificadoDTO
+  curso: ApiCursoDTO
   cursoId: string
   dataIngresso: string
-  dataProvavelConclusao: null | string
+  dataProvavelConclusao: string
   estagio: boolean
   estudanteId: string
   id: string
@@ -72,7 +59,7 @@ export interface ApiMatriculaDTO {
 }
 
 // ---------------------------------------------------------------------------
-// Resposta genérica da API
+// Estrutura de resposta da API
 // ---------------------------------------------------------------------------
 
 export interface ApiResponse<T> {
