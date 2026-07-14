@@ -1,6 +1,6 @@
 'use client'
 
-import { AlertTriangle, CalendarClock, Clock, Eye, Gauge, Signal } from 'lucide-react'
+import { AlertTriangle, BookOpen, CalendarClock, Clock, Eye, Gauge, Signal } from 'lucide-react'
 import Link from 'next/link'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
@@ -15,6 +15,7 @@ import type {
 import { ObservationCard } from '@/components/observation-card'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
+import { ErrorBanner } from '@/components/ui/error-banner'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
@@ -23,11 +24,15 @@ import { PageHeader } from '@/components/ui/page-header'
 import { StatsCard } from '@/components/ui/stats-card'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { dynamicRoutes } from '@/config/routes'
+import { useApiStudents } from '@/hooks/use-api-students'
 import { useExport } from '@/hooks/use-export'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
-import { cursos as cursosMock } from '@/lib/mocks/courses'
-import { students } from '@/lib/mocks/students'
-import { cn, flattenStudentVinculos, studentHasCourse } from '@/lib/utils'
+import { cn, flattenStudentVinculos } from '@/lib/utils'
+
+interface TempoIntegralizacaoContentProps {
+  fetchError?: boolean
+  students: Student[]
+}
 
 interface TimeMonitorInfo {
   course: Curso
@@ -43,22 +48,46 @@ interface TimeMonitorInfo {
 
 const PAGE_SIZE = 10
 
-export function TempoIntegralizacaoContent() {
+export function TempoIntegralizacaoContent({
+  fetchError,
+  students: initialStudents,
+}: TempoIntegralizacaoContentProps) {
+  const {
+    error,
+    errorDetails,
+    errorMessage,
+    loading: refetching,
+    refetch,
+    students,
+  } = useApiStudents({ initialError: fetchError, initialStudents })
+
   const [search, setSearch] = useQueryState('nome', parseAsString.withDefault(''))
   const [courseFilter, setCourseFilter] = useQueryState('curso', parseAsString.withDefault('all'))
   const [periodFilter, setPeriodFilter] = useQueryState('periodo', parseAsString.withDefault('all'))
   const [levelFilter, setLevelFilter] = useQueryState('nivel', parseAsString.withDefault('all'))
 
-  // Derive period options dynamically from matrícula data
-  const periodOptions = useMemo(() => {
+  // Derive filter options dynamically from matrícula data
+  const filterOptions = useMemo(() => {
+    const courseSet = new Set<string>()
     const periodSet = new Set<string>()
+
     for (const row of flattenStudentVinculos(students)) {
+      courseSet.add(row.vinculo.curso.nome)
       periodSet.add(row.vinculo.periodoEntrada)
     }
-    return [...periodSet].sort((a, b) => b.localeCompare(a)).map((p) => ({ label: p, value: p }))
-  }, [])
 
-  const cursoMap = useMemo(() => getCursoMap(cursosMock), [])
+    const courseOptions = [
+      { label: 'Todos os cursos', value: 'all' },
+      ...[...courseSet]
+        .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+        .map((c) => ({ label: c, value: c })),
+    ]
+    const periodOptions = [...periodSet]
+      .sort((a, b) => b.localeCompare(a))
+      .map((p) => ({ label: p, value: p }))
+
+    return { courseOptions, periodOptions }
+  }, [students])
 
   const monitorData = useMemo(() => {
     const allRows = flattenStudentVinculos(students)
@@ -66,8 +95,7 @@ export function TempoIntegralizacaoContent() {
     const result: TimeMonitorInfo[] = []
 
     for (const row of allRows) {
-      const course = cursoMap.get(row.vinculo.cursoId)
-      if (!course) continue
+      const course = row.vinculo.curso
 
       const ingressDate = new Date(row.vinculo.dataIngresso)
 
@@ -77,11 +105,14 @@ export function TempoIntegralizacaoContent() {
       const totalDays = Math.round(
         (limitEndDate.getTime() - ingressDate.getTime()) / (1000 * 60 * 60 * 24),
       )
-      const elapsedDays = Math.min(
-        totalDays,
-        Math.round((now.getTime() - ingressDate.getTime()) / (1000 * 60 * 60 * 24)),
+      const elapsedDays = Math.max(
+        0,
+        Math.min(
+          totalDays,
+          Math.round((now.getTime() - ingressDate.getTime()) / (1000 * 60 * 60 * 24)),
+        ),
       )
-      const elapsedPercent = (elapsedDays / totalDays) * 100
+      const elapsedPercent = totalDays > 0 ? (elapsedDays / totalDays) * 100 : 0
       const remainingDays = Math.max(0, totalDays - elapsedDays)
 
       result.push({
@@ -100,14 +131,14 @@ export function TempoIntegralizacaoContent() {
     result.sort((a, b) => b.elapsedPercent - a.elapsedPercent)
 
     return result
-  }, [cursoMap])
+  }, [students])
 
   const filteredData = useMemo(() => {
     return monitorData.filter((info) => {
       if (search && !info.student.nome.toLowerCase().includes(search.toLowerCase())) {
         return false
       }
-      if (!studentHasCourse(info.student, courseFilter)) return false
+      if (courseFilter !== 'all' && info.vinculo.curso.nome !== courseFilter) return false
       if (periodFilter !== 'all' && info.periodoEntrada !== periodFilter) return false
       if (levelFilter !== 'all' && getLevelFromPercent(info.elapsedPercent) !== levelFilter)
         return false
@@ -263,6 +294,16 @@ export function TempoIntegralizacaoContent() {
         title="Monitoramento de Tempo Integralização"
       />
 
+      {/* Error banner */}
+      {error && (
+        <ErrorBanner
+          error={errorDetails}
+          loading={refetching}
+          message={!errorDetails ? errorMessage : undefined}
+          onRetry={refetch}
+        />
+      )}
+
       <FadeIn delay={50}>
         <ObservationCard>
           <p>
@@ -310,8 +351,15 @@ export function TempoIntegralizacaoContent() {
 
       <FadeIn delay={150}>
         <FilterBar
-          courseFilter={{ onChange: setCourseFilter, value: courseFilter }}
           customFilters={[
+            {
+              icon: BookOpen,
+              label: 'Curso',
+              onChange: setCourseFilter,
+              options: filterOptions.courseOptions,
+              placeholder: 'todos os cursos',
+              value: courseFilter,
+            },
             {
               icon: Signal,
               label: 'Nível',
@@ -341,7 +389,7 @@ export function TempoIntegralizacaoContent() {
           }}
           periodFilter={{
             onChange: setPeriodFilter,
-            options: periodOptions,
+            options: filterOptions.periodOptions,
             value: periodFilter,
           }}
         />
@@ -353,6 +401,8 @@ export function TempoIntegralizacaoContent() {
             fileName="tempo-integralizacao"
             loading={exportLoading}
             onExport={handleExport}
+            onRefresh={refetch}
+            refreshing={refetching}
           />
         </div>
       </FadeIn>
@@ -361,7 +411,11 @@ export function TempoIntegralizacaoContent() {
         <DataTable
           columns={columns}
           data={filteredData}
-          emptyMessage="Nenhum estudante encontrado."
+          emptyMessage={
+            students.length === 0
+              ? 'Nenhum estudante encontrado.'
+              : 'Nenhum resultado para os filtros aplicados.'
+          }
           keyExtractor={(row) => `${row.student.id}-${row.vinculo.id}`}
           pageSize={PAGE_SIZE}
         />
@@ -388,8 +442,4 @@ function formatDays(days: number): string {
   if (remainingDays === 0) return `${months} meses`
   if (months === 1) return `1 mês e ${remainingDays} dia${remainingDays > 1 ? 's' : ''}`
   return `${months} meses e ${remainingDays} dia${remainingDays > 1 ? 's' : ''}`
-}
-
-function getCursoMap(cursos: Curso[]): Map<string, Curso> {
-  return new Map(cursos.map((c) => [c.id, c]))
 }

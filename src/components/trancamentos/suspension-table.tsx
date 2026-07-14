@@ -239,7 +239,6 @@ export function SuspensionTable({ semestres, students }: SuspensionTableProps) {
       exportAccessor: (row) => `${row.semestreInicio} → ${row.semestreFim}`,
       header: 'Período',
       sortable: true,
-      sortValue: (row) => row.semestreInicio,
     },
     {
       accessorKey: 'remainingDays',

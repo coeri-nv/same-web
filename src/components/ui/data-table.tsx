@@ -96,8 +96,16 @@ export function DataTable<T>({
 
       // Simple flat property lookup as fallback
       const sortKeyStr = String(sortKey)
-      const aVal = String((a as Record<string, unknown>)[sortKeyStr] ?? '')
-      const bVal = String((b as Record<string, unknown>)[sortKeyStr] ?? '')
+      const rawA = (a as Record<string, unknown>)[sortKeyStr]
+      const rawB = (b as Record<string, unknown>)[sortKeyStr]
+
+      // Use numeric comparison when both values are numbers (avoids lexicographic bugs)
+      if (typeof rawA === 'number' && typeof rawB === 'number') {
+        return sortDirection === 'asc' ? rawA - rawB : rawB - rawA
+      }
+
+      const aVal = String(rawA ?? '')
+      const bVal = String(rawB ?? '')
       const cmp = aVal.localeCompare(bVal, 'pt-BR')
       return sortDirection === 'asc' ? cmp : -cmp
     })
