@@ -50,6 +50,10 @@ export interface Column<T> {
    * If not provided, the DataTable will attempt a simple flat property lookup.
    */
   sortValue?: (row: T) => number | string
+  /**
+   * Optional tooltip text shown on hover over the column header.
+   */
+  tooltip?: string
 }
 
 interface DataTableProps<T> {
@@ -143,20 +147,21 @@ export function DataTable<T>({
             <TableRow>
               {columns.map((col) => (
                 <TableHead
-                  className={cn(
-                    'text-xs',
-                    col.sortable && 'cursor-pointer select-none',
-                    col.headerClassName,
-                  )}
+                  className={cn('text-xs', col.headerClassName)}
                   key={String(col.accessorKey)}
-                  onClick={() => col.sortable && handleSort(String(col.accessorKey))}
                 >
-                  {col.sortable ? (
-                    <TooltipProvider delayDuration={300}>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <div className="flex items-center gap-1">
-                            {col.header}
+                  <TooltipProvider delayDuration={300}>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div
+                          className={cn(
+                            'flex items-center gap-1',
+                            col.sortable && 'cursor-pointer',
+                          )}
+                          onClick={() => col.sortable && handleSort(String(col.accessorKey))}
+                        >
+                          {col.header}
+                          {col.sortable && (
                             <span className="text-muted-foreground inline-flex">
                               {sortKey === String(col.accessorKey) ? (
                                 sortDirection === 'asc' ? (
@@ -168,18 +173,20 @@ export function DataTable<T>({
                                 <ChevronsUpDown className="size-3 opacity-40" />
                               )}
                             </span>
-                          </div>
-                        </TooltipTrigger>
-                        <TooltipContent className="text-xs" side="top">
-                          {sortKey === String(col.accessorKey)
-                            ? `Ordenado por ${col.header} (${sortDirection === 'asc' ? 'crescente' : 'decrescente'})`
-                            : `Clique para ordenar por ${col.header}`}
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  ) : (
-                    <div className="flex items-center gap-1">{col.header}</div>
-                  )}
+                          )}
+                        </div>
+                      </TooltipTrigger>
+                      <TooltipContent className="text-xs" side="top">
+                        {col.tooltip
+                          ? col.tooltip
+                          : col.sortable
+                            ? sortKey === String(col.accessorKey)
+                              ? `Ordenado por ${col.header} (${sortDirection === 'asc' ? 'crescente' : 'decrescente'})`
+                              : `Clique para ordenar por ${col.header}`
+                            : col.header}
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
                 </TableHead>
               ))}
             </TableRow>

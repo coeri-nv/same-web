@@ -21,12 +21,12 @@ interface StatsCardsProps {
 
 const TOOLTIPS: Record<string, string> = {
   Concluintes:
-    'Vínculos em fase de conclusão (TCC, Estágio ou Atividades Complementares pendentes)',
-  'Em Curso': 'Vínculos com situação Cursando atualmente',
-  'Integralização < 50%': 'Vínculos com menos de 50% das disciplinas integralizadas',
-  'Integralização > 75%': 'Vínculos com mais de 75% das disciplinas integralizadas',
-  'Total de Vínculos': 'Quantidade total de vínculos ativos no sistema',
-  Trancados: 'Vínculos com situação Trancado',
+    'Matrículas em fase de conclusão (TCC, Estágio ou Atividades Complementares pendentes)',
+  'Em Curso': 'Matrículas com situação Cursando atualmente',
+  'Integralização < 50%': 'Matrículas com menos de 50% das disciplinas integralizadas',
+  'Integralização > 75%': 'Matrículas com mais de 75% das disciplinas integralizadas',
+  'Total de Matrículas': 'Quantidade total de matrículas ativas no sistema',
+  Trancados: 'Matrículas com situação Trancado',
 }
 
 export function StatsCards({ students }: StatsCardsProps) {
@@ -53,9 +53,9 @@ export function StatsCards({ students }: StatsCardsProps) {
     return [
       {
         icon: Users,
-        title: 'Total de Vínculos',
+        title: 'Total de Matrículas',
         value: total,
-        variant: 'default' as const,
+        variant: 'blue' as const,
       },
       {
         icon: TrendingUp,

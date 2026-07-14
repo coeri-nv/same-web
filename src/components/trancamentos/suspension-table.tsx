@@ -149,6 +149,7 @@ export function SuspensionTable({ semestres, students }: SuspensionTableProps) {
       header: 'Aluno',
       sortable: true,
       sortValue: (row) => row.student.nome,
+      tooltip: 'Nome do estudante e código da matrícula',
     },
     {
       accessorKey: 'vinculo.curso',
@@ -160,6 +161,7 @@ export function SuspensionTable({ semestres, students }: SuspensionTableProps) {
       header: 'Curso',
       sortable: true,
       sortValue: (row) => row.vinculo.curso.nome,
+      tooltip: 'Curso ao qual o estudante está vinculado',
     },
     {
       accessorKey: 'status',
@@ -190,6 +192,7 @@ export function SuspensionTable({ semestres, students }: SuspensionTableProps) {
         return labels[row.status]
       },
       header: 'Status',
+      tooltip: 'Situação atual do trancamento (Ativo, Expirando ou Expirado)',
     },
     {
       accessorKey: 'vinculo.ultimaModificacaoStatus',
@@ -205,6 +208,7 @@ export function SuspensionTable({ semestres, students }: SuspensionTableProps) {
       header: 'Data do Trancamento',
       sortable: true,
       sortValue: (row) => row.vinculo.ultimaModificacaoStatus,
+      tooltip: 'Data em que o trancamento da matrícula foi realizado',
     },
     {
       accessorKey: 'semestreInicio',
@@ -239,6 +243,7 @@ export function SuspensionTable({ semestres, students }: SuspensionTableProps) {
       exportAccessor: (row) => `${row.semestreInicio} → ${row.semestreFim}`,
       header: 'Período',
       sortable: true,
+      tooltip: 'Período letivo de início e término da vigência do trancamento',
     },
     {
       accessorKey: 'remainingDays',
@@ -265,6 +270,7 @@ export function SuspensionTable({ semestres, students }: SuspensionTableProps) {
       },
       header: 'Tempo Restante',
       sortable: true,
+      tooltip: 'Dias restantes para o fim do período de trancamento',
     },
     {
       accessorKey: 'progress',
@@ -282,6 +288,7 @@ export function SuspensionTable({ semestres, students }: SuspensionTableProps) {
       exportFormat: 'percentage',
       exportType: 'number',
       header: 'Tempo decorrido',
+      tooltip: 'Percentual do tempo de trancamento já decorrido',
     },
     {
       accessorKey: 'acoes',
@@ -303,6 +310,7 @@ export function SuspensionTable({ semestres, students }: SuspensionTableProps) {
       className: 'w-15',
       header: 'Ação',
       headerClassName: 'w-15',
+      tooltip: 'Visualizar perfil completo do estudante',
     },
   ]
 

@@ -59,7 +59,7 @@ export function StudentsByCourse({ students }: StudentsByCourseProps) {
               return (
                 <div className="bg-background rounded-lg border px-3 py-2 text-xs shadow-md">
                   <p className="font-medium">{item.payload.name}</p>
-                  <p className="text-muted-foreground">{item.value} vínculo(s)</p>
+                  <p className="text-muted-foreground">{item.value} matrícula(s)</p>
                 </div>
               )
             }}

@@ -131,6 +131,7 @@ export function RiscoPrazoContent() {
       header: 'Aluno',
       sortable: true,
       sortValue: (row) => row.student.nome,
+      tooltip: 'Nome do estudante e código da matrícula',
     },
     {
       accessorKey: 'vinculo.curso.nome',
@@ -142,6 +143,7 @@ export function RiscoPrazoContent() {
       header: 'Curso',
       sortable: true,
       sortValue: (row) => row.vinculo.curso.nome,
+      tooltip: 'Curso ao qual o estudante está vinculado',
     },
     {
       accessorKey: 'courseEndDate',
@@ -149,6 +151,7 @@ export function RiscoPrazoContent() {
       className: 'hidden sm:table-cell',
       exportAccessor: (row) => formatDate(row.courseEndDate),
       header: 'Fim do Prazo Normal',
+      tooltip: 'Data em que o prazo normal de conclusão do curso foi atingido',
     },
     {
       accessorKey: 'daysOverdue',
@@ -161,6 +164,7 @@ export function RiscoPrazoContent() {
       exportAccessor: (row) => `Há ${formatDays(row.daysOverdue)}`,
       header: 'Tempo Excedido',
       sortable: true,
+      tooltip: 'Há quanto tempo o prazo normal do curso foi ultrapassado',
     },
     {
       accessorKey: 'integralizacao',
@@ -173,6 +177,7 @@ export function RiscoPrazoContent() {
       header: 'Integralização',
       sortable: true,
       sortValue: (row) => row.vinculo.integralizacaoPorcentagemDisciplinas,
+      tooltip: 'Percentual de disciplinas integralizadas pelo estudante',
     },
     {
       accessorKey: 'acoes',
@@ -194,6 +199,7 @@ export function RiscoPrazoContent() {
       className: 'w-15',
       header: 'Ação',
       headerClassName: 'w-15',
+      tooltip: 'Visualizar perfil completo do estudante',
     },
   ]
 

@@ -111,6 +111,7 @@ export function CursosContent({
       ),
       header: 'Nome do Curso',
       sortable: true,
+      tooltip: 'Nome completo do curso',
     },
     {
       accessorKey: 'matrizVinculo',
@@ -121,6 +122,7 @@ export function CursosContent({
       exportType: 'string',
       header: 'Cód. Matriz',
       sortable: true,
+      tooltip: 'Código identificador da matriz curricular',
     },
     {
       accessorKey: 'prazoIntegralizacaoSemestres',
@@ -128,6 +130,7 @@ export function CursosContent({
       className: 'hidden sm:table-cell',
       exportAccessor: (row) => `${row.prazoIntegralizacaoSemestres} semestres`,
       header: 'Prazo Normal',
+      tooltip: 'Prazo normal de integralização do curso em semestres',
     },
     {
       accessorKey: 'prazoLimiteIntegralizacaoSemestres',
@@ -135,6 +138,7 @@ export function CursosContent({
       className: 'hidden sm:table-cell',
       exportAccessor: (row) => `${row.prazoLimiteIntegralizacaoSemestres} semestres`,
       header: 'Prazo Limite',
+      tooltip: 'Prazo máximo de integralização do curso em semestres',
     },
     {
       accessorKey: 'acoes',
@@ -152,6 +156,7 @@ export function CursosContent({
       className: 'w-26',
       header: 'Ações',
       headerClassName: 'w-26',
+      tooltip: 'Editar dados do curso ou excluí-lo do sistema',
     },
   ]
 

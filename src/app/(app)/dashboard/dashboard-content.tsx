@@ -32,7 +32,7 @@ export function DashboardContent() {
                       <span className="text-muted-foreground cursor-help text-xs">ⓘ</span>
                     </TooltipTrigger>
                     <TooltipContent className="text-xs" side="top">
-                      Distribuição dos vínculos por situação acadêmica (Cursando, Trancado,
+                      Distribuição das matrículas por situação acadêmica (Cursando, Trancado,
                       Concluinte, etc.)
                     </TooltipContent>
                   </Tooltip>
@@ -54,7 +54,7 @@ export function DashboardContent() {
                       <span className="text-muted-foreground cursor-help text-xs">ⓘ</span>
                     </TooltipTrigger>
                     <TooltipContent className="text-xs" side="top">
-                      Quantidade de vínculos ativos agrupados por curso
+                      Quantidade de matrículas ativas agrupadas por curso
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
@@ -75,7 +75,7 @@ export function DashboardContent() {
                       <span className="text-muted-foreground cursor-help text-xs">ⓘ</span>
                     </TooltipTrigger>
                     <TooltipContent className="text-xs" side="top">
-                      Faixas de percentual de disciplinas integralizadas pelos vínculos
+                      Faixas de percentual de disciplinas integralizadas pelas matrículas
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>

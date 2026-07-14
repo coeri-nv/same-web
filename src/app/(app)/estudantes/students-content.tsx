@@ -1,6 +1,15 @@
 'use client'
 
-import { BookOpen, Eye, UserCheck } from 'lucide-react'
+import {
+  BarChart3,
+  BookOpen,
+  Eye,
+  GraduationCap,
+  PauseCircle,
+  TrendingUp,
+  UserCheck,
+  Users,
+} from 'lucide-react'
 import Link from 'next/link'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
@@ -24,6 +33,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { StatsCard } from '@/components/ui/stats-card'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { dynamicRoutes } from '@/config/routes'
 import { useApiStudents } from '@/hooks/use-api-students'
@@ -62,6 +72,35 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
   const [curso, setCurso] = useQueryState('curso', parseAsString.withDefault('all'))
   const [situacao, setSituacao] = useQueryState('situacao', parseAsString.withDefault('all'))
   const [periodo, setPeriodo] = useQueryState('periodo', parseAsString.withDefault('all'))
+
+  // Compute useful stats from all students (unfiltered)
+  const stats = useMemo(() => {
+    let totalMatriculas = 0
+    let emCurso = 0
+    let trancados = 0
+    let concluintes = 0
+    const cursosSet = new Set<string>()
+
+    for (const student of students) {
+      for (const matricula of student.matriculas) {
+        totalMatriculas++
+        cursosSet.add(matricula.curso.nome)
+
+        if (matricula.situacao === 'Cursando') emCurso++
+        else if (matricula.situacao === 'Trancado') trancados++
+        else if (matricula.situacao === 'Concluinte') concluintes++
+      }
+    }
+
+    return {
+      concluintes,
+      cursosDistintos: cursosSet.size,
+      emCurso,
+      totalEstudantes: students.length,
+      totalMatriculas,
+      trancados,
+    }
+  }, [students])
 
   // Derive filter options dynamically from data (no mock imports)
   const filterOptions = useMemo(() => {
@@ -148,6 +187,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
       header: 'Aluno',
       sortable: true,
       sortValue: (row) => row.student.nome,
+      tooltip: 'Nome do estudante e código da matrícula',
     },
     {
       accessorKey: 'matricula.curso.nome',
@@ -160,6 +200,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
       header: 'Curso',
       sortable: true,
       sortValue: (row) => row.matricula.curso.nome,
+      tooltip: 'Curso ao qual o estudante está vinculado',
     },
     {
       accessorKey: 'matricula.situacao',
@@ -168,6 +209,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
       header: 'Situação',
       sortable: true,
       sortValue: (row) => row.matricula.situacao,
+      tooltip: 'Situação atual da matrícula (Cursando, Trancado, Concluinte)',
     },
     {
       accessorKey: 'matricula.integralizacaoPorcentagemDisciplinas',
@@ -180,6 +222,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
       header: 'Integralização',
       sortable: true,
       sortValue: (row) => row.matricula.integralizacaoPorcentagemDisciplinas,
+      tooltip: 'Percentual de disciplinas integralizadas pelo estudante',
     },
     {
       accessorKey: 'matricula.dataProvavelConclusao',
@@ -199,6 +242,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
       header: 'Conclusão Prevista',
       sortable: true,
       sortValue: (row) => row.matricula.dataProvavelConclusao ?? '',
+      tooltip: 'Data prevista para conclusão do curso',
     },
     {
       accessorKey: 'acoes',
@@ -220,6 +264,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
       className: 'w-15',
       header: 'Ação',
       headerClassName: 'w-15',
+      tooltip: 'Visualizar perfil completo do estudante',
     },
   ]
 
@@ -234,6 +279,59 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
     <div className="space-y-6">
       <PageHeader description="Listagem completa de estudantes matriculados" title="Estudantes" />
 
+      {/* Stats cards */}
+      <FadeIn delay={50}>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <StatsCard
+            description={`${stats.totalEstudantes} estudante${stats.totalEstudantes !== 1 ? 's' : ''} cadastrado${stats.totalEstudantes !== 1 ? 's' : ''}`}
+            icon={Users}
+            title="Total de Estudantes"
+            tooltip="Quantidade de estudantes cadastrados no sistema"
+            value={stats.totalEstudantes}
+            variant="blue"
+          />
+          <StatsCard
+            description={`${stats.totalMatriculas} matrícula${stats.totalMatriculas !== 1 ? 's' : ''} ativa${stats.totalMatriculas !== 1 ? 's' : ''}`}
+            icon={BarChart3}
+            title="Total de Matrículas"
+            tooltip="Quantidade total de matrículas ativas no sistema"
+            value={stats.totalMatriculas}
+            variant="violet"
+          />
+          <StatsCard
+            description={`${stats.cursosDistintos} curso${stats.cursosDistintos !== 1 ? 's' : ''} diferente${stats.cursosDistintos !== 1 ? 's' : ''}`}
+            icon={BookOpen}
+            title="Cursos"
+            tooltip="Quantidade de cursos distintos com matrículas ativas"
+            value={stats.cursosDistintos}
+          />
+          <StatsCard
+            description={`${stats.totalMatriculas > 0 ? ((stats.emCurso / stats.totalMatriculas) * 100).toFixed(0) : 0}% das matrículas`}
+            icon={TrendingUp}
+            title="Em Curso"
+            tooltip="Matrículas com situação ativa (Cursando)"
+            value={stats.emCurso}
+            variant="emerald"
+          />
+          <StatsCard
+            description={`${stats.totalMatriculas > 0 ? ((stats.trancados / stats.totalMatriculas) * 100).toFixed(0) : 0}% das matrículas`}
+            icon={PauseCircle}
+            title="Trancados"
+            tooltip="Matrículas com situação Trancado"
+            value={stats.trancados}
+            variant="amber"
+          />
+          <StatsCard
+            description={`${stats.concluintes} matrícula${stats.concluintes !== 1 ? 's' : ''} em conclusão`}
+            icon={GraduationCap}
+            title="Concluintes"
+            tooltip="Matrículas em fase de conclusão do curso"
+            value={stats.concluintes}
+            variant="blue"
+          />
+        </div>
+      </FadeIn>
+
       {/* Error banner with structured details */}
       {error && (
         <ErrorBanner
@@ -244,7 +342,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
         />
       )}
 
-      <FadeIn delay={50}>
+      <FadeIn delay={100}>
         <FilterBar
           customFilters={[
             {
@@ -309,7 +407,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
         />
       </FadeIn>
 
-      <FadeIn delay={100}>
+      <FadeIn delay={150}>
         <div className="flex items-center justify-end">
           <ExportButton
             fileName="estudantes"
@@ -321,7 +419,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
         </div>
       </FadeIn>
 
-      <FadeIn delay={120}>
+      <FadeIn delay={200}>
         <DataTable
           columns={columns}
           data={filteredRows}

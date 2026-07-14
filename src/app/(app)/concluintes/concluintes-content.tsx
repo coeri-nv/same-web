@@ -125,6 +125,7 @@ export function ConcluintesContent() {
       header: 'Aluno',
       sortable: true,
       sortValue: (row) => row.student.nome,
+      tooltip: 'Nome do estudante concluinte e código da matrícula',
     },
     {
       accessorKey: 'vinculo.curso.nome',
@@ -136,6 +137,7 @@ export function ConcluintesContent() {
       header: 'Curso',
       sortable: true,
       sortValue: (row) => row.vinculo.curso.nome,
+      tooltip: 'Curso ao qual o estudante está vinculado',
     },
     {
       accessorKey: 'vinculo.integralizacaoPorcentagemDisciplinas',
@@ -147,6 +149,7 @@ export function ConcluintesContent() {
       header: 'Integralização',
       sortable: true,
       sortValue: (row) => row.vinculo.integralizacaoPorcentagemDisciplinas,
+      tooltip: 'Percentual de disciplinas integralizadas pelo estudante',
     },
     {
       accessorKey: 'vinculo.tcc',
@@ -164,6 +167,7 @@ export function ConcluintesContent() {
       ),
       className: 'hidden sm:table-cell',
       header: 'TCC',
+      tooltip: 'Situação do Trabalho de Conclusão de Curso (Concluído ou Pendente)',
     },
     {
       accessorKey: 'vinculo.estagio',
@@ -181,6 +185,7 @@ export function ConcluintesContent() {
       ),
       className: 'hidden sm:table-cell',
       header: 'Estágio',
+      tooltip: 'Situação do estágio obrigatório (Concluído ou Pendente)',
     },
     {
       accessorKey: 'vinculo.atividadeComplementar',
@@ -199,6 +204,7 @@ export function ConcluintesContent() {
       ),
       className: 'hidden lg:table-cell',
       header: 'Ativ. Complementar',
+      tooltip: 'Situação das atividades complementares (Concluído ou Pendente)',
     },
     {
       accessorKey: 'vinculo.dataProvavelConclusao',
@@ -216,6 +222,7 @@ export function ConcluintesContent() {
       exportAccessor: (row) => row.vinculo.dataProvavelConclusao,
       exportType: 'date',
       header: 'Conclusão Prevista',
+      tooltip: 'Data prevista para conclusão do curso',
     },
     {
       accessorKey: 'acoes',
@@ -237,6 +244,7 @@ export function ConcluintesContent() {
       className: 'w-15',
       header: 'Ação',
       headerClassName: 'w-15',
+      tooltip: 'Visualizar perfil completo do estudante',
     },
   ]
 

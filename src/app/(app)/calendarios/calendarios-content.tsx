@@ -67,6 +67,7 @@ export function CalendariosContent() {
       cell: (row) => <span className="text-xs font-semibold">{row.nome}</span>,
       header: 'Semestre',
       sortable: true,
+      tooltip: 'Nome do semestre letivo',
     },
     {
       accessorKey: 'status',
@@ -96,6 +97,7 @@ export function CalendariosContent() {
         )
       },
       header: 'Status',
+      tooltip: 'Situação atual do semestre (Em andamento, Futuro ou Encerrado)',
     },
     {
       accessorKey: 'data_inicio',
@@ -104,6 +106,7 @@ export function CalendariosContent() {
       exportAccessor: (row) => row.data_inicio,
       exportType: 'date',
       header: 'Data de Início',
+      tooltip: 'Data de início do semestre letivo',
     },
     {
       accessorKey: 'data_fim',
@@ -112,6 +115,7 @@ export function CalendariosContent() {
       exportAccessor: (row) => row.data_fim,
       exportType: 'date',
       header: 'Data de Término',
+      tooltip: 'Data de término do semestre letivo',
     },
     {
       accessorKey: 'duracao',
@@ -129,6 +133,7 @@ export function CalendariosContent() {
         return `${duracaoDias} dias`
       },
       header: 'Duração',
+      tooltip: 'Duração total do semestre em dias',
     },
     {
       accessorKey: 'acoes',
@@ -138,6 +143,7 @@ export function CalendariosContent() {
       className: 'w-24',
       header: 'Ações',
       headerClassName: 'w-24',
+      tooltip: 'Editar dados do semestre ou excluí-lo do calendário',
     },
   ]
 

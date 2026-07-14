@@ -167,6 +167,7 @@ export function TempoIntegralizacaoContent({
       header: 'Aluno',
       sortable: true,
       sortValue: (row) => row.student.nome,
+      tooltip: 'Nome do estudante e código da matrícula',
     },
     {
       accessorKey: 'vinculo.curso.nome',
@@ -178,8 +179,8 @@ export function TempoIntegralizacaoContent({
       header: 'Curso',
       sortable: true,
       sortValue: (row) => row.vinculo.curso.nome,
+      tooltip: 'Curso ao qual o estudante está vinculado',
     },
-    // ... rest of columns remain the same
     {
       accessorKey: 'nivel',
       cell: (row) => {
@@ -188,6 +189,7 @@ export function TempoIntegralizacaoContent({
       },
       exportAccessor: (row) => getLevelFromPercent(row.elapsedPercent),
       header: 'Nível',
+      tooltip: 'Nível de risco baseado no percentual de tempo já decorrido',
     },
     {
       accessorKey: 'ingressDate',
@@ -195,6 +197,7 @@ export function TempoIntegralizacaoContent({
       className: 'hidden sm:table-cell',
       exportAccessor: (row) => formatDate(row.ingressDate),
       header: 'Ingresso',
+      tooltip: 'Data de ingresso do estudante no curso',
     },
     {
       accessorKey: 'limitEndDate',
@@ -202,6 +205,7 @@ export function TempoIntegralizacaoContent({
       className: 'hidden sm:table-cell',
       exportAccessor: (row) => formatDate(row.limitEndDate),
       header: 'Limite Máx.',
+      tooltip: 'Data limite máxima para integralização do curso',
     },
     {
       accessorKey: 'remainingDays',
@@ -228,6 +232,7 @@ export function TempoIntegralizacaoContent({
       },
       header: 'Tempo Restante',
       sortable: true,
+      tooltip: 'Dias restantes até o limite máximo de integralização',
     },
     {
       accessorKey: 'elapsedPercent',
@@ -256,6 +261,7 @@ export function TempoIntegralizacaoContent({
       exportType: 'number',
       header: 'Tempo decorrido',
       sortable: true,
+      tooltip: 'Percentual do tempo total de integralização já decorrido',
     },
     {
       accessorKey: 'acoes',
@@ -277,6 +283,7 @@ export function TempoIntegralizacaoContent({
       className: 'w-15',
       header: 'Ação',
       headerClassName: 'w-15',
+      tooltip: 'Visualizar perfil completo do estudante',
     },
   ]
 
