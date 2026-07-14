@@ -41,7 +41,6 @@ export default function TempoIntegralizacaoLoading() {
         <Skeleton className="h-9 w-44 rounded-lg" />
         <Skeleton className="h-9 w-44 rounded-lg" />
         <Skeleton className="h-9 w-44 rounded-lg" />
-        <Skeleton className="h-9 w-32 rounded-lg" />
       </div>
 
       {/* Export Button Skeleton */}

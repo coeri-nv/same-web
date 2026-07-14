@@ -42,7 +42,7 @@ export default function StudentsLoading() {
       <div className="rounded-xl border">
         {/* Table Header */}
         <div className="flex items-center gap-4 border-b px-4 py-3">
-          {Array.from({ length: 6 }).map((_, i) => (
+          {Array.from({ length: 7 }).map((_, i) => (
             <Skeleton className="h-4 flex-1" key={i} />
           ))}
         </div>
@@ -59,6 +59,7 @@ export default function StudentsLoading() {
             </div>
             <Skeleton className="h-3.5 w-36 flex-1" />
             <Skeleton className="h-5 w-20 flex-1 rounded-full" />
+            <Skeleton className="h-3.5 w-28 flex-1" />
             <Skeleton className="h-3.5 w-28 flex-1" />
             <Skeleton className="h-3.5 w-28 flex-1" />
             <Skeleton className="h-8 w-8 flex-1 rounded-lg" />

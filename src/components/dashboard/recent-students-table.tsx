@@ -40,7 +40,7 @@ export function RecentStudentsTable({ students }: RecentStudentsTableProps) {
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-sm font-medium">Últimos Estudantes Atualizados</CardTitle>
+        <CardTitle className="text-sm font-medium">Últimas Alterações de Situação</CardTitle>
         <Button asChild className="gap-1 text-xs" size="sm" variant="ghost">
           <Link href={routes.estudantes}>
             Ver todos

@@ -78,7 +78,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
     let totalMatriculas = 0
     let emCurso = 0
     let trancados = 0
-    let concluintes = 0
+    let integralizados = 0
     const cursosSet = new Set<string>()
 
     for (const student of students) {
@@ -86,16 +86,16 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
         totalMatriculas++
         cursosSet.add(matricula.curso.nome)
 
-        if (matricula.situacao === 'Cursando') emCurso++
+        if (matricula.situacao === 'Em curso') emCurso++
         else if (matricula.situacao === 'Trancado') trancados++
-        else if (matricula.situacao === 'Concluinte') concluintes++
+        else if (matricula.situacao === 'Integralizado em fase escolar') integralizados++
       }
     }
 
     return {
-      concluintes,
       cursosDistintos: cursosSet.size,
       emCurso,
+      integralizados,
       totalEstudantes: students.length,
       totalMatriculas,
       trancados,
@@ -209,7 +209,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
       header: 'Situação',
       sortable: true,
       sortValue: (row) => row.matricula.situacao,
-      tooltip: 'Situação atual da matrícula (Cursando, Trancado, Concluinte)',
+      tooltip: 'Situação atual da matrícula (Em curso, Trancado, Integralizado, etc.)',
     },
     {
       accessorKey: 'matricula.integralizacaoPorcentagemDisciplinas',
@@ -243,6 +243,25 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
       sortable: true,
       sortValue: (row) => row.matricula.dataProvavelConclusao ?? '',
       tooltip: 'Data prevista para conclusão do curso',
+    },
+    {
+      accessorKey: 'matricula.ultimaModificacaoStatus',
+      cell: (row) => {
+        if (!row.matricula.ultimaModificacaoStatus) {
+          return <span className="text-muted-foreground text-xs">—</span>
+        }
+        const date = new Date(row.matricula.ultimaModificacaoStatus)
+        return (
+          <span className="text-muted-foreground text-xs">{date.toLocaleDateString('pt-BR')}</span>
+        )
+      },
+      className: 'hidden lg:table-cell text-muted-foreground',
+      exportAccessor: (row) => row.matricula.ultimaModificacaoStatus,
+      exportType: 'date',
+      header: 'Última Alteração',
+      sortable: true,
+      sortValue: (row) => row.matricula.ultimaModificacaoStatus,
+      tooltip: 'Data da última alteração na situação da matrícula',
     },
     {
       accessorKey: 'acoes',
@@ -322,11 +341,11 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
             variant="amber"
           />
           <StatsCard
-            description={`${stats.concluintes} matrícula${stats.concluintes !== 1 ? 's' : ''} em conclusão`}
+            description={`${stats.integralizados} matrícula${stats.integralizados !== 1 ? 's' : ''} integralizada${stats.integralizados !== 1 ? 's' : ''}`}
             icon={GraduationCap}
-            title="Concluintes"
-            tooltip="Matrículas em fase de conclusão do curso"
-            value={stats.concluintes}
+            title="Integralizados"
+            tooltip="Matrículas com situação Integralizado em fase escolar"
+            value={stats.integralizados}
             variant="blue"
           />
         </div>
@@ -366,7 +385,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
                       </span>
                     </TooltipTrigger>
                     <TooltipContent className="text-xs" side="top">
-                      Filtrar por situação do vínculo (Cursando, Trancado, Concluinte)
+                      Filtrar por situação da matrícula (Em curso, Trancado, Integralizado, etc.)
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>

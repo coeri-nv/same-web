@@ -9,20 +9,33 @@ import type { ApiEstudanteDTO as Student } from '@/types/api'
 import { flattenStudentVinculos } from '@/lib/utils'
 
 interface StudentsByCourseProps {
+  maxBars?: number
   students: Student[]
 }
 
-export function StudentsByCourse({ students }: StudentsByCourseProps) {
+export function StudentsByCourse({ maxBars = 8, students }: StudentsByCourseProps) {
   const data = useMemo(() => {
     const rows = flattenStudentVinculos(students)
     const counts: Record<string, number> = {}
     rows.forEach((row) => {
       counts[row.vinculo.curso.nome] = (counts[row.vinculo.curso.nome] || 0) + 1
     })
-    return Object.entries(counts)
+    const sorted = Object.entries(counts)
       .map(([name, value]) => ({ name: name.split(' em ')[1] || name, value }))
       .sort((a, b) => b.value - a.value)
-  }, [students])
+
+    // Limit bars: top N as individual bars, rest grouped as "Outros"
+    if (sorted.length > maxBars) {
+      const top = sorted.slice(0, maxBars)
+      const outros = sorted.slice(maxBars).reduce((acc, item) => acc + item.value, 0)
+      if (outros > 0) {
+        top.push({ name: 'Outros', value: outros })
+      }
+      return top
+    }
+
+    return sorted
+  }, [maxBars, students])
 
   const { theme } = useTheme()
   const isDarkMode = theme === 'dark'

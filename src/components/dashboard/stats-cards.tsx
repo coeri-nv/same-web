@@ -20,11 +20,10 @@ interface StatsCardsProps {
 }
 
 const TOOLTIPS: Record<string, string> = {
-  Concluintes:
-    'Matrículas em fase de conclusão (TCC, Estágio ou Atividades Complementares pendentes)',
-  'Em Curso': 'Matrículas com situação Cursando atualmente',
+  'Em Curso': 'Matrículas com situação Em curso atualmente',
   'Integralização < 50%': 'Matrículas com menos de 50% das disciplinas integralizadas',
   'Integralização > 75%': 'Matrículas com mais de 75% das disciplinas integralizadas',
+  Integralizado: 'Matrículas com situação Integralizado em fase escolar',
   'Total de Matrículas': 'Quantidade total de matrículas ativas no sistema',
   Trancados: 'Matrículas com situação Trancado',
 }
@@ -34,16 +33,16 @@ export function StatsCards({ students }: StatsCardsProps) {
     let total = 0
     let emCurso = 0
     let trancados = 0
-    let concluintes = 0
+    let integralizados = 0
     let abaixo50 = 0
     let acima75 = 0
 
     for (const student of students) {
       for (const matricula of student.matriculas) {
         total++
-        if (matricula.situacao === 'Cursando') emCurso++
+        if (matricula.situacao === 'Em curso') emCurso++
         else if (matricula.situacao === 'Trancado') trancados++
-        else if (matricula.situacao === 'Concluinte') concluintes++
+        else if (matricula.situacao === 'Integralizado em fase escolar') integralizados++
 
         if (matricula.integralizacaoPorcentagemDisciplinas < 50) abaixo50++
         if (matricula.integralizacaoPorcentagemDisciplinas >= 75) acima75++
@@ -71,8 +70,8 @@ export function StatsCards({ students }: StatsCardsProps) {
       },
       {
         icon: GraduationCap,
-        title: 'Concluintes',
-        value: concluintes,
+        title: 'Integralizado',
+        value: integralizados,
         variant: 'blue' as const,
       },
       {

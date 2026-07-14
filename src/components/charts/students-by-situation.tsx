@@ -7,12 +7,12 @@ import type { ApiEstudanteDTO as Student } from '@/types/api'
 
 import { flattenStudentVinculos } from '@/lib/utils'
 
-const COLORS = {
-  Concluinte: '#3b82f6',
-  Cursando: '#22c55e',
-  Evadido: '#ef4444',
-  Formado: '#8b5cf6',
-  Jubilado: '#6b7280',
+const COLORS: Record<string, string> = {
+  'Aluno especial': '#ec4899',
+  'Em curso': '#22c55e',
+  'Integralizado em fase escolar': '#3b82f6',
+  Ouvinte: '#14b8a6',
+  'Regime domiciliar': '#8b5cf6',
   Trancado: '#f59e0b',
 }
 
