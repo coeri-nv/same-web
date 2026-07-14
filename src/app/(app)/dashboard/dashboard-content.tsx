@@ -91,7 +91,7 @@ export function DashboardContent({
                 </TooltipProvider>
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pb-12 md:pb-24 xl:pb-18 2xl:pb-14">
               <StudentsBySituation students={students} />
             </CardContent>
           </Card>
@@ -138,7 +138,7 @@ export function DashboardContent({
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <StudentsByCourse students={students} />
+              <StudentsByCourse maxBars={5} students={students} />
             </CardContent>
           </Card>
 
