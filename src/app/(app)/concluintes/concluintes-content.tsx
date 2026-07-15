@@ -7,12 +7,14 @@ import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
 import type { StudentVinculoRow } from '@/lib/utils'
+import type { ApiEstudanteDTO as Student } from '@/types/api'
 
 import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
 import { ObservationCard } from '@/components/observation-card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
+import { ErrorBanner } from '@/components/ui/error-banner'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
@@ -20,12 +22,28 @@ import { PageHeader } from '@/components/ui/page-header'
 import { StatsCard } from '@/components/ui/stats-card'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { dynamicRoutes } from '@/config/routes'
+import { useApiStudents } from '@/hooks/use-api-students'
 import { useExport } from '@/hooks/use-export'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
-import { students } from '@/lib/mocks/students'
 import { cn, flattenStudentVinculos } from '@/lib/utils'
 
-export function ConcluintesContent() {
+interface ConcluintesContentProps {
+  fetchError?: boolean
+  students: Student[]
+}
+
+export function ConcluintesContent({
+  fetchError,
+  students: initialStudents,
+}: ConcluintesContentProps) {
+  const {
+    error,
+    errorDetails,
+    errorMessage,
+    loading: refetching,
+    refetch,
+    students,
+  } = useApiStudents({ initialError: fetchError, initialStudents })
   const [nameFilter, setNameFilter] = useQueryState('nome', parseAsString.withDefault(''))
   const [courseFilter, setCourseFilter] = useQueryState('curso', parseAsString.withDefault('all'))
   const [periodFilter, setPeriodFilter] = useQueryState('periodo', parseAsString.withDefault('all'))
@@ -39,12 +57,19 @@ export function ConcluintesContent() {
     parseAsString.withDefault('all'),
   )
 
-  /** Flatten all matrículas, then filter to Concluinte status + user filters */
-  const filteredRows = useMemo(() => {
-    return flattenStudentVinculos(students)
-      .filter((row) => {
-        if (row.vinculo.situacao !== 'Concluinte') return false
+  /**
+   * Pre-computed list of all "concluinte" rows (students in their last period).
+   * Used for filter options derivation.
+   */
+  const allConcluintes = useMemo(
+    () => flattenStudentVinculos(students).filter(isUltimoPeriodo),
+    [students],
+  )
 
+  /** Flatten all matrículas, then keep only students in their last period + apply user filters */
+  const filteredRows = useMemo(() => {
+    return allConcluintes
+      .filter((row) => {
         if (nameFilter && !row.student.nome.toLowerCase().includes(nameFilter.toLowerCase())) {
           return false
         }
@@ -61,32 +86,44 @@ export function ConcluintesContent() {
         return true
       })
       .sort((a, b) => a.student.nome.localeCompare(b.student.nome, 'pt-BR'))
-  }, [nameFilter, courseFilter, periodFilter, tccFilter, estagioFilter, atividadeFilter])
+  }, [
+    allConcluintes,
+    nameFilter,
+    courseFilter,
+    periodFilter,
+    tccFilter,
+    estagioFilter,
+    atividadeFilter,
+  ])
 
-  // Compute filter options from matrícula-level data
+  // Compute filter options from the "concluinte" rows only
   const filterOptions = useMemo(() => {
     const tccSet = new Set<string>()
     const estagioSet = new Set<string>()
     const atividadeSet = new Set<string>()
     const periodSet = new Set<string>()
+    const courseSet = new Set<string>()
 
-    for (const row of flattenStudentVinculos(students)) {
-      if (row.vinculo.situacao !== 'Concluinte') continue
+    for (const row of allConcluintes) {
       tccSet.add(String(row.vinculo.tcc))
       estagioSet.add(String(row.vinculo.estagio))
       atividadeSet.add(String(row.vinculo.atividadeComplementar))
       periodSet.add(row.vinculo.periodoEntrada)
+      courseSet.add(row.vinculo.curso.nome)
     }
 
     return {
       atividadeOptions: [...atividadeSet].map((v) => ({ label: v, value: v })),
+      courseOptions: [...courseSet]
+        .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+        .map((c) => ({ label: c, value: c })),
       estagioOptions: [...estagioSet].map((v) => ({ label: v, value: v })),
       periodOptions: [...periodSet]
         .sort((a, b) => b.localeCompare(a))
         .map((p) => ({ label: p, value: p })),
       tccOptions: [...tccSet].map((v) => ({ label: v, value: v })),
     }
-  }, [])
+  }, [allConcluintes])
 
   // Stats based on filtered rows (counting matrículas, not students)
   const stats = useMemo(() => {
@@ -262,6 +299,16 @@ export function ConcluintesContent() {
         title="Concluintes"
       />
 
+      {/* Error banner with structured details */}
+      {error && (
+        <ErrorBanner
+          error={errorDetails}
+          loading={refetching}
+          message={!errorDetails ? errorMessage : undefined}
+          onRetry={refetch}
+        />
+      )}
+
       <FadeIn delay={50}>
         <ObservationCard>
           <p>
@@ -323,7 +370,11 @@ export function ConcluintesContent() {
 
       <FadeIn delay={150}>
         <FilterBar
-          courseFilter={{ onChange: setCourseFilter, value: courseFilter }}
+          courseFilter={{
+            onChange: setCourseFilter,
+            options: filterOptions.courseOptions,
+            value: courseFilter,
+          }}
           customFilters={[
             {
               icon: FileText,
@@ -331,8 +382,8 @@ export function ConcluintesContent() {
               onChange: setTccFilter,
               options: [
                 { label: 'Todos', value: 'all' },
-                { label: 'true', value: 'true' },
-                { label: 'false', value: 'false' },
+                { label: '✓ Concluído', value: 'true' },
+                { label: 'Pendente', value: 'false' },
               ],
               placeholder: 'TCC',
               value: tccFilter,
@@ -343,8 +394,8 @@ export function ConcluintesContent() {
               onChange: setEstagioFilter,
               options: [
                 { label: 'Todos', value: 'all' },
-                { label: 'true', value: 'true' },
-                { label: 'false', value: 'false' },
+                { label: '✓ Concluído', value: 'true' },
+                { label: 'Pendente', value: 'false' },
               ],
               placeholder: 'Estágio',
               value: estagioFilter,
@@ -355,8 +406,8 @@ export function ConcluintesContent() {
               onChange: setAtividadeFilter,
               options: [
                 { label: 'Todos', value: 'all' },
-                { label: 'true', value: 'true' },
-                { label: 'false', value: 'false' },
+                { label: '✓ Concluído', value: 'true' },
+                { label: 'Pendente', value: 'false' },
               ],
               placeholder: 'Ativ. Complementar',
               value: atividadeFilter,
@@ -389,7 +440,13 @@ export function ConcluintesContent() {
 
       <FadeIn delay={200}>
         <div className="flex items-center justify-end">
-          <ExportButton fileName="concluintes" loading={exportLoading} onExport={handleExport} />
+          <ExportButton
+            fileName="concluintes"
+            loading={exportLoading}
+            onExport={handleExport}
+            onRefresh={refetch}
+            refreshing={refetching}
+          />
         </div>
       </FadeIn>
 
@@ -397,10 +454,23 @@ export function ConcluintesContent() {
         <DataTable
           columns={columns}
           data={filteredRows}
-          emptyMessage="Nenhum concluinte encontrado."
+          emptyMessage={
+            students.length === 0
+              ? 'Nenhum concluinte encontrado.'
+              : 'Nenhum resultado para os filtros aplicados.'
+          }
           keyExtractor={(row) => row.rowKey}
         />
       </FadeIn>
     </div>
   )
+}
+
+/**
+ * A student is considered "concluinte" when their current period (periodoAtual)
+ * is at or beyond the normal completion period (prazoIntegralizacaoSemestres)
+ * of their course — i.e., they are in their final semester.
+ */
+function isUltimoPeriodo(row: StudentVinculoRow): boolean {
+  return row.vinculo.periodoAtual >= row.vinculo.curso.prazoIntegralizacaoSemestres
 }

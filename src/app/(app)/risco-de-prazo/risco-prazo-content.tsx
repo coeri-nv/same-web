@@ -46,12 +46,21 @@ export function RiscoPrazoContent() {
   const [courseFilter, setCourseFilter] = useQueryState('curso', parseAsString.withDefault('all'))
   const [periodFilter, setPeriodFilter] = useQueryState('periodo', parseAsString.withDefault('all'))
 
-  const periodOptions = useMemo(() => {
+  const filterOptions = useMemo(() => {
     const periodSet = new Set<string>()
+    const courseSet = new Set<string>()
     for (const row of flattenStudentVinculos(students)) {
       periodSet.add(row.vinculo.periodoEntrada)
+      courseSet.add(row.vinculo.curso.nome)
     }
-    return [...periodSet].sort((a, b) => b.localeCompare(a)).map((p) => ({ label: p, value: p }))
+    return {
+      courseOptions: [...courseSet]
+        .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+        .map((c) => ({ label: c, value: c })),
+      periodOptions: [...periodSet]
+        .sort((a, b) => b.localeCompare(a))
+        .map((p) => ({ label: p, value: p })),
+    }
   }, [])
 
   const cursoMap = useMemo(() => getCursoMap(cursosMock), [])
@@ -255,7 +264,11 @@ export function RiscoPrazoContent() {
 
       <FadeIn delay={150}>
         <FilterBar
-          courseFilter={{ onChange: setCourseFilter, value: courseFilter }}
+          courseFilter={{
+            onChange: setCourseFilter,
+            options: filterOptions.courseOptions,
+            value: courseFilter,
+          }}
           hasActiveFilters={search !== '' || courseFilter !== 'all' || periodFilter !== 'all'}
           nameFilter={{ onChange: setSearch, value: search }}
           onClear={() => {
@@ -265,7 +278,7 @@ export function RiscoPrazoContent() {
           }}
           periodFilter={{
             onChange: setPeriodFilter,
-            options: periodOptions,
+            options: filterOptions.periodOptions,
             value: periodFilter,
           }}
         />

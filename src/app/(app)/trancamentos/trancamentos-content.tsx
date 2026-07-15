@@ -66,7 +66,15 @@ export function TrancamentosContent({
       )}
 
       <FadeIn delay={50}>
-        <SuspensionTable semestres={calendarios} students={students} />
+        <SuspensionTable
+          onRefresh={() => {
+            void refetchStudents()
+            void refetchCalendarios()
+          }}
+          refreshing={refetchingStudents || refetchingCalendarios}
+          semestres={calendarios}
+          students={students}
+        />
       </FadeIn>
     </div>
   )

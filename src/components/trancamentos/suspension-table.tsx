@@ -43,6 +43,10 @@ interface SuspensionProgressBarProps {
 type SuspensionStatus = 'active' | 'expired' | 'expiring'
 
 interface SuspensionTableProps {
+  /** Callback to refresh data from the API */
+  onRefresh?: () => void
+  /** Whether a refresh is in progress */
+  refreshing?: boolean
   semestres: CalendarioSemestre[]
   students: Student[]
 }
@@ -67,7 +71,12 @@ interface SuspensionVinculoRow {
   vinculo: StudentEnrollment
 }
 
-export function SuspensionTable({ semestres, students }: SuspensionTableProps) {
+export function SuspensionTable({
+  onRefresh,
+  refreshing,
+  semestres,
+  students,
+}: SuspensionTableProps) {
   const [search, setSearch] = useQueryState('nome', parseAsString.withDefault(''))
   const [semestreFilter, setSemestreFilter] = useQueryState(
     'semestre',
@@ -92,13 +101,23 @@ export function SuspensionTable({ semestres, students }: SuspensionTableProps) {
       })
   }, [semestres, students])
 
-  // Derive period options dynamically from all students
+  // Derive period and course options dynamically from all students
   const periodOptions = useMemo(() => {
     const periodSet = new Set<string>()
     for (const row of flattenStudentVinculos(students)) {
       periodSet.add(row.vinculo.periodoEntrada)
     }
     return [...periodSet].sort((a, b) => b.localeCompare(a)).map((p) => ({ label: p, value: p }))
+  }, [students])
+
+  const courseOptions = useMemo(() => {
+    const courseSet = new Set<string>()
+    for (const row of flattenStudentVinculos(students)) {
+      courseSet.add(row.vinculo.curso.nome)
+    }
+    return [...courseSet]
+      .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+      .map((c) => ({ label: c, value: c }))
   }, [students])
 
   // Unique semester names for the filter dropdown, sorted reverse chronologically
@@ -397,7 +416,11 @@ export function SuspensionTable({ semestres, students }: SuspensionTableProps) {
       {/* Filters */}
       <FadeIn delay={100}>
         <FilterBar
-          courseFilter={{ onChange: setCourseFilter, value: courseFilter }}
+          courseFilter={{
+            onChange: setCourseFilter,
+            options: courseOptions,
+            value: courseFilter,
+          }}
           customFilters={[
             {
               icon: CalendarRange,
@@ -450,7 +473,13 @@ export function SuspensionTable({ semestres, students }: SuspensionTableProps) {
       {/* Table */}
       <FadeIn delay={150}>
         <div className="flex items-center justify-end">
-          <ExportButton fileName="trancamentos" loading={exportLoading} onExport={handleExport} />
+          <ExportButton
+            fileName="trancamentos"
+            loading={exportLoading}
+            onExport={handleExport}
+            onRefresh={onRefresh}
+            refreshing={refreshing}
+          />
         </div>
       </FadeIn>
 

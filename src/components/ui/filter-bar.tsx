@@ -32,6 +32,8 @@ interface FilterBarProps {
   className?: string
   courseFilter?: {
     onChange: (value: string) => void
+    /** Options for the course dropdown. Falls back to mock data if not provided. */
+    options?: FilterOption[]
     value: string
   }
   customFilters?: CustomFilter[]
@@ -77,7 +79,11 @@ export function FilterBar({
   onClear,
   periodFilter,
 }: FilterBarProps) {
-  const courseOptions = useMemo(() => cursos.map((c) => ({ label: c.nome, value: c.nome })), [])
+  const courseOptions = useMemo(() => {
+    // Use provided options from parent (e.g., from API data), or fall back to mock data
+    if (courseFilter?.options) return courseFilter.options
+    return cursos.map((c) => ({ label: c.nome, value: c.nome }))
+  }, [courseFilter?.options])
 
   // Compute visible filter count for grid layout
   const filterCount =
