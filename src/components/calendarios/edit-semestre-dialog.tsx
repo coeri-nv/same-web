@@ -1,7 +1,7 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Pencil } from 'lucide-react'
+import { Loader2, Pencil } from 'lucide-react'
 import * as React from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -29,18 +29,22 @@ import {
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
-const formSchema = z.object({
-  data_fim: z.string().min(1, 'Data de fim é obrigatória'),
-  data_inicio: z.string().min(1, 'Data de início é obrigatória'),
-  nome: z
-    .string()
-    .min(1, 'Nome do semestre é obrigatório')
-    .regex(/^\d{4}\/\d$/, 'Formato inválido. Use ex: 2026/1'),
-})
+const formSchema = z
+  .object({
+    data_fim: z.string().min(1, 'Data de fim é obrigatória'),
+    data_inicio: z.string().min(1, 'Data de início é obrigatória'),
+    nome: z
+      .string()
+      .min(1, 'Nome do semestre é obrigatório')
+      .regex(/^\d{4}\/\d$/, 'Formato inválido. Use ex: 2026/1'),
+  })
+  .refine((data) => data.data_fim > data.data_inicio, {
+    message: 'Data de término deve ser posterior à data de início',
+    path: ['data_fim'],
+  })
 
 interface EditSemestreDialogProps {
-  onDelete?: (id: string) => void
-  onSave?: (data: CalendarioSemestre) => void
+  onSave?: (data: CalendarioSemestre) => Promise<void>
   semestre?: CalendarioSemestre
 }
 
@@ -52,8 +56,9 @@ const defaultValues: FormValues = {
   nome: '',
 }
 
-export function EditSemestreDialog({ onDelete, onSave, semestre }: EditSemestreDialogProps) {
+export function EditSemestreDialog({ onSave, semestre }: EditSemestreDialogProps) {
   const [open, setOpen] = React.useState(false)
+  const [saving, setSaving] = React.useState(false)
   const isEditing = !!semestre
 
   const form = useForm<FormValues>({
@@ -67,20 +72,21 @@ export function EditSemestreDialog({ onDelete, onSave, semestre }: EditSemestreD
       : defaultValues,
   })
 
-  function onSubmit(data: FormValues) {
-    onSave?.({
-      data_fim: data.data_fim,
-      data_inicio: data.data_inicio,
-      id: semestre?.id ?? crypto.randomUUID(),
-      nome: data.nome,
-    })
-    setOpen(false)
-  }
-
-  function handleDelete() {
-    if (semestre && onDelete) {
-      onDelete(semestre.id)
+  async function onSubmit(data: FormValues) {
+    if (!onSave) return
+    setSaving(true)
+    try {
+      await onSave({
+        data_fim: data.data_fim,
+        data_inicio: data.data_inicio,
+        id: semestre?.id ?? crypto.randomUUID(),
+        nome: data.nome,
+      })
       setOpen(false)
+    } catch {
+      // Error already handled by the parent (showApiErrorToast)
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -110,8 +116,15 @@ export function EditSemestreDialog({ onDelete, onSave, semestre }: EditSemestreD
           <Tooltip>
             <TooltipTrigger asChild>
               <DialogTrigger asChild>
-                <Button className="gap-1.5 text-xs" size="sm">
-                  + Novo Semestre
+                <Button className="gap-1.5 text-xs" disabled={saving} size="sm">
+                  {saving ? (
+                    <>
+                      <Loader2 className="size-3.5 animate-spin" />
+                      Salvando...
+                    </>
+                  ) : (
+                    '+ Novo Semestre'
+                  )}
                 </Button>
               </DialogTrigger>
             </TooltipTrigger>
@@ -140,7 +153,7 @@ export function EditSemestreDialog({ onDelete, onSave, semestre }: EditSemestreD
                 <FormItem>
                   <FormLabel>Semestre</FormLabel>
                   <FormControl>
-                    <Input placeholder="Ex: 2026/1" {...field} />
+                    <Input disabled={saving} placeholder="Ex: 2026/1" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -155,7 +168,7 @@ export function EditSemestreDialog({ onDelete, onSave, semestre }: EditSemestreD
                   <FormItem>
                     <FormLabel>Data de Início</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} />
+                      <Input disabled={saving} type="date" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -169,7 +182,7 @@ export function EditSemestreDialog({ onDelete, onSave, semestre }: EditSemestreD
                   <FormItem>
                     <FormLabel>Data de Término</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} />
+                      <Input disabled={saving} type="date" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -178,20 +191,26 @@ export function EditSemestreDialog({ onDelete, onSave, semestre }: EditSemestreD
             </div>
 
             <DialogFooter className="gap-2 pt-2">
-              {isEditing && onDelete && (
-                <Button
-                  className="mr-auto"
-                  onClick={handleDelete}
-                  type="button"
-                  variant="destructive"
-                >
-                  Excluir
-                </Button>
-              )}
-              <Button onClick={() => setOpen(false)} type="button" variant="outline">
+              <Button
+                disabled={saving}
+                onClick={() => setOpen(false)}
+                type="button"
+                variant="outline"
+              >
                 Cancelar
               </Button>
-              <Button type="submit">{isEditing ? 'Salvar Alterações' : 'Adicionar'}</Button>
+              <Button disabled={saving} type="submit">
+                {saving ? (
+                  <>
+                    <Loader2 className="size-3.5 animate-spin" />
+                    Salvando...
+                  </>
+                ) : isEditing ? (
+                  'Salvar Alterações'
+                ) : (
+                  'Adicionar'
+                )}
+              </Button>
             </DialogFooter>
           </form>
         </Form>

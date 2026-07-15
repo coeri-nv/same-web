@@ -2,59 +2,88 @@
 
 import { CalendarRange, ListFilter } from 'lucide-react'
 import { parseAsString, useQueryState } from 'nuqs'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
+import type { CalendarioSemestre } from '@/types'
 
+import { DeleteSemestreDialog } from '@/components/calendarios/delete-semestre-dialog'
 import { EditSemestreDialog } from '@/components/calendarios/edit-semestre-dialog'
 import { DataTable } from '@/components/ui/data-table'
+import { ErrorBanner } from '@/components/ui/error-banner'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { PageHeader } from '@/components/ui/page-header'
+import { Separator } from '@/components/ui/separator'
 import { StatsCardCompact } from '@/components/ui/stats-card'
+import { useApiCalendarios } from '@/hooks/use-api-calendarios'
 import { useExport } from '@/hooks/use-export'
+import {
+  createCalendarioAction,
+  deleteCalendarioAction,
+  updateCalendarioAction,
+} from '@/lib/actions/calendarios'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
-import { semestres as initialSemestres } from '@/lib/mocks/calendars'
+import { showApiErrorToast } from '@/lib/toast-errors'
 import { cn } from '@/lib/utils'
 
-interface CalendarioSemestre {
-  data_fim: string
-  data_inicio: string
-  id: string
-  nome: string
+interface CalendariosContentProps {
+  fetchError?: boolean
+  initialCalendarios: CalendarioSemestre[]
 }
 
-export function CalendariosContent() {
-  const [semestres, setSemestres] = useState<CalendarioSemestre[]>(initialSemestres)
+export function CalendariosContent({ fetchError, initialCalendarios }: CalendariosContentProps) {
+  const {
+    calendarios,
+    error,
+    errorDetails,
+    errorMessage,
+    loading: refetching,
+    refetch,
+  } = useApiCalendarios({ initialCalendarios, initialError: fetchError })
+
   const [nameFilter, setNameFilter] = useQueryState('nome', parseAsString.withDefault(''))
   const [statusFilter, setStatusFilter] = useQueryState('status', parseAsString.withDefault('all'))
 
-  function handleSave(data: CalendarioSemestre) {
-    setSemestres((prev) => {
-      const index = prev.findIndex((s) => s.id === data.id)
-      if (index >= 0) {
-        const updated = [...prev]
-        updated[index] = data
-        return updated
-      }
-      return [...prev, data]
-    })
+  async function handleSave(data: CalendarioSemestre) {
+    const isNew = !calendarios.find((s) => s.id === data.id)
+    const result = isNew
+      ? await createCalendarioAction({
+          data_fim: data.data_fim,
+          data_inicio: data.data_inicio,
+          nome: data.nome,
+        })
+      : await updateCalendarioAction(data.id, data)
+
+    if (!result.success) {
+      showApiErrorToast(result.error, { fallbackMessage: 'Erro ao salvar semestre' })
+      throw new Error(result.errorMessage ?? 'Erro ao salvar semestre')
+    }
+
+    await refetch()
   }
 
-  function handleDelete(id: string) {
-    setSemestres((prev) => prev.filter((s) => s.id !== id))
+  async function handleDelete(id: string) {
+    const result = await deleteCalendarioAction(id)
+
+    if (!result.success) {
+      showApiErrorToast(result.error, { fallbackMessage: 'Erro ao excluir semestre' })
+      throw new Error(result.errorMessage ?? 'Erro ao excluir semestre')
+    }
+
+    await refetch()
   }
 
   const sortedSemestres = useMemo(() => {
-    return [...semestres]
+    return [...calendarios]
       .filter((s) => {
         if (nameFilter && !s.nome.toLowerCase().includes(nameFilter.toLowerCase())) return false
         if (statusFilter !== 'all' && getSemestreStatus(s) !== statusFilter) return false
         return true
       })
       .sort((a, b) => b.nome.localeCompare(a.nome))
-  }, [semestres, nameFilter, statusFilter])
+  }, [calendarios, nameFilter, statusFilter])
 
   const total = sortedSemestres.length
   const activeCount = sortedSemestres.filter((s) => getSemestreStatus(s) === 'active').length
@@ -138,11 +167,15 @@ export function CalendariosContent() {
     {
       accessorKey: 'acoes',
       cell: (row) => (
-        <EditSemestreDialog onDelete={handleDelete} onSave={handleSave} semestre={row} />
+        <div className="flex items-center gap-2">
+          <EditSemestreDialog onSave={handleSave} semestre={row} />
+          <Separator className="h-4" orientation="vertical" />
+          <DeleteSemestreDialog onConfirm={handleDelete} semestre={row} />
+        </div>
       ),
-      className: 'w-24',
+      className: 'w-26',
       header: 'Ações',
-      headerClassName: 'w-24',
+      headerClassName: 'w-26',
       tooltip: 'Editar dados do semestre ou excluí-lo do calendário',
     },
   ]
@@ -169,6 +202,7 @@ export function CalendariosContent() {
         <EditSemestreDialog onSave={handleSave} />
       </PageHeader>
 
+      {/* Stats cards */}
       <FadeIn delay={50}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatsCardCompact
@@ -201,6 +235,16 @@ export function CalendariosContent() {
         </div>
       </FadeIn>
 
+      {/* Error banner */}
+      {error && (
+        <ErrorBanner
+          error={errorDetails}
+          loading={refetching}
+          message={!errorDetails ? errorMessage : undefined}
+          onRetry={refetch}
+        />
+      )}
+
       <FadeIn delay={100}>
         <FilterBar
           customFilters={[
@@ -229,7 +273,13 @@ export function CalendariosContent() {
 
       <FadeIn delay={120}>
         <div className="flex items-center justify-end">
-          <ExportButton fileName="calendarios" loading={exportLoading} onExport={handleExport} />
+          <ExportButton
+            fileName="calendarios"
+            loading={exportLoading}
+            onExport={handleExport}
+            onRefresh={refetch}
+            refreshing={refetching}
+          />
         </div>
       </FadeIn>
 

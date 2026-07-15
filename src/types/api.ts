@@ -1,13 +1,15 @@
 /**
- * Tipagens que representam exatamente a resposta da API (camelCase).
- *
- * Fonte única da verdade para `Curso`, `Student`, `StudentEnrollment`,
- * re-exportados via `@/types` com nomes limpos.
+ * Tipagens que representam exatamente a resposta da API para evitar inconsistências entre o backend e o frontend.
  */
 
-// ---------------------------------------------------------------------------
-// Curso
-// ---------------------------------------------------------------------------
+export interface ApiCalendarioDTO {
+  createdAt: string
+  dataFim: string
+  dataInicio: string
+  id: string
+  semestre: string
+  updatedAt: string
+}
 
 export interface ApiCursoDTO {
   createdAt: string
@@ -19,10 +21,6 @@ export interface ApiCursoDTO {
   updatedAt: string
 }
 
-// ---------------------------------------------------------------------------
-// Estudante
-// ---------------------------------------------------------------------------
-
 export interface ApiEstudanteDTO {
   celular: null | string
   createdAt: string
@@ -33,10 +31,6 @@ export interface ApiEstudanteDTO {
   nomeSocial: null | string
   updatedAt: string
 }
-
-// ---------------------------------------------------------------------------
-// Matrícula (vínculo acadêmico)
-// ---------------------------------------------------------------------------
 
 export interface ApiMatriculaDTO {
   atividadeComplementar: boolean
@@ -57,10 +51,6 @@ export interface ApiMatriculaDTO {
   ultimaModificacaoStatus: string
   updatedAt: string
 }
-
-// ---------------------------------------------------------------------------
-// Estrutura de resposta da API
-// ---------------------------------------------------------------------------
 
 export interface ApiResponse<T> {
   data: T
