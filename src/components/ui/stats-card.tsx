@@ -33,6 +33,7 @@ const iconVariants = {
 
 // Compact variant for inline stat cards (like in calendarios)
 interface StatsCardCompactProps {
+  className?: string
   icon: LucideIcon
   title: string
   tooltip?: string
@@ -41,6 +42,7 @@ interface StatsCardCompactProps {
 }
 
 interface StatsCardProps {
+  className?: string
   description?: string
   icon?: LucideIcon
   iconBg?: boolean
@@ -55,6 +57,7 @@ interface StatsCardProps {
 }
 
 export function StatsCard({
+  className,
   description,
   icon: Icon,
   iconBg = true,
@@ -70,7 +73,7 @@ export function StatsCard({
   ) : null
 
   return (
-    <Card>
+    <Card className={cn(className)}>
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardTitle className="text-muted-foreground text-xs font-medium">{title}</CardTitle>
         {tooltip && iconElement ? (
@@ -95,6 +98,7 @@ export function StatsCard({
 }
 
 export function StatsCardCompact({
+  className,
   icon: Icon,
   title,
   tooltip,
@@ -108,7 +112,7 @@ export function StatsCardCompact({
   )
 
   return (
-    <Card>
+    <Card className={cn(className)}>
       <div className="flex items-center gap-3 p-4">
         {tooltip ? (
           <TooltipProvider delayDuration={300}>

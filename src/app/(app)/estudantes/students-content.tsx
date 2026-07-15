@@ -3,9 +3,12 @@
 import {
   BarChart3,
   BookOpen,
+  Ear,
   Eye,
   GraduationCap,
+  Home,
   PauseCircle,
+  Star,
   TrendingUp,
   UserCheck,
   Users,
@@ -73,65 +76,6 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
   const [situacao, setSituacao] = useQueryState('situacao', parseAsString.withDefault('all'))
   const [periodo, setPeriodo] = useQueryState('periodo', parseAsString.withDefault('all'))
 
-  // Compute useful stats from all students (unfiltered)
-  const stats = useMemo(() => {
-    let totalMatriculas = 0
-    let emCurso = 0
-    let trancados = 0
-    let integralizados = 0
-    const cursosSet = new Set<string>()
-
-    for (const student of students) {
-      for (const matricula of student.matriculas) {
-        totalMatriculas++
-        cursosSet.add(matricula.curso.nome)
-
-        if (matricula.situacao === 'Em curso') emCurso++
-        else if (matricula.situacao === 'Trancado') trancados++
-        else if (matricula.situacao === 'Integralizado em fase escolar') integralizados++
-      }
-    }
-
-    return {
-      cursosDistintos: cursosSet.size,
-      emCurso,
-      integralizados,
-      totalEstudantes: students.length,
-      totalMatriculas,
-      trancados,
-    }
-  }, [students])
-
-  // Derive filter options dynamically from data (no mock imports)
-  const filterOptions = useMemo(() => {
-    const cursoSet = new Set<string>()
-    const periodSet = new Set<string>()
-    const situacaoSet = new Set<string>()
-
-    for (const student of students) {
-      for (const matricula of student.matriculas) {
-        cursoSet.add(matricula.curso.nome)
-        periodSet.add(matricula.periodoEntrada)
-        situacaoSet.add(matricula.situacao)
-      }
-    }
-
-    const cursoOptions = [
-      { label: 'Todos os cursos', value: 'all' },
-      ...[...cursoSet]
-        .sort((a, b) => a.localeCompare(b, 'pt-BR'))
-        .map((c) => ({ label: c, value: c })),
-    ]
-    const situacaoOptions = [...situacaoSet]
-      .sort((a, b) => a.localeCompare(b, 'pt-BR'))
-      .map((s) => ({ label: s, value: s }))
-    const periodOptions = [...periodSet]
-      .sort((a, b) => b.localeCompare(a))
-      .map((p) => ({ label: p, value: p }))
-
-    return { cursoOptions, periodOptions, situacaoOptions }
-  }, [students])
-
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const filters = { curso, nome, periodo, situacao }
 
@@ -173,6 +117,73 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
 
     return rows
   }, [filters, students])
+
+  // Compute stats from the filtered (visible) rows only
+  const stats = useMemo(() => {
+    const totalMatriculas = filteredRows.length
+    const estudantesSet = new Set<string>()
+    const cursosSet = new Set<string>()
+    let emCurso = 0
+    let trancados = 0
+    let integralizados = 0
+    let alunoEspecial = 0
+    let ouvinte = 0
+    let regimeDomiciliar = 0
+
+    for (const row of filteredRows) {
+      estudantesSet.add(row.student.id)
+      cursosSet.add(row.matricula.curso.nome)
+
+      if (row.matricula.situacao === 'Em curso') emCurso++
+      else if (row.matricula.situacao === 'Trancado') trancados++
+      else if (row.matricula.situacao === 'Integralizado em fase escolar') integralizados++
+      else if (row.matricula.situacao === 'Aluno especial') alunoEspecial++
+      else if (row.matricula.situacao === 'Ouvinte') ouvinte++
+      else if (row.matricula.situacao === 'Regime domiciliar') regimeDomiciliar++
+    }
+
+    return {
+      alunoEspecial,
+      cursosDistintos: cursosSet.size,
+      emCurso,
+      integralizados,
+      ouvinte,
+      regimeDomiciliar,
+      totalEstudantes: estudantesSet.size,
+      totalMatriculas,
+      trancados,
+    }
+  }, [filteredRows])
+
+  // Derive filter options dynamically from data (no mock imports)
+  const filterOptions = useMemo(() => {
+    const cursoSet = new Set<string>()
+    const periodSet = new Set<string>()
+    const situacaoSet = new Set<string>()
+
+    for (const student of students) {
+      for (const matricula of student.matriculas) {
+        cursoSet.add(matricula.curso.nome)
+        periodSet.add(matricula.periodoEntrada)
+        situacaoSet.add(matricula.situacao)
+      }
+    }
+
+    const cursoOptions = [
+      { label: 'Todos os cursos', value: 'all' },
+      ...[...cursoSet]
+        .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+        .map((c) => ({ label: c, value: c })),
+    ]
+    const situacaoOptions = [...situacaoSet]
+      .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+      .map((s) => ({ label: s, value: s }))
+    const periodOptions = [...periodSet]
+      .sort((a, b) => b.localeCompare(a))
+      .map((p) => ({ label: p, value: p }))
+
+    return { cursoOptions, periodOptions, situacaoOptions }
+  }, [students])
 
   const columns: Column<StudentMatriculaRow>[] = [
     {
@@ -300,7 +311,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
 
       {/* Stats cards */}
       <FadeIn delay={50}>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-5">
           <StatsCard
             description={`${stats.totalEstudantes} estudante${stats.totalEstudantes !== 1 ? 's' : ''} cadastrado${stats.totalEstudantes !== 1 ? 's' : ''}`}
             icon={Users}
@@ -347,6 +358,29 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
             tooltip="Matrículas com situação Integralizado em fase escolar"
             value={stats.integralizados}
             variant="blue"
+          />
+          <StatsCard
+            description={`${stats.totalMatriculas > 0 ? ((stats.alunoEspecial / stats.totalMatriculas) * 100).toFixed(0) : 0}% das matrículas`}
+            icon={Star}
+            title="Aluno Especial"
+            tooltip="Matrículas com situação Aluno especial"
+            value={stats.alunoEspecial}
+            variant="violet"
+          />
+          <StatsCard
+            description={`${stats.totalMatriculas > 0 ? ((stats.ouvinte / stats.totalMatriculas) * 100).toFixed(0) : 0}% das matrículas`}
+            icon={Ear}
+            title="Ouvinte"
+            tooltip="Matrículas com situação Ouvinte"
+            value={stats.ouvinte}
+          />
+          <StatsCard
+            description={`${stats.totalMatriculas > 0 ? ((stats.regimeDomiciliar / stats.totalMatriculas) * 100).toFixed(0) : 0}% das matrículas`}
+            icon={Home}
+            title="Regime Domiciliar"
+            tooltip="Matrículas com situação Regime domiciliar"
+            value={stats.regimeDomiciliar}
+            variant="violet"
           />
         </div>
       </FadeIn>

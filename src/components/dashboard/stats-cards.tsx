@@ -2,6 +2,7 @@
 
 import {
   AlertTriangle,
+  BarChart3,
   GraduationCap,
   PauseCircle,
   TrendingUp,
@@ -12,20 +13,10 @@ import { useMemo } from 'react'
 
 import type { ApiEstudanteDTO as Student } from '@/types/api'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { StatsCard } from '@/components/ui/stats-card'
 
 interface StatsCardsProps {
   students: Student[]
-}
-
-const TOOLTIPS: Record<string, string> = {
-  'Em Curso': 'Matrículas com situação Em curso atualmente',
-  'Integralização < 50%': 'Matrículas com menos de 50% das disciplinas integralizadas',
-  'Integralização > 75%': 'Matrículas com mais de 75% das disciplinas integralizadas',
-  Integralizado: 'Matrículas com situação Integralizado em fase escolar',
-  'Total de Matrículas': 'Quantidade total de matrículas ativas no sistema',
-  Trancados: 'Matrículas com situação Trancado',
 }
 
 export function StatsCards({ students }: StatsCardsProps) {
@@ -51,96 +42,77 @@ export function StatsCards({ students }: StatsCardsProps) {
 
     return [
       {
+        description: `${students.length} estudante${students.length !== 1 ? 's' : ''} cadastrado${students.length !== 1 ? 's' : ''}`,
         icon: Users,
-        title: 'Total de Matrículas',
-        value: total,
+        title: 'Total de Estudantes',
+        tooltip: 'Quantidade de estudantes cadastrados no sistema',
+        value: students.length,
         variant: 'blue' as const,
       },
       {
+        description: `${total} matrícula${total !== 1 ? 's' : ''} ativa${total !== 1 ? 's' : ''}`,
+        icon: BarChart3,
+        title: 'Total de Matrículas',
+        tooltip: 'Quantidade total de matrículas ativas no sistema',
+        value: total,
+        variant: 'violet' as const,
+      },
+      {
+        description: `${total > 0 ? ((emCurso / total) * 100).toFixed(0) : 0}% das matrículas`,
         icon: TrendingUp,
         title: 'Em Curso',
+        tooltip: 'Matrículas com situação Em curso atualmente',
         value: emCurso,
         variant: 'emerald' as const,
       },
       {
+        description: `${total > 0 ? ((trancados / total) * 100).toFixed(0) : 0}% das matrículas`,
         icon: PauseCircle,
         title: 'Trancados',
+        tooltip: 'Matrículas com situação Trancado',
         value: trancados,
         variant: 'amber' as const,
       },
       {
+        description: `${integralizados} matrícula${integralizados !== 1 ? 's' : ''} integralizada${integralizados !== 1 ? 's' : ''}`,
         icon: GraduationCap,
         title: 'Integralizado',
+        tooltip: 'Matrículas com situação Integralizado em fase escolar',
         value: integralizados,
         variant: 'blue' as const,
       },
       {
+        description: `${total > 0 ? ((abaixo50 / total) * 100).toFixed(0) : 0}% das matrículas`,
         icon: AlertTriangle,
         title: 'Integralização < 50%',
+        tooltip: 'Matrículas com menos de 50% das disciplinas integralizadas',
         value: abaixo50,
         variant: 'red' as const,
       },
       {
+        description: `${total > 0 ? ((acima75 / total) * 100).toFixed(0) : 0}% das matrículas`,
         icon: UserCheck,
         title: 'Integralização > 75%',
+        tooltip: 'Matrículas com mais de 75% das disciplinas integralizadas',
         value: acima75,
         variant: 'violet' as const,
       },
     ]
   }, [students])
 
-  const tooltipText = (title: string) => TOOLTIPS[title] ?? ''
-
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-      {stats.map((stat) => {
-        const Icon = stat.icon
-        const tip = tooltipText(stat.title)
-
-        return (
-          <Card className="relative overflow-hidden" key={stat.title}>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-muted-foreground text-xs font-medium">
-                {stat.title}
-              </CardTitle>
-              {tip ? (
-                <TooltipProvider delayDuration={300}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Icon className={`size-4 ${iconClass(stat.variant)}`} />
-                    </TooltipTrigger>
-                    <TooltipContent className="text-xs" side="top">
-                      {tip}
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              ) : (
-                <Icon className={`size-4 ${iconClass(stat.variant)}`} />
-              )}
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stat.value}</div>
-            </CardContent>
-          </Card>
-        )
-      })}
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 2xl:grid-cols-7">
+      {stats.map((stat) => (
+        <StatsCard
+          description={stat.description}
+          icon={stat.icon}
+          key={stat.title}
+          title={stat.title}
+          tooltip={stat.tooltip}
+          value={stat.value}
+          variant={stat.variant}
+        />
+      ))}
     </div>
   )
-}
-
-function iconClass(variant: string) {
-  switch (variant) {
-    case 'amber':
-      return 'text-amber-500'
-    case 'blue':
-      return 'text-blue-500'
-    case 'emerald':
-      return 'text-emerald-500'
-    case 'red':
-      return 'text-red-500'
-    case 'violet':
-      return 'text-violet-500'
-    default:
-      return 'text-muted-foreground'
-  }
 }
