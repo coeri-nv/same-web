@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Clock,
   Eye,
+  HelpCircle,
   ListFilter,
 } from 'lucide-react'
 import Link from 'next/link'
@@ -53,6 +54,8 @@ interface SuspensionTableProps {
 interface SuspensionVinculoRow {
   elapsedDays: number
   endDate: Date
+  /** Whether the semesters used for calculation exist in the calendar */
+  hasSemestre: boolean
   remainingDays: number
   rowKey: string
   semestreFim: string
@@ -101,7 +104,7 @@ export function SuspensionTable({ semestres, students }: SuspensionTableProps) {
   // Unique semester names for the filter dropdown, sorted reverse chronologically
   const semestreOptions = useMemo(() => {
     const nomes = [...new Set(suspensionData.map((s) => s.semestreInicio))]
-    return nomes.sort((a, b) => b.localeCompare(a))
+    return nomes.filter((n) => n !== '—').sort((a, b) => b.localeCompare(a))
   }, [suspensionData])
 
   const filteredData = useMemo(() => {
@@ -199,12 +202,12 @@ export function SuspensionTable({ semestres, students }: SuspensionTableProps) {
       cell: (row) => (
         <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs">
           <Calendar className="size-3" />
-          {formatDate(new Date(row.vinculo.ultimaModificacaoStatus + 'T12:00:00'))}
+          {formatDate(new Date(toDateOnly(row.vinculo.ultimaModificacaoStatus) + 'T12:00:00'))}
         </span>
       ),
       className: 'hidden lg:table-cell',
       exportAccessor: (row) =>
-        formatDate(new Date(row.vinculo.ultimaModificacaoStatus + 'T12:00:00')),
+        formatDate(new Date(toDateOnly(row.vinculo.ultimaModificacaoStatus) + 'T12:00:00')),
       header: 'Data do Trancamento',
       sortable: true,
       sortValue: (row) => row.vinculo.ultimaModificacaoStatus,
@@ -212,57 +215,81 @@ export function SuspensionTable({ semestres, students }: SuspensionTableProps) {
     },
     {
       accessorKey: 'semestreInicio',
-      cell: (row) => (
-        <TooltipProvider delayDuration={300}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div className="flex cursor-default flex-col gap-0.5">
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium">
-                  <CalendarRange className="text-muted-foreground size-3" />
-                  {row.semestreInicio} → {row.semestreFim}
-                </span>
-                <span className="text-muted-foreground text-[10px]">
-                  {formatDate(row.startDate)} — {formatDate(row.endDate)}
-                </span>
-              </div>
-            </TooltipTrigger>
-            <TooltipContent className="text-xs" side="top">
-              <p>
-                <span className="font-medium">Início:</span> {formatDate(row.startDate)} (
-                {row.semestreInicio})
-              </p>
-              <p>
-                <span className="font-medium">Término:</span> {formatDate(row.endDate)} (
-                {row.semestreFim})
-              </p>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      ),
+      cell: (row) => {
+        if (!row.hasSemestre) {
+          return (
+            <div className="flex items-center gap-2">
+              <HelpCircle className="text-muted-foreground/40 size-3.5 shrink-0" />
+              <span className="text-muted-foreground/40 text-xs italic">Sem calendário</span>
+            </div>
+          )
+        }
+
+        return (
+          <TooltipProvider delayDuration={300}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="flex cursor-default flex-col gap-0.5">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium">
+                    <CalendarRange className="text-muted-foreground size-3" />
+                    {row.semestreInicio} → {row.semestreFim}
+                  </span>
+                  <span className="text-muted-foreground text-[10px]">
+                    {formatDate(row.startDate)} — {formatDate(row.endDate)}
+                  </span>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent className="text-xs" side="top">
+                <p>
+                  <span className="font-medium">Início:</span> {formatDate(row.startDate)} (
+                  {row.semestreInicio})
+                </p>
+                <p>
+                  <span className="font-medium">Término:</span> {formatDate(row.endDate)} (
+                  {row.semestreFim})
+                </p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        )
+      },
       className: 'hidden sm:table-cell',
-      exportAccessor: (row) => `${row.semestreInicio} → ${row.semestreFim}`,
+      exportAccessor: (row) =>
+        row.hasSemestre ? `${row.semestreInicio} → ${row.semestreFim}` : 'Sem calendário',
       header: 'Período',
       sortable: true,
       tooltip: 'Período letivo de início e término da vigência do trancamento',
     },
     {
       accessorKey: 'remainingDays',
-      cell: (row) => (
-        <span
-          className={cn(
-            'inline-flex items-center gap-1 text-xs font-medium',
-            row.status === 'expired' && 'text-red-600 dark:text-red-400',
-            row.status === 'expiring' && 'text-amber-600 dark:text-amber-400',
-            row.status === 'active' && 'text-emerald-600 dark:text-emerald-400',
-          )}
-        >
-          <CalendarClock className="size-3" />
-          {row.status === 'expired'
-            ? `Expirado ${formatDays(row.elapsedDays - row.totalDays)}`
-            : formatDays(row.remainingDays)}
-        </span>
-      ),
+      cell: (row) => {
+        if (!row.hasSemestre) {
+          return (
+            <span className="text-muted-foreground/40 inline-flex items-center gap-1 text-xs italic">
+              <HelpCircle className="size-3" />
+              Indisponível
+            </span>
+          )
+        }
+
+        return (
+          <span
+            className={cn(
+              'inline-flex items-center gap-1 text-xs font-medium',
+              row.status === 'expired' && 'text-red-600 dark:text-red-400',
+              row.status === 'expiring' && 'text-amber-600 dark:text-amber-400',
+              row.status === 'active' && 'text-emerald-600 dark:text-emerald-400',
+            )}
+          >
+            <CalendarClock className="size-3" />
+            {row.status === 'expired'
+              ? `Expirado ${formatDays(row.elapsedDays - row.totalDays)}`
+              : formatDays(row.remainingDays)}
+          </span>
+        )
+      },
       exportAccessor: (row) => {
+        if (!row.hasSemestre) return 'Indisponível'
         if (row.status === 'expired') {
           return `Expirado ${formatDays(row.elapsedDays - row.totalDays)}`
         }
@@ -274,15 +301,26 @@ export function SuspensionTable({ semestres, students }: SuspensionTableProps) {
     },
     {
       accessorKey: 'progress',
-      cell: (row) => (
-        <SuspensionProgressBar
-          elapsedDays={row.elapsedDays}
-          status={row.status}
-          totalDays={row.totalDays}
-        />
-      ),
+      cell: (row) => {
+        if (!row.hasSemestre) {
+          return (
+            <span className="text-muted-foreground/40 inline-flex items-center gap-1 text-xs italic">
+              <HelpCircle className="size-3" />—
+            </span>
+          )
+        }
+
+        return (
+          <SuspensionProgressBar
+            elapsedDays={row.elapsedDays}
+            status={row.status}
+            totalDays={row.totalDays}
+          />
+        )
+      },
       className: 'hidden lg:table-cell',
       exportAccessor: (row) => {
+        if (!row.hasSemestre) return 0
         return Math.max(0, Math.min(100, Math.round((row.elapsedDays / row.totalDays) * 100)))
       },
       exportFormat: 'percentage',
@@ -428,15 +466,27 @@ export function SuspensionTable({ semestres, students }: SuspensionTableProps) {
   )
 }
 
+/**
+ * Find the semester that was most recently started on or before the given date.
+ * Skips semesters with anomalous durations (< 30 days).
+ */
 function findSemestreByDate(
   date: Date,
   semestres: CalendarioSemestre[],
 ): CalendarioSemestre | undefined {
-  return semestres.find((s) => {
-    const inicio = new Date(s.data_inicio + 'T12:00:00')
-    const fim = new Date(s.data_fim + 'T12:00:00')
-    return date >= inicio && date <= fim
-  })
+  let bestMatch: CalendarioSemestre | undefined
+  let bestStart = new Date(0)
+
+  for (const s of semestres) {
+    if (!isValidSemestre(s)) continue
+    const inicio = new Date(toDateOnly(s.data_inicio) + 'T12:00:00')
+    if (inicio <= date && inicio >= bestStart) {
+      bestMatch = s
+      bestStart = inicio
+    }
+  }
+
+  return bestMatch
 }
 
 function formatDate(date: Date): string {
@@ -460,68 +510,49 @@ function formatDays(days: number): string {
 }
 
 function getSuspensionInfoFromDate(dateStr: string, semestres: CalendarioSemestre[]) {
-  const suspensionDate = new Date(dateStr + 'T12:00:00')
+  const suspensionDate = new Date(toDateOnly(dateStr) + 'T12:00:00')
   const now = new Date()
 
-  // Sort semesters chronologically for finding the next semester
-  const sortedSemestres = [...semestres].sort(
-    (a, b) =>
-      new Date(a.data_inicio + 'T12:00:00').getTime() -
-      new Date(b.data_inicio + 'T12:00:00').getTime(),
-  )
+  // Sort semesters by name (YYYY/N) which is naturally chronological
+  const sortedSemestres = [...semestres].sort((a, b) => a.nome.localeCompare(b.nome))
 
   // Find the semester that contains the suspension date
   const matchingSemestre = findSemestreByDate(suspensionDate, sortedSemestres)
 
-  let startDate: Date
+  if (!matchingSemestre) {
+    // No calendar semester found — return fallback without calculation
+    return {
+      elapsedDays: 0,
+      endDate: suspensionDate,
+      hasSemestre: false,
+      remainingDays: 0,
+      semestreFim: '—',
+      semestreInicio: '—',
+      startDate: suspensionDate,
+      status: 'active' as SuspensionStatus,
+      totalDays: 0,
+    }
+  }
+
+  const matchingIndex = sortedSemestres.indexOf(matchingSemestre)
+  const nextSemestre = sortedSemestres[matchingIndex + 1]
+
+  // Start from the beginning of the matching semester
+  const startDate = new Date(toDateOnly(matchingSemestre.data_inicio) + 'T12:00:00')
+  const semestreInicio = matchingSemestre.nome
+
   let endDate: Date
-  let semestreInicio: string
   let semestreFim: string
 
-  if (matchingSemestre) {
-    const matchingIndex = sortedSemestres.indexOf(matchingSemestre)
-    const nextSemestre = sortedSemestres[matchingIndex + 1]
-
-    startDate = new Date(matchingSemestre.data_inicio + 'T12:00:00')
-    semestreInicio = matchingSemestre.nome
-
-    if (nextSemestre) {
-      // Trancamento covers 2 consecutive semesters
-      endDate = new Date(nextSemestre.data_fim + 'T12:00:00')
-      semestreFim = nextSemestre.nome
-    } else {
-      // No next semester: extend ~6 months from current semester's end
-      endDate = new Date(matchingSemestre.data_fim + 'T12:00:00')
-      endDate.setMonth(endDate.getMonth() + 6)
-      semestreFim = matchingSemestre.nome
-    }
+  if (nextSemestre) {
+    // Trancamento covers 2 consecutive semesters
+    endDate = new Date(toDateOnly(nextSemestre.data_fim) + 'T12:00:00')
+    semestreFim = nextSemestre.nome
   } else {
-    // Fallback: find the next upcoming semester
-    const nextSemestre = sortedSemestres.find(
-      (s) => new Date(s.data_inicio + 'T12:00:00') >= suspensionDate,
-    )
-
-    startDate = new Date(dateStr + 'T12:00:00')
-    semestreInicio = nextSemestre?.nome ?? '—'
-
-    if (nextSemestre) {
-      const nextIndex = sortedSemestres.indexOf(nextSemestre)
-      const nextNextSemestre = sortedSemestres[nextIndex + 1]
-
-      if (nextNextSemestre) {
-        endDate = new Date(nextNextSemestre.data_fim + 'T12:00:00')
-        semestreFim = nextNextSemestre.nome
-      } else {
-        endDate = new Date(nextSemestre.data_fim + 'T12:00:00')
-        endDate.setMonth(endDate.getMonth() + 6)
-        semestreFim = nextSemestre.nome
-      }
-    } else {
-      // No semesters at all, default to 12 months (~2 semesters)
-      endDate = new Date(startDate)
-      endDate.setMonth(endDate.getMonth() + 12)
-      semestreFim = '—'
-    }
+    // Last known semester: extend 6 months from its end
+    endDate = new Date(toDateOnly(matchingSemestre.data_fim) + 'T12:00:00')
+    endDate.setMonth(endDate.getMonth() + 6)
+    semestreFim = matchingSemestre.nome
   }
 
   const totalDays = Math.round((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24))
@@ -540,6 +571,7 @@ function getSuspensionInfoFromDate(dateStr: string, semestres: CalendarioSemestr
   return {
     elapsedDays,
     endDate,
+    hasSemestre: true,
     remainingDays,
     semestreFim,
     semestreInicio,
@@ -547,6 +579,14 @@ function getSuspensionInfoFromDate(dateStr: string, semestres: CalendarioSemestr
     status,
     totalDays,
   }
+}
+
+/** Check if a semester has a plausible duration (>= 30 days) */
+function isValidSemestre(s: CalendarioSemestre): boolean {
+  const inicio = new Date(toDateOnly(s.data_inicio) + 'T12:00:00')
+  const fim = new Date(toDateOnly(s.data_fim) + 'T12:00:00')
+  const duration = (fim.getTime() - inicio.getTime()) / (1000 * 60 * 60 * 24)
+  return duration >= 30
 }
 
 function SuspensionProgressBar({ elapsedDays, status, totalDays }: SuspensionProgressBarProps) {
@@ -571,4 +611,9 @@ function SuspensionProgressBar({ elapsedDays, status, totalDays }: SuspensionPro
       </span>
     </div>
   )
+}
+
+/** Normalize a date string to YYYY-MM-DD (strip any time component) */
+function toDateOnly(dateStr: string): string {
+  return dateStr.split('T')[0]
 }
