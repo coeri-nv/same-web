@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 
 import type { ApiEstudanteDTO as Student } from '@/types/api'
@@ -21,6 +21,13 @@ interface StudentsBySituationProps {
 }
 
 export function StudentsBySituation({ students }: StudentsBySituationProps) {
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMounted(true)
+  }, [])
+
   const data = useMemo(() => {
     const rows = flattenStudentVinculos(students)
     const counts: Record<string, number> = {}
@@ -34,9 +41,19 @@ export function StudentsBySituation({ students }: StudentsBySituationProps) {
     }))
   }, [students])
 
+  if (!mounted) {
+    return (
+      <div aria-hidden className="h-45 w-full">
+        <div className="flex h-full items-center justify-center">
+          <div className="bg-muted h-32 w-32 animate-pulse rounded-full" />
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="h-45 w-full">
-      <ResponsiveContainer height="100%" width="100%">
+      <ResponsiveContainer height={180} width="100%">
         <PieChart>
           <Pie
             cx="50%"

@@ -202,6 +202,16 @@ export function CalendariosContent({ fetchError, initialCalendarios }: Calendari
         <EditSemestreDialog onSave={handleSave} />
       </PageHeader>
 
+      {/* Error banner */}
+      {error && (
+        <ErrorBanner
+          error={errorDetails}
+          loading={refetching}
+          message={!errorDetails ? errorMessage : undefined}
+          onRetry={refetch}
+        />
+      )}
+
       {/* Stats cards */}
       <FadeIn delay={50}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -234,16 +244,6 @@ export function CalendariosContent({ fetchError, initialCalendarios }: Calendari
           />
         </div>
       </FadeIn>
-
-      {/* Error banner */}
-      {error && (
-        <ErrorBanner
-          error={errorDetails}
-          loading={refetching}
-          message={!errorDetails ? errorMessage : undefined}
-          onRetry={refetch}
-        />
-      )}
 
       <FadeIn delay={100}>
         <FilterBar

@@ -16,6 +16,7 @@ import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
 import { ObservationCard } from '@/components/observation-card'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
+import { ErrorBanner } from '@/components/ui/error-banner'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
@@ -23,17 +24,16 @@ import { PageHeader } from '@/components/ui/page-header'
 import { StatsCard } from '@/components/ui/stats-card'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { dynamicRoutes } from '@/config/routes'
+import { useApiCursos } from '@/hooks/use-api-cursos'
+import { useApiStudents } from '@/hooks/use-api-students'
 import { useExport } from '@/hooks/use-export'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
-import { cursos as cursosMock } from '@/lib/mocks/courses'
-import { students } from '@/lib/mocks/students'
-import { flattenStudentVinculos, studentHasCourse } from '@/lib/utils'
+import { flattenStudentVinculos } from '@/lib/utils'
 
 const MIN_INTEGRALIZATION = 50
 const PAGE_SIZE = 10
 
 interface PrazoRiscoInfo {
-  course: Curso
   courseEndDate: Date
   daysOverdue: number
   periodoEntrada: string
@@ -41,11 +41,47 @@ interface PrazoRiscoInfo {
   vinculo: StudentEnrollment
 }
 
-export function RiscoPrazoContent() {
+interface RiscoPrazoContentProps {
+  cursos: Curso[]
+  fetchError?: boolean
+  students: Student[]
+}
+
+export function RiscoPrazoContent({
+  cursos: initialCursos,
+  fetchError,
+  students: initialStudents,
+}: RiscoPrazoContentProps) {
+  const {
+    error: studentsError,
+    errorDetails: studentsErrorDetails,
+    errorMessage: studentsErrorMessage,
+    loading: refetchingStudents,
+    refetch: refetchStudents,
+    students,
+  } = useApiStudents({ initialError: fetchError, initialStudents })
+
+  const {
+    cursos,
+    error: cursosError,
+    errorDetails: cursosErrorDetails,
+    errorMessage: cursosErrorMessage,
+    loading: refetchingCursos,
+    refetch: refetchCursos,
+  } = useApiCursos({ initialCursos, initialError: fetchError })
+
+  const error = studentsError || cursosError
+
   const [search, setSearch] = useQueryState('nome', parseAsString.withDefault(''))
   const [courseFilter, setCourseFilter] = useQueryState('curso', parseAsString.withDefault('all'))
   const [periodFilter, setPeriodFilter] = useQueryState('periodo', parseAsString.withDefault('all'))
 
+  // Build a course map for lookups by cursoId (same pattern as mock version)
+  const cursoMap = useMemo(() => {
+    return new Map(cursos.map((c) => [c.id, c]))
+  }, [cursos])
+
+  // Derive filter options dynamically from API data
   const filterOptions = useMemo(() => {
     const periodSet = new Set<string>()
     const courseSet = new Set<string>()
@@ -61,9 +97,7 @@ export function RiscoPrazoContent() {
         .sort((a, b) => b.localeCompare(a))
         .map((p) => ({ label: p, value: p })),
     }
-  }, [])
-
-  const cursoMap = useMemo(() => getCursoMap(cursosMock), [])
+  }, [students])
 
   const riscoData = useMemo(() => {
     const allRows = flattenStudentVinculos(students)
@@ -71,8 +105,8 @@ export function RiscoPrazoContent() {
     const result: PrazoRiscoInfo[] = []
 
     for (const row of allRows) {
-      const course = cursoMap.get(row.vinculo.cursoId)
-      if (!course) continue
+      // Look up course from the standalone course map if possible, fall back to embedded data
+      const course = cursoMap.get(row.vinculo.cursoId) ?? row.vinculo.curso
 
       const ingressDate = new Date(row.vinculo.dataIngresso)
 
@@ -87,7 +121,6 @@ export function RiscoPrazoContent() {
           (now.getTime() - courseEndDate.getTime()) / (1000 * 60 * 60 * 24),
         )
         result.push({
-          course,
           courseEndDate,
           daysOverdue,
           periodoEntrada: row.vinculo.periodoEntrada,
@@ -100,14 +133,14 @@ export function RiscoPrazoContent() {
     result.sort((a, b) => b.daysOverdue - a.daysOverdue)
 
     return result
-  }, [cursoMap])
+  }, [cursoMap, students])
 
   const filteredData = useMemo(() => {
     return riscoData.filter((info) => {
       if (search && !info.student.nome.toLowerCase().includes(search.toLowerCase())) {
         return false
       }
-      if (!studentHasCourse(info.student, courseFilter)) return false
+      if (courseFilter !== 'all' && info.vinculo.curso.nome !== courseFilter) return false
       if (periodFilter !== 'all' && info.periodoEntrada !== periodFilter) return false
       return true
     })
@@ -226,6 +259,23 @@ export function RiscoPrazoContent() {
         title="Risco de Ultrapassar o Prazo Máximo de Integralização"
       />
 
+      {/* Error banner */}
+      {error && (
+        <ErrorBanner
+          error={studentsErrorDetails || cursosErrorDetails}
+          loading={refetchingStudents || refetchingCursos}
+          message={
+            !studentsErrorDetails && !cursosErrorDetails
+              ? studentsErrorMessage || cursosErrorMessage
+              : undefined
+          }
+          onRetry={() => {
+            if (studentsError) void refetchStudents()
+            if (cursosError) void refetchCursos()
+          }}
+        />
+      )}
+
       <FadeIn delay={50}>
         <ObservationCard>
           <p>
@@ -286,7 +336,16 @@ export function RiscoPrazoContent() {
 
       <FadeIn delay={200}>
         <div className="flex items-center justify-end">
-          <ExportButton fileName="risco-de-prazo" loading={exportLoading} onExport={handleExport} />
+          <ExportButton
+            fileName="risco-de-prazo"
+            loading={exportLoading}
+            onExport={handleExport}
+            onRefresh={() => {
+              void refetchStudents()
+              void refetchCursos()
+            }}
+            refreshing={refetchingStudents || refetchingCursos}
+          />
         </div>
       </FadeIn>
 
@@ -294,7 +353,11 @@ export function RiscoPrazoContent() {
         <DataTable
           columns={columns}
           data={filteredData}
-          emptyMessage="Nenhum estudante em risco encontrado."
+          emptyMessage={
+            students.length === 0
+              ? 'Nenhum estudante em risco encontrado.'
+              : 'Nenhum resultado para os filtros aplicados.'
+          }
           keyExtractor={(row) => `${row.student.id}-${row.vinculo.id}`}
           pageSize={PAGE_SIZE}
         />
@@ -321,8 +384,4 @@ function formatDays(days: number): string {
   if (remainingDays === 0) return `${months} meses`
   if (months === 1) return `1 mês e ${remainingDays} dia${remainingDays > 1 ? 's' : ''}`
   return `${months} meses e ${remainingDays} dia${remainingDays > 1 ? 's' : ''}`
-}
-
-function getCursoMap(cursos: Curso[]): Map<string, Curso> {
-  return new Map(cursos.map((c) => [c.id, c]))
 }

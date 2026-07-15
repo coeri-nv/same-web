@@ -16,7 +16,6 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { cursos } from '@/lib/mocks/courses'
 import { cn } from '@/lib/utils'
 
 interface CustomFilter {
@@ -80,9 +79,8 @@ export function FilterBar({
   periodFilter,
 }: FilterBarProps) {
   const courseOptions = useMemo(() => {
-    // Use provided options from parent (e.g., from API data), or fall back to mock data
-    if (courseFilter?.options) return courseFilter.options
-    return cursos.map((c) => ({ label: c.nome, value: c.nome }))
+    // Use provided options from parent (e.g., from API data)
+    return courseFilter?.options ?? []
   }, [courseFilter?.options])
 
   // Compute visible filter count for grid layout

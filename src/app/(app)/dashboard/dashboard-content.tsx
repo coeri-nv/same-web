@@ -44,7 +44,7 @@ export function DashboardContent({
     errorMessage: cursosErrorMessage,
     loading: refetchingCursos,
     refetch: refetchCursos,
-  } = useApiCursos({ initialCursos })
+  } = useApiCursos({ initialCursos, initialError: fetchError })
 
   return (
     <div className="space-y-6">

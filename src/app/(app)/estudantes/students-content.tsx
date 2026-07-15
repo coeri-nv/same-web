@@ -309,6 +309,16 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
     <div className="space-y-6">
       <PageHeader description="Listagem completa de estudantes matriculados" title="Estudantes" />
 
+      {/* Error banner  */}
+      {error && (
+        <ErrorBanner
+          error={errorDetails}
+          loading={refetching}
+          message={!errorDetails ? errorMessage : undefined}
+          onRetry={refetch}
+        />
+      )}
+
       {/* Stats cards */}
       <FadeIn delay={50}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-5">
@@ -384,16 +394,6 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
           />
         </div>
       </FadeIn>
-
-      {/* Error banner with structured details */}
-      {error && (
-        <ErrorBanner
-          error={errorDetails}
-          loading={refetching}
-          message={!errorDetails ? errorMessage : undefined}
-          onRetry={refetch}
-        />
-      )}
 
       <FadeIn delay={100}>
         <FilterBar

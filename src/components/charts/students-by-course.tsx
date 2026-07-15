@@ -1,7 +1,7 @@
 'use client'
 
 import { useTheme } from 'next-themes'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import type { ApiEstudanteDTO as Student } from '@/types/api'
@@ -22,6 +22,13 @@ interface StudentsByCourseProps {
 }
 
 export function StudentsByCourse({ maxBars = 8, students }: StudentsByCourseProps) {
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMounted(true)
+  }, [])
+
   const data = useMemo(() => {
     const rows = flattenStudentVinculos(students)
     const counts: Record<string, number> = {}
@@ -59,9 +66,19 @@ export function StudentsByCourse({ maxBars = 8, students }: StudentsByCourseProp
   const { theme } = useTheme()
   const isDarkMode = theme === 'dark'
 
+  if (!mounted) {
+    return (
+      <div aria-hidden className="h-62.5 w-full">
+        <div className="flex h-full items-center justify-center">
+          <div className="bg-muted h-48 w-full animate-pulse rounded-md" />
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="h-62.5 w-full">
-      <ResponsiveContainer height="100%" width="100%">
+      <ResponsiveContainer height={250} width="100%">
         <BarChart data={data} layout="vertical" margin={{ bottom: 0, left: 0, right: 20, top: 0 }}>
           <CartesianGrid
             horizontal={false}
