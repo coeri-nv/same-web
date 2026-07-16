@@ -218,18 +218,25 @@ export function SuspensionTable({
     },
     {
       accessorKey: 'vinculo.ultimaModificacaoStatus',
-      cell: (row) => (
-        <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs">
-          <Calendar className="size-3" />
-          {formatDate(new Date(toDateOnly(row.vinculo.ultimaModificacaoStatus) + 'T12:00:00'))}
-        </span>
-      ),
+      cell: (row) => {
+        if (!row.vinculo.ultimaModificacaoStatus) {
+          return <span className="text-muted-foreground text-xs">—</span>
+        }
+        return (
+          <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs">
+            <Calendar className="size-3" />
+            {formatDate(new Date(toDateOnly(row.vinculo.ultimaModificacaoStatus) + 'T12:00:00'))}
+          </span>
+        )
+      },
       className: 'hidden lg:table-cell',
       exportAccessor: (row) =>
-        formatDate(new Date(toDateOnly(row.vinculo.ultimaModificacaoStatus) + 'T12:00:00')),
+        row.vinculo.ultimaModificacaoStatus
+          ? formatDate(new Date(toDateOnly(row.vinculo.ultimaModificacaoStatus) + 'T12:00:00'))
+          : '',
       header: 'Data do Trancamento',
       sortable: true,
-      sortValue: (row) => row.vinculo.ultimaModificacaoStatus,
+      sortValue: (row) => row.vinculo.ultimaModificacaoStatus ?? '',
       tooltip: 'Data em que o trancamento da matrícula foi realizado',
     },
     {
@@ -538,7 +545,21 @@ function formatDays(days: number): string {
   return `${months} meses e ${remainingDays} dia${remainingDays > 1 ? 's' : ''}`
 }
 
-function getSuspensionInfoFromDate(dateStr: string, semestres: CalendarioSemestre[]) {
+function getSuspensionInfoFromDate(dateStr: null | string, semestres: CalendarioSemestre[]) {
+  if (!dateStr) {
+    return {
+      elapsedDays: 0,
+      endDate: new Date(),
+      hasSemestre: false,
+      remainingDays: 0,
+      semestreFim: '—',
+      semestreInicio: '—',
+      startDate: new Date(),
+      status: 'active' as SuspensionStatus,
+      totalDays: 0,
+    }
+  }
+
   const suspensionDate = new Date(toDateOnly(dateStr) + 'T12:00:00')
   const now = new Date()
 

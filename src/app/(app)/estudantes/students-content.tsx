@@ -271,7 +271,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
       exportType: 'date',
       header: 'Última Alteração',
       sortable: true,
-      sortValue: (row) => row.matricula.ultimaModificacaoStatus,
+      sortValue: (row) => row.matricula.ultimaModificacaoStatus ?? '',
       tooltip: 'Data da última alteração na situação da matrícula',
     },
     {

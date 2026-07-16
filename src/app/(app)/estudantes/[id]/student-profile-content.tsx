@@ -134,12 +134,14 @@ export function StudentProfileContent({ fetchError, student }: StudentProfileCon
               {student.nomeSocial && (
                 <InfoRow icon={User} label="Nome Social" value={student.nomeSocial} />
               )}
-              <InfoRow
-                action={student.celular ? <PhoneActions celular={student.celular} /> : undefined}
-                icon={Phone}
-                label="Telefone"
-                value={student.celular ?? '—'}
-              />
+              {student.celular && (
+                <InfoRow
+                  action={<PhoneActions celular={student.celular} />}
+                  icon={Phone}
+                  label="Telefone"
+                  value={student.celular}
+                />
+              )}
               <InfoRow
                 action={
                   <TooltipProvider>
@@ -397,7 +399,9 @@ function EnrollmentDetail({ enrollment }: { enrollment: StudentEnrollment }) {
         <div>
           <span className="text-muted-foreground">Última alteração de status: </span>
           <span className="font-medium">
-            {new Date(enrollment.ultimaModificacaoStatus).toLocaleDateString('pt-BR')}
+            {enrollment.ultimaModificacaoStatus
+              ? new Date(enrollment.ultimaModificacaoStatus).toLocaleDateString('pt-BR')
+              : '—'}
           </span>
         </div>
       </div>

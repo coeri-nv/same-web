@@ -39,7 +39,7 @@ export interface ApiMatriculaDTO {
   curso: ApiCursoDTO
   cursoId: string
   dataIngresso: string
-  dataProvavelConclusao: string
+  dataProvavelConclusao: null | string
   estagio: boolean
   estudanteId: string
   id: string
@@ -48,7 +48,7 @@ export interface ApiMatriculaDTO {
   periodoEntrada: string
   situacao: string
   tcc: boolean
-  ultimaModificacaoStatus: string
+  ultimaModificacaoStatus: null | string
   updatedAt: string
 }
 

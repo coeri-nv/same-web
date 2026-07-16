@@ -31,7 +31,9 @@ export function RecentStudentsTable({ students }: RecentStudentsTableProps) {
     return flattenStudentVinculos(students)
       .map((row) => ({
         ...row,
-        updatedAt: new Date(row.vinculo.ultimaModificacaoStatus),
+        updatedAt: row.vinculo.ultimaModificacaoStatus
+          ? new Date(row.vinculo.ultimaModificacaoStatus)
+          : new Date(0),
       }))
       .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
       .slice(0, 5)
