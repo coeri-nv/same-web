@@ -1,10 +1,13 @@
 'use client'
 
 import { useCallback, useState } from 'react'
+import { toast } from 'sonner'
 
 import type { ExportColumn, ExportConfig } from '@/lib/export'
 
+import { toApiError } from '@/lib/errors'
 import { exportData } from '@/lib/export'
+import { handleApiError } from '@/lib/toast-errors'
 
 interface UseExportOptions<T> {
   /** Column definitions for export */
@@ -63,10 +66,21 @@ export function useExport<T>({
       }
 
       await exportData(config)
+
+      // Show success toast with the generated file name
+      const today = new Date().toISOString().split('T')[0]
+      toast.success(`${title} exportado com sucesso!`, {
+        description: `Arquivo: ${reportKey}-${today}.xlsx`,
+        duration: 5_000,
+      })
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Erro ao exportar relatório'
       setError(message)
       console.error('[Export Error]', err)
+
+      handleApiError(toApiError(err), {
+        fallbackMessage: 'Erro ao exportar relatório',
+      })
     } finally {
       setLoading(false)
     }

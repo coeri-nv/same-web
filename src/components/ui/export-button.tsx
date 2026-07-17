@@ -15,7 +15,7 @@ export interface ExportButtonProps {
   disabled?: boolean
   /** Suggested file name (without extension) */
   fileName?: string
-  /** Optional label for the button. Default: \"Exportar\" */
+  /** Optional label for the button. Default: "Exportar" */
   label?: string
   /** Whether the export is currently loading */
   loading?: boolean
