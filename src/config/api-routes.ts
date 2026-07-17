@@ -3,6 +3,8 @@ export const apiRoutes = {
   curso: '/cursos',
   estudante: '/estudantes',
   health: '/health',
+  importacoesFrequencias: '/importacoes/frequencias',
+  importacoesMatriculas: '/importacoes/matriculas',
 } as const
 
 export const dynamicApiRoutes = {
