@@ -1,10 +1,12 @@
 'use client'
 
+import { Users } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 
 import type { ApiEstudanteDTO as Student } from '@/types/api'
 
+import { EmptyState } from '@/components/ui/empty-state'
 import { flattenStudentVinculos } from '@/lib/utils'
 
 const COLORS: Record<string, string> = {
@@ -48,6 +50,17 @@ export function StudentsBySituation({ students }: StudentsBySituationProps) {
           <div className="bg-muted h-32 w-32 animate-pulse rounded-full" />
         </div>
       </div>
+    )
+  }
+
+  if (data.length === 0) {
+    return (
+      <EmptyState
+        className="h-45"
+        description="Nenhuma matrícula encontrada para exibir a distribuição por situação."
+        icon={Users}
+        title="Nenhum dado disponível"
+      />
     )
   }
 

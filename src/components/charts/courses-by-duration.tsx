@@ -1,9 +1,12 @@
 'use client'
 
+import { Clock } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 
 import type { ApiCursoDTO as Curso } from '@/types/api'
+
+import { EmptyState } from '@/components/ui/empty-state'
 
 const DURATION_COLORS = [
   '#3b82f6', // blue
@@ -54,6 +57,17 @@ export function CoursesByDuration({ cursos }: CoursesByDurationProps) {
           <div className="bg-muted h-32 w-32 animate-pulse rounded-full" />
         </div>
       </div>
+    )
+  }
+
+  if (data.length === 0) {
+    return (
+      <EmptyState
+        className="h-45"
+        description="Nenhum curso cadastrado para exibir a distribuição por duração."
+        icon={Clock}
+        title="Nenhum dado disponível"
+      />
     )
   }
 

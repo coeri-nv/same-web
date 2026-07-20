@@ -1,11 +1,13 @@
 'use client'
 
+import { BookOpen } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useEffect, useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import type { ApiEstudanteDTO as Student } from '@/types/api'
 
+import { EmptyState } from '@/components/ui/empty-state'
 import { flattenStudentVinculos } from '@/lib/utils'
 
 interface CourseData {
@@ -73,6 +75,17 @@ export function StudentsByCourse({ maxBars = 8, students }: StudentsByCourseProp
           <div className="bg-muted h-48 w-full animate-pulse rounded-md" />
         </div>
       </div>
+    )
+  }
+
+  if (data.length === 0) {
+    return (
+      <EmptyState
+        className="h-62.5"
+        description="Nenhuma matrícula encontrada para exibir a distribuição por curso."
+        icon={BookOpen}
+        title="Nenhum dado disponível"
+      />
     )
   }
 

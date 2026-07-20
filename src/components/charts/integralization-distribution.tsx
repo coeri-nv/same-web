@@ -1,11 +1,13 @@
 'use client'
 
+import { BarChartHorizontal } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useEffect, useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import type { ApiEstudanteDTO as Student } from '@/types/api'
 
+import { EmptyState } from '@/components/ui/empty-state'
 import { flattenStudentVinculos } from '@/lib/utils'
 
 interface IntegralizationDistributionProps {
@@ -45,6 +47,8 @@ export function IntegralizationDistribution({ students }: IntegralizationDistrib
   const { theme } = useTheme()
   const isDarkMode = theme === 'dark'
 
+  const hasData = useMemo(() => data.some((d) => d.value > 0), [data])
+
   if (!mounted) {
     return (
       <div aria-hidden className="h-62.5 w-full">
@@ -52,6 +56,17 @@ export function IntegralizationDistribution({ students }: IntegralizationDistrib
           <div className="bg-muted h-48 w-full animate-pulse rounded-md" />
         </div>
       </div>
+    )
+  }
+
+  if (!hasData) {
+    return (
+      <EmptyState
+        className="h-62.5"
+        description="Nenhuma matrícula encontrada para exibir a distribuição de integralização."
+        icon={BarChartHorizontal}
+        title="Nenhum dado disponível"
+      />
     )
   }
 

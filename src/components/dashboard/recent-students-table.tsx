@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowRight, Eye } from 'lucide-react'
+import { ArrowRight, Eye, History } from 'lucide-react'
 import Link from 'next/link'
 import { useMemo } from 'react'
 
@@ -10,6 +10,7 @@ import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
 import { SituationBadge } from '@/components/estudantes/situation-badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
 import {
   Table,
   TableBody,
@@ -29,15 +30,37 @@ interface RecentStudentsTableProps {
 export function RecentStudentsTable({ students }: RecentStudentsTableProps) {
   const recentRows = useMemo(() => {
     return flattenStudentVinculos(students)
+      .filter((row) => row.vinculo.ultimaModificacaoStatus)
       .map((row) => ({
         ...row,
-        updatedAt: row.vinculo.ultimaModificacaoStatus
-          ? new Date(row.vinculo.ultimaModificacaoStatus)
-          : new Date(0),
+        updatedAt: new Date(row.vinculo.ultimaModificacaoStatus as string),
       }))
       .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
       .slice(0, 5)
   }, [students])
+
+  if (recentRows.length === 0) {
+    return (
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-sm font-medium">Últimas Alterações de Situação</CardTitle>
+          <Button asChild className="gap-1 text-xs" size="sm" variant="ghost">
+            <Link href={routes.estudantes}>
+              Ver todos
+              <ArrowRight className="size-3" />
+            </Link>
+          </Button>
+        </CardHeader>
+        <CardContent>
+          <EmptyState
+            description="Nenhuma alteração de situação registrada até o momento."
+            icon={History}
+            title="Nenhum dado disponível"
+          />
+        </CardContent>
+      </Card>
+    )
+  }
 
   return (
     <Card>
