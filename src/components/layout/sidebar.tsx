@@ -16,13 +16,15 @@ import { AnimatePresence, motion } from 'motion/react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Kbd, KbdGroup } from '@/components/ui/kbd'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { routes } from '@/config/routes'
 import { cn } from '@/lib/utils'
+import { useImportBlockStore } from '@/stores/import-block-store'
 
 interface SidebarItem {
   href: string
@@ -68,6 +70,24 @@ interface SidebarProps {
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname()
   const [searchQuery, setSearchQuery] = useState('')
+  const isImporting = useImportBlockStore((state) => state.isImporting)
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  const isMac = useMemo(
+    () => typeof navigator !== 'undefined' && navigator.platform.toLowerCase().includes('mac'),
+    [],
+  )
+
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault()
+        searchInputRef.current?.focus()
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [])
 
   const filteredSections = useMemo(() => {
     if (!searchQuery.trim()) return sidebarSections
@@ -121,11 +141,28 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             <div className="relative">
               <Search className="text-sidebar-foreground/40 pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
               <Input
-                className="bg-sidebar-foreground/5 border-sidebar-foreground/10 placeholder:text-sidebar-foreground/40 focus-visible:ring-sidebar-foreground/20 h-9 rounded-xl pl-9 text-sm"
+                className="bg-sidebar-foreground/5 border-sidebar-foreground/10 placeholder:text-sidebar-foreground/40 focus-visible:ring-sidebar-foreground/20 h-9 rounded-xl pr-14 pl-9 text-sm"
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar links…"
+                ref={searchInputRef}
                 value={searchQuery}
               />
+              <KbdGroup className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 sm:flex">
+                {isMac ? (
+                  <>
+                    <Kbd className="text-sidebar-foreground/30 bg-transparent text-[10px] leading-none">
+                      ⌘
+                    </Kbd>
+                    <Kbd className="text-sidebar-foreground/30 bg-transparent text-[10px] leading-none">
+                      K
+                    </Kbd>
+                  </>
+                ) : (
+                  <Kbd className="text-sidebar-foreground/30 bg-transparent text-[10px] leading-none">
+                    Ctrl+K
+                  </Kbd>
+                )}
+              </KbdGroup>
             </div>
           </div>
 
@@ -175,12 +212,25 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                                   isActive
                                     ? 'bg-sidebar-foreground/10 text-sidebar-foreground font-medium'
                                     : 'text-sidebar-foreground/65 hover:bg-sidebar-foreground/5 hover:text-sidebar-foreground',
+                                  isImporting && 'pointer-events-none opacity-40',
                                 )}
                                 key={item.href}
-                                onClick={onClose}
+                                onClick={(e) => {
+                                  if (isImporting) {
+                                    e.preventDefault()
+                                    return
+                                  }
+                                  onClose?.()
+                                }}
                                 variant="ghost"
                               >
-                                <Link className="flex w-full items-center gap-3" href={item.href}>
+                                <Link
+                                  className="flex w-full items-center gap-3"
+                                  href={isImporting ? '#' : item.href}
+                                  onClick={(e) => {
+                                    if (isImporting) e.preventDefault()
+                                  }}
+                                >
                                   <div
                                     className={cn(
                                       'bg-primary absolute top-1/2 left-0 h-5 w-1 -translate-y-1/2 rounded-r-full transition-all duration-200',

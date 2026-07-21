@@ -119,6 +119,15 @@
   --sidebar-ring: #308c36;
 }
 
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

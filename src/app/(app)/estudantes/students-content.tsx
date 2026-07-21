@@ -42,6 +42,7 @@ import { dynamicRoutes } from '@/config/routes'
 import { useApiStudents } from '@/hooks/use-api-students'
 import { useExport } from '@/hooks/use-export'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
+import { formatNumber } from '@/lib/utils'
 
 /**
  * Each row in the student listing represents a single academic bond (matrícula/vínculo).
@@ -323,7 +324,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
       <FadeIn delay={50}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-5">
           <StatsCard
-            description={`${stats.totalEstudantes} estudante${stats.totalEstudantes !== 1 ? 's' : ''} cadastrado${stats.totalEstudantes !== 1 ? 's' : ''}`}
+            description={`${formatNumber(stats.totalEstudantes)} estudante${stats.totalEstudantes !== 1 ? 's' : ''} cadastrado${stats.totalEstudantes !== 1 ? 's' : ''}`}
             icon={Users}
             title="Total de Estudantes"
             tooltip="Quantidade de estudantes cadastrados no sistema"
@@ -331,7 +332,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
             variant="blue"
           />
           <StatsCard
-            description={`${stats.totalMatriculas} matrícula${stats.totalMatriculas !== 1 ? 's' : ''} ativa${stats.totalMatriculas !== 1 ? 's' : ''}`}
+            description={`${formatNumber(stats.totalMatriculas)} matrícula${stats.totalMatriculas !== 1 ? 's' : ''} ativa${stats.totalMatriculas !== 1 ? 's' : ''}`}
             icon={BarChart3}
             title="Total de Matrículas"
             tooltip="Quantidade total de matrículas ativas no sistema"
@@ -339,7 +340,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
             variant="violet"
           />
           <StatsCard
-            description={`${stats.cursosDistintos} curso${stats.cursosDistintos !== 1 ? 's' : ''} diferente${stats.cursosDistintos !== 1 ? 's' : ''}`}
+            description={`${formatNumber(stats.cursosDistintos)} curso${stats.cursosDistintos !== 1 ? 's' : ''} diferente${stats.cursosDistintos !== 1 ? 's' : ''}`}
             icon={BookOpen}
             title="Cursos"
             tooltip="Quantidade de cursos distintos com matrículas ativas"
@@ -362,7 +363,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
             variant="amber"
           />
           <StatsCard
-            description={`${stats.integralizados} matrícula${stats.integralizados !== 1 ? 's' : ''} integralizada${stats.integralizados !== 1 ? 's' : ''}`}
+            description={`${formatNumber(stats.integralizados)} matrícula${stats.integralizados !== 1 ? 's' : ''} integralizada${stats.integralizados !== 1 ? 's' : ''}`}
             icon={GraduationCap}
             title="Integralizados"
             tooltip="Matrículas com situação Integralizado em fase escolar"

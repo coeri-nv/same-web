@@ -23,6 +23,7 @@ import { useExport } from '@/hooks/use-export'
 import { deleteCursoAction, updateCursoAction } from '@/lib/actions/cursos'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { handleApiError } from '@/lib/toast-errors'
+import { formatNumber } from '@/lib/utils'
 
 interface CursosContentProps {
   cursos: Curso[]
@@ -126,7 +127,7 @@ export function CursosContent({
     },
     {
       accessorKey: 'prazoIntegralizacaoSemestres',
-      cell: (row) => `${row.prazoIntegralizacaoSemestres} semestres`,
+      cell: (row) => `${formatNumber(row.prazoIntegralizacaoSemestres)} semestres`,
       className: 'hidden sm:table-cell',
       exportAccessor: (row) => `${row.prazoIntegralizacaoSemestres} semestres`,
       header: 'Prazo Normal',
@@ -134,7 +135,7 @@ export function CursosContent({
     },
     {
       accessorKey: 'prazoLimiteIntegralizacaoSemestres',
-      cell: (row) => `${row.prazoLimiteIntegralizacaoSemestres} semestres`,
+      cell: (row) => `${formatNumber(row.prazoLimiteIntegralizacaoSemestres)} semestres`,
       className: 'hidden sm:table-cell',
       exportAccessor: (row) => `${row.prazoLimiteIntegralizacaoSemestres} semestres`,
       header: 'Prazo Limite',
@@ -183,7 +184,7 @@ export function CursosContent({
       <FadeIn delay={50}>
         <div className="grid gap-4 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           <StatsCard
-            description={`${coursesList.length} curso${coursesList.length !== 1 ? 's' : ''} cadastrado${coursesList.length !== 1 ? 's' : ''}`}
+            description={`${formatNumber(coursesList.length)} curso${coursesList.length !== 1 ? 's' : ''} cadastrado${coursesList.length !== 1 ? 's' : ''}`}
             icon={BookOpen}
             title="Total de Cursos"
             tooltip="Quantidade total de cursos cadastrados no sistema"

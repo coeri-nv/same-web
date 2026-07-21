@@ -14,6 +14,7 @@ import { useMemo } from 'react'
 import type { ApiEstudanteDTO as Student } from '@/types/api'
 
 import { StatsCard } from '@/components/ui/stats-card'
+import { formatNumber } from '@/lib/utils'
 
 interface StatsCardsProps {
   students: Student[]
@@ -42,7 +43,7 @@ export function StatsCards({ students }: StatsCardsProps) {
 
     return [
       {
-        description: `${students.length} estudante${students.length !== 1 ? 's' : ''} cadastrado${students.length !== 1 ? 's' : ''}`,
+        description: `${formatNumber(students.length)} estudante${students.length !== 1 ? 's' : ''} cadastrado${students.length !== 1 ? 's' : ''}`,
         icon: Users,
         title: 'Total de Estudantes',
         tooltip: 'Quantidade de estudantes cadastrados no sistema',
@@ -50,7 +51,7 @@ export function StatsCards({ students }: StatsCardsProps) {
         variant: 'blue' as const,
       },
       {
-        description: `${total} matrícula${total !== 1 ? 's' : ''} ativa${total !== 1 ? 's' : ''}`,
+        description: `${formatNumber(total)} matrícula${total !== 1 ? 's' : ''} ativa${total !== 1 ? 's' : ''}`,
         icon: BarChart3,
         title: 'Total de Matrículas',
         tooltip: 'Quantidade total de matrículas ativas no sistema',
@@ -74,7 +75,7 @@ export function StatsCards({ students }: StatsCardsProps) {
         variant: 'amber' as const,
       },
       {
-        description: `${integralizados} matrícula${integralizados !== 1 ? 's' : ''} integralizada${integralizados !== 1 ? 's' : ''}`,
+        description: `${formatNumber(integralizados)} matrícula${integralizados !== 1 ? 's' : ''} integralizada${integralizados !== 1 ? 's' : ''}`,
         icon: GraduationCap,
         title: 'Integralizado',
         tooltip: 'Matrículas com situação Integralizado em fase escolar',

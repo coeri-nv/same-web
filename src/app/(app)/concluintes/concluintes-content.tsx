@@ -25,7 +25,7 @@ import { dynamicRoutes } from '@/config/routes'
 import { useApiStudents } from '@/hooks/use-api-students'
 import { useExport } from '@/hooks/use-export'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
-import { cn, flattenStudentVinculos } from '@/lib/utils'
+import { cn, flattenStudentVinculos, formatNumber } from '@/lib/utils'
 
 interface ConcluintesContentProps {
   fetchError?: boolean
@@ -334,7 +334,7 @@ export function ConcluintesContent({
             variant="blue"
           />
           <StatsCard
-            description={`de ${stats.total} concluintes`}
+            description={`de ${formatNumber(stats.total)} concluintes`}
             icon={Trophy}
             title="TCC Aprovado"
             tooltip="Concluintes com TCC aprovado"
@@ -342,7 +342,7 @@ export function ConcluintesContent({
             variant="amber"
           />
           <StatsCard
-            description={`de ${stats.total} concluintes`}
+            description={`de ${formatNumber(stats.total)} concluintes`}
             icon={Briefcase}
             title="Estágio Concluído"
             tooltip="Concluintes com estágio concluído"
@@ -350,7 +350,7 @@ export function ConcluintesContent({
             variant="blue"
           />
           <StatsCard
-            description={`de ${stats.total} concluintes`}
+            description={`de ${formatNumber(stats.total)} concluintes`}
             icon={Sparkles}
             title="Ativ. Complementar Concluída"
             tooltip="Concluintes com atividades complementares concluídas"
@@ -358,7 +358,7 @@ export function ConcluintesContent({
             variant="violet"
           />
           <StatsCard
-            description={`de ${stats.total} concluintes`}
+            description={`de ${formatNumber(stats.total)} concluintes`}
             icon={GraduationCap}
             title="Com Tudo Feito"
             tooltip="Concluintes com TCC, estágio e atividades complementares concluídos"

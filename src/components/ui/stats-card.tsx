@@ -2,7 +2,7 @@ import { type LucideIcon } from 'lucide-react'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { cn } from '@/lib/utils'
+import { cn, formatNumberOrString } from '@/lib/utils'
 
 const colorVariants = {
   amber: 'text-amber-600 dark:text-amber-400',
@@ -90,7 +90,9 @@ export function StatsCard({
         )}
       </CardHeader>
       <CardContent>
-        <div className={cn('text-2xl font-bold', colorVariants[variant])}>{value}</div>
+        <div className={cn('text-2xl font-bold', colorVariants[variant])}>
+          {formatNumberOrString(value)}
+        </div>
         {description && <p className="text-muted-foreground text-[11px]">{description}</p>}
       </CardContent>
     </Card>
@@ -128,7 +130,9 @@ export function StatsCardCompact({
         )}
         <div>
           <p className="text-muted-foreground text-xs font-medium">{title}</p>
-          <p className={cn('text-2xl font-bold', colorVariants[variant])}>{value}</p>
+          <p className={cn('text-2xl font-bold', colorVariants[variant])}>
+            {formatNumberOrString(value)}
+          </p>
         </div>
       </div>
     </Card>

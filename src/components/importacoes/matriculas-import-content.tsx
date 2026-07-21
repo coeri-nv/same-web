@@ -33,13 +33,29 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { ImportProgressBar } from '@/components/ui/import-progress-bar'
 import { Separator } from '@/components/ui/separator'
 import { routes } from '@/config/routes'
+import { useImportProgress } from '@/hooks/use-import-progress'
 import { importMatriculasAction } from '@/lib/actions/students'
 import { toApiError } from '@/lib/errors'
 import { handleApiError } from '@/lib/toast-errors'
+import { useImportBlockStore } from '@/stores/import-block-store'
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024 // 50 MB
+
+const IMPORT_TIPS = [
+  'A importação pode levar alguns minutos dependendo do tamanho do arquivo.',
+  'Os dados existentes serão substituídos pelos novos dados importados.',
+  'Configurações de cursos, calendários e semestres não são afetadas.',
+  'Após a conclusão, você será redirecionado ao Dashboard.',
+  'Verifique se o relatório contém todas as colunas obrigatórias antes de importar.',
+  'Mantenha esta página aberta até a importação ser finalizada.',
+  'Se houver erros, você poderá visualizá-los no resumo da importação.',
+  'O servidor pode ficar temporariamente indisponível durante o processamento.',
+  'O relatório de matrículas deve estar no formato .xlsx.',
+  'Registros com dados inconsistentes são ignorados e listados como erros.',
+]
 
 /** Required column headers in the XLSX import file */
 const REQUIRED_COLUMNS = [
@@ -75,13 +91,34 @@ export function MatriculasImportContent() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [totalRows, setTotalRows] = useState(0)
-  const [isUploading, setIsUploading] = useState(false)
-  const [uploadProgress, setUploadProgress] = useState(0)
-  const [statusText, setStatusText] = useState('')
   const [isDragOver, setIsDragOver] = useState(false)
   const [importSummary, setImportSummary] = useState<ApiImportSummaryDTO | null>(null)
   const [showSummaryModal, setShowSummaryModal] = useState(false)
   const [importError, setImportError] = useState<null | string>(null)
+
+  const startBlocking = useImportBlockStore((state) => state.startBlocking)
+  const stopBlocking = useImportBlockStore((state) => state.stopBlocking)
+
+  const {
+    completeProgress,
+    currentTipIndex,
+    importStartTime,
+    isUploading,
+    startProgress,
+    statusText,
+    stopProgress,
+    uploadProgress,
+  } = useImportProgress({
+    tips: IMPORT_TIPS,
+  })
+
+  // ── Cleanup import block on unmount (safety net for navigation during import) ──
+
+  useEffect(() => {
+    return () => {
+      stopBlocking()
+    }
+  }, [stopBlocking])
 
   // ── Confetti on success ──
 
@@ -258,30 +295,8 @@ export function MatriculasImportContent() {
   async function handleConfirmImport() {
     if (!selectedFile) return
 
-    setIsUploading(true)
-    setUploadProgress(0)
-    setStatusText('Enviando arquivo...')
-
-    const UPLOAD_DURATION_MS = 2_000 // estimated time to send the file
-    const PROCESS_DURATION_MS = 8_000 // estimated time to process on server
-
-    const startTime = Date.now()
-    const progressTimer = setInterval(() => {
-      const elapsed = Date.now() - startTime
-
-      if (elapsed < UPLOAD_DURATION_MS) {
-        // Phase 1: sending the file (0% → 50%)
-        const pct = Math.round((elapsed / UPLOAD_DURATION_MS) * 50)
-        setUploadProgress(pct)
-        setStatusText('Enviando arquivo...')
-      } else {
-        // Phase 2: server processing (50% → 90%)
-        const processingElapsed = elapsed - UPLOAD_DURATION_MS
-        const pct = Math.round(50 + (processingElapsed / PROCESS_DURATION_MS) * 40)
-        setUploadProgress(Math.min(90, pct))
-        setStatusText('Processando...')
-      }
-    }, 150)
+    startProgress()
+    startBlocking()
 
     try {
       const formData = new FormData()
@@ -289,20 +304,16 @@ export function MatriculasImportContent() {
 
       const result = await importMatriculasAction(formData)
 
-      clearInterval(progressTimer)
-      setUploadProgress(100)
-      setStatusText('Importação concluída!')
+      completeProgress()
 
       if (result.success) {
-        setUploadProgress(100)
-        setStatusText('Importação concluída!')
-
         if (result.data.importSummary) {
           setImportSummary(result.data.importSummary)
           setShowSummaryModal(true)
         } else {
           // Fallback: no summary data — toast and redirect
           await new Promise((resolve) => setTimeout(resolve, 800))
+          stopBlocking()
           clearSelectedFile()
           router.push(routes.dashboard)
         }
@@ -313,9 +324,12 @@ export function MatriculasImportContent() {
           toast: true,
         })
         setImportError(`${formatted.title}: ${formatted.message}`)
+        stopProgress()
+        stopBlocking()
       }
     } catch (err) {
-      clearInterval(progressTimer)
+      stopProgress()
+      stopBlocking()
 
       const apiError = toApiError(err)
       const formatted = handleApiError(apiError, {
@@ -323,10 +337,6 @@ export function MatriculasImportContent() {
         toast: true,
       })
       setImportError(`${formatted.title}: ${formatted.message}`)
-    } finally {
-      setIsUploading(false)
-      setUploadProgress(0)
-      setStatusText('')
     }
   }
 
@@ -336,9 +346,8 @@ export function MatriculasImportContent() {
     setShowSummaryModal(false)
     setImportSummary(null)
     setImportError(null)
-    setIsUploading(false)
-    setUploadProgress(0)
-    setStatusText('')
+    stopProgress()
+    stopBlocking()
     clearSelectedFile()
     router.push(routes.dashboard)
   }
@@ -537,34 +546,14 @@ export function MatriculasImportContent() {
               </div>
             </div>
           ) : isUploading ? (
-            /* ── Upload progress state ── */
-            <div className="border-primary/40 bg-primary/5 flex flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-12 transition-colors">
-              <div className="mb-6 flex w-full max-w-sm flex-col gap-3">
-                {/* Progress bar */}
-                <div className="bg-muted h-2.5 w-full overflow-hidden rounded-full">
-                  <div
-                    className="bg-primary h-full rounded-full transition-all duration-200 ease-out"
-                    style={{ width: `${uploadProgress}%` }}
-                  />
-                </div>
-
-                {/* Percentage + status */}
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground text-xs">{statusText}</span>
-                  <span className="text-muted-foreground text-xs tabular-nums">
-                    {uploadProgress}%
-                  </span>
-                </div>
-              </div>
-
-              <p className="text-muted-foreground text-[10px]">
-                {selectedFile?.name} — Não feche esta página durante a importação.
-              </p>
-              <p className="text-muted-foreground/60 mt-1 max-w-xs text-center text-[10px]">
-                O servidor pode ficar temporariamente indisponível durante o processamento dos
-                dados.
-              </p>
-            </div>
+            <ImportProgressBar
+              currentTipIndex={currentTipIndex}
+              fileName={selectedFile?.name}
+              progress={uploadProgress}
+              startTime={importStartTime}
+              statusText={statusText}
+              tips={IMPORT_TIPS}
+            />
           ) : (
             /* ── Normal / idle state ── */
             <div
@@ -638,7 +627,7 @@ export function MatriculasImportContent() {
                             size="sm"
                             variant="destructive"
                           >
-                            Iniciar Importação
+                            Iniciar
                           </AlertDialogAction>
                         </AlertDialogFooter>
                       </AlertDialogContent>

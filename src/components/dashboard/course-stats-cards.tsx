@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import type { ApiCursoDTO as Curso } from '@/types/api'
 
 import { StatsCard } from '@/components/ui/stats-card'
+import { formatNumber } from '@/lib/utils'
 
 interface CourseStatsCardsProps {
   cursos: Curso[]
@@ -27,7 +28,7 @@ export function CourseStatsCards({ cursos }: CourseStatsCardsProps) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <StatsCard
-        description={`${stats.total} curso${stats.total !== 1 ? 's' : ''} cadastrado${stats.total !== 1 ? 's' : ''}`}
+        description={`${formatNumber(stats.total)} curso${stats.total !== 1 ? 's' : ''} cadastrado${stats.total !== 1 ? 's' : ''}`}
         icon={BookOpen}
         title="Total de Cursos"
         tooltip="Quantidade total de cursos cadastrados no sistema"

@@ -34,7 +34,7 @@ import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { routes } from '@/config/routes'
-import { cn } from '@/lib/utils'
+import { cn, formatNumber } from '@/lib/utils'
 
 interface StudentProfileContentProps {
   fetchError?: boolean
@@ -309,8 +309,8 @@ function EnrollmentDetail({ enrollment }: { enrollment: StudentEnrollment }) {
             <div>
               <p className="text-sm font-semibold">{enrollment.curso.nome}</p>
               <p className="text-muted-foreground text-xs">
-                {enrollment.curso.prazoIntegralizacaoSemestres} semestres (limite:{' '}
-                {enrollment.curso.prazoLimiteIntegralizacaoSemestres} semestres)
+                {formatNumber(enrollment.curso.prazoIntegralizacaoSemestres)} semestres (limite:{' '}
+                {formatNumber(enrollment.curso.prazoLimiteIntegralizacaoSemestres)} semestres)
               </p>
             </div>
           </div>
