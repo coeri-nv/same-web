@@ -45,10 +45,37 @@ export interface ApiError {
 
 export type ApiErrorCode =
   | 'BAD_REQUEST'
+  | 'CALENDARIO_NOT_CREATED'
+  | 'CALENDARIO_NOT_DELETED'
+  | 'CALENDARIO_NOT_FOUND'
+  | 'CALENDARIO_NOT_UPDATED'
   | 'CONFLICT'
+  | 'CURSO_HAS_MATRICULAS'
+  | 'CURSO_NOME_MATRIZ_CONFLICT'
+  | 'CURSO_NOT_CREATED'
+  | 'CURSO_NOT_DELETED'
+  | 'CURSO_NOT_FOUND'
+  | 'CURSO_NOT_UPDATED'
+  | 'DATABASE_UNAVAILABLE'
+  | 'EMAIL_ALREADY_EXISTS'
+  | 'ESTUDANTE_NOT_CREATED'
+  | 'ESTUDANTE_NOT_DELETED'
+  | 'ESTUDANTE_NOT_FOUND'
+  | 'ESTUDANTE_NOT_UPDATED'
   | 'FORBIDDEN'
+  | 'IMPORTACAO_ARQUIVO_CORROMPIDO'
+  | 'IMPORTACAO_ARQUIVO_INVALIDO'
+  | 'IMPORTACAO_COLUNAS_INVALIDAS'
+  | 'IMPORTACAO_CONCORRENTE'
   | 'INTERNAL_ERROR'
+  | 'MATRICULA_CODIGO_CONFLICT'
+  | 'MATRICULA_NOT_CREATED'
+  | 'MATRICULA_NOT_DELETED'
+  | 'MATRICULA_NOT_FOUND'
+  | 'MATRICULA_NOT_UPDATED'
   | 'NOT_FOUND'
+  | 'RATE_LIMIT_EXCEEDED'
+  | 'SEMESTRE_ALREADY_EXISTS'
   | 'SERVICE_UNAVAILABLE'
   | 'UNAUTHORIZED'
   | 'UNKNOWN'
@@ -89,6 +116,20 @@ export interface ApiResult<T> {
 // ---------------------------------------------------------------------------
 
 const DEFAULT_BASE_URL = ''
+
+export function mapStatusToMessage(status: number): string {
+  const messages: Record<number, string> = {
+    400: 'Requisição inválida',
+    401: 'Não autorizado',
+    403: 'Acesso proibido',
+    404: 'Recurso não encontrado',
+    409: 'Conflito ao processar a requisição',
+    422: 'Erro de validação',
+    500: 'Erro interno do servidor',
+    503: 'Serviço temporariamente indisponível',
+  }
+  return messages[status] ?? `Erro desconhecido (${status})`
+}
 
 function buildHeaders(options: ApiOptions): HeadersInit {
   const headers = new Headers(options.headers)
@@ -143,20 +184,6 @@ function mapStatusToCode(status: number): ApiErrorCode {
     default:
       return status >= 500 ? 'INTERNAL_ERROR' : 'UNKNOWN'
   }
-}
-
-function mapStatusToMessage(status: number): string {
-  const messages: Record<number, string> = {
-    400: 'Requisição inválida',
-    401: 'Não autorizado',
-    403: 'Acesso proibido',
-    404: 'Recurso não encontrado',
-    409: 'Conflito ao processar a requisição',
-    422: 'Erro de validação',
-    500: 'Erro interno do servidor',
-    503: 'Serviço temporariamente indisponível',
-  }
-  return messages[status] ?? `Erro desconhecido (${status})`
 }
 
 function parseApiError(status: number, body: unknown): ApiError {

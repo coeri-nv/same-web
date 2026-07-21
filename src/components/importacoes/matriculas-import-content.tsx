@@ -1,10 +1,13 @@
 'use client'
 
+import confetti from 'canvas-confetti'
 import ExcelJS from 'exceljs'
-import { AlertTriangle, FileSpreadsheet, Upload, X } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, FileSpreadsheet, RefreshCw, Upload, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
+
+import type { ApiImportSummaryDTO } from '@/types/api'
 
 import { ObservationCard } from '@/components/observation-card'
 import {
@@ -21,11 +24,20 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Separator } from '@/components/ui/separator'
 import { routes } from '@/config/routes'
 import { importMatriculasAction } from '@/lib/actions/students'
 import { toApiError } from '@/lib/errors'
 import { handleApiError } from '@/lib/toast-errors'
-import { useSystemStore } from '@/stores/system-store'
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024 // 50 MB
 
@@ -60,7 +72,6 @@ interface FileValidationResult {
 
 export function MatriculasImportContent() {
   const router = useRouter()
-  const setSystemUnavailable = useSystemStore((state) => state.setSystemUnavailable)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [totalRows, setTotalRows] = useState(0)
@@ -68,6 +79,98 @@ export function MatriculasImportContent() {
   const [uploadProgress, setUploadProgress] = useState(0)
   const [statusText, setStatusText] = useState('')
   const [isDragOver, setIsDragOver] = useState(false)
+  const [importSummary, setImportSummary] = useState<ApiImportSummaryDTO | null>(null)
+  const [showSummaryModal, setShowSummaryModal] = useState(false)
+  const [importError, setImportError] = useState<null | string>(null)
+
+  // ── Confetti on success ──
+
+  useEffect(() => {
+    if (!showSummaryModal) {
+      return
+    }
+
+    const colors = ['#22c55e', '#16a34a', '#10b981', '#f59e0b', '#3b82f6']
+    const sideDefaults = {
+      colors,
+      decay: 0.9,
+      origin: { y: 0.55 },
+      spread: 120,
+      ticks: 250,
+    }
+
+    // Wave 1: big side bursts (80 particles each)
+    confetti({
+      ...sideDefaults,
+      angle: 55,
+      origin: { x: 0, y: 0.5 },
+      particleCount: 80,
+      startVelocity: 45,
+    })
+    confetti({
+      ...sideDefaults,
+      angle: 125,
+      origin: { x: 1, y: 0.5 },
+      particleCount: 80,
+      startVelocity: 45,
+    })
+
+    // Central burst for extra impact
+    confetti({
+      angle: 90,
+      colors,
+      decay: 0.9,
+      origin: { x: 0.5, y: 0.55 },
+      particleCount: 60,
+      spread: 100,
+      startVelocity: 55,
+      ticks: 200,
+    })
+
+    // Wave 2: side follow-up (400ms)
+    const timer1 = setTimeout(() => {
+      confetti({
+        ...sideDefaults,
+        angle: 60,
+        origin: { x: 0, y: 0.55 },
+        particleCount: 50,
+        startVelocity: 50,
+      })
+      confetti({
+        ...sideDefaults,
+        angle: 120,
+        origin: { x: 1, y: 0.55 },
+        particleCount: 50,
+        startVelocity: 50,
+      })
+    }, 400)
+
+    // Wave 3: wide gentle tail (800ms)
+    const timer2 = setTimeout(() => {
+      confetti({
+        ...sideDefaults,
+        angle: 50,
+        origin: { x: 0, y: 0.5 },
+        particleCount: 30,
+        spread: 160,
+        startVelocity: 30,
+      })
+      confetti({
+        ...sideDefaults,
+        angle: 130,
+        origin: { x: 1, y: 0.5 },
+        particleCount: 30,
+        spread: 160,
+        startVelocity: 30,
+      })
+    }, 800)
+
+    // eslint-disable-next-line consistent-return
+    return () => {
+      clearTimeout(timer1)
+      clearTimeout(timer2)
+    }
+  }, [showSummaryModal])
 
   // ── File selection ──
 
@@ -157,16 +260,28 @@ export function MatriculasImportContent() {
 
     setIsUploading(true)
     setUploadProgress(0)
-    setStatusText('Preparando arquivo...')
+    setStatusText('Enviando arquivo...')
 
-    // Simulated smooth progress up to 80% while waiting for the server
+    const UPLOAD_DURATION_MS = 2_000 // estimated time to send the file
+    const PROCESS_DURATION_MS = 8_000 // estimated time to process on server
+
     const startTime = Date.now()
     const progressTimer = setInterval(() => {
       const elapsed = Date.now() - startTime
-      const pct = Math.min(80, (elapsed / 4_000) * 80)
-      setUploadProgress(pct)
-      setStatusText(pct < 40 ? 'Enviando arquivo...' : 'Importando dados...')
-    }, 80)
+
+      if (elapsed < UPLOAD_DURATION_MS) {
+        // Phase 1: sending the file (0% → 50%)
+        const pct = Math.round((elapsed / UPLOAD_DURATION_MS) * 50)
+        setUploadProgress(pct)
+        setStatusText('Enviando arquivo...')
+      } else {
+        // Phase 2: server processing (50% → 90%)
+        const processingElapsed = elapsed - UPLOAD_DURATION_MS
+        const pct = Math.round(50 + (processingElapsed / PROCESS_DURATION_MS) * 40)
+        setUploadProgress(Math.min(90, pct))
+        setStatusText('Processando...')
+      }
+    }, 150)
 
     try {
       const formData = new FormData()
@@ -179,34 +294,65 @@ export function MatriculasImportContent() {
       setStatusText('Importação concluída!')
 
       if (result.success) {
-        toast.success('Matrículas importadas com sucesso!', {
-          description: `Arquivo: ${selectedFile.name}`,
-          duration: 5_000,
-        })
+        setUploadProgress(100)
+        setStatusText('Importação concluída!')
 
-        // Brief pause so user sees 100% before redirect
-        await new Promise((resolve) => setTimeout(resolve, 800))
-
-        setSystemUnavailable(true)
-        router.push(routes.sistemaIndisponivel)
+        if (result.data.importSummary) {
+          setImportSummary(result.data.importSummary)
+          setShowSummaryModal(true)
+        } else {
+          // Fallback: no summary data — toast and redirect
+          await new Promise((resolve) => setTimeout(resolve, 800))
+          clearSelectedFile()
+          router.push(routes.dashboard)
+        }
       } else {
-        // Single error toast via handleApiError already handles display
-        handleApiError(result.error, {
+        // Show a persistent error state with retry, plus a toast
+        const formatted = handleApiError(result.error, {
           fallbackMessage: 'Erro ao importar matrículas',
+          toast: true,
         })
+        setImportError(`${formatted.title}: ${formatted.message}`)
       }
     } catch (err) {
       clearInterval(progressTimer)
 
-      // Single error toast via handleApiError already handles display
-      handleApiError(toApiError(err), {
+      const apiError = toApiError(err)
+      const formatted = handleApiError(apiError, {
         fallbackMessage: 'Erro ao importar matrículas',
+        toast: true,
       })
+      setImportError(`${formatted.title}: ${formatted.message}`)
     } finally {
       setIsUploading(false)
       setUploadProgress(0)
       setStatusText('')
     }
+  }
+
+  // ── Summary modal ──
+
+  function handleSummaryConfirm() {
+    setShowSummaryModal(false)
+    setImportSummary(null)
+    setImportError(null)
+    setIsUploading(false)
+    setUploadProgress(0)
+    setStatusText('')
+    clearSelectedFile()
+    router.push(routes.dashboard)
+  }
+
+  function handleRetry() {
+    setImportError(null)
+    // Re-trigger upload with the same file
+    handleConfirmImport()
+  }
+
+  function formatDuration(ms: number): string {
+    if (ms < 1_000) return `${ms} ms`
+    if (ms < 60_000) return `${(ms / 1_000).toFixed(1)} segundos`
+    return `${Math.floor(ms / 60_000)}min ${Math.round((ms % 60_000) / 1_000)}s`
   }
 
   // ── Helpers ──
@@ -230,6 +376,106 @@ export function MatriculasImportContent() {
         ref={fileInputRef}
         type="file"
       />
+      {/* ── Summary Modal ── */}
+      <Dialog
+        onOpenChange={(open) => {
+          // Only allow opening programmatically — prevent dismiss via overlay/Escape
+          if (open) setShowSummaryModal(open)
+        }}
+        open={showSummaryModal}
+      >
+        <DialogContent className="sm:max-w-sm" showCloseButton={false}>
+          <DialogHeader>
+            <div className="mb-1 flex items-center gap-3">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/10">
+                <CheckCircle2 className="size-5 text-emerald-500" />
+              </div>
+              <div>
+                <DialogTitle>Importação Concluída</DialogTitle>
+                <DialogDescription>Todos os dados foram processados com sucesso.</DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+
+          {importSummary && (
+            <div className="space-y-4">
+              {/* Stats grid */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="bg-muted/40 space-y-0.5 rounded-lg px-3 py-2.5">
+                  <span className="text-muted-foreground text-[10px] font-medium tracking-wider uppercase">
+                    Registros
+                  </span>
+                  <p className="text-base font-semibold tabular-nums">
+                    {importSummary.totalRows.toLocaleString('pt-BR')}
+                  </p>
+                </div>
+                <div className="bg-muted/40 space-y-0.5 rounded-lg px-3 py-2.5">
+                  <span className="text-muted-foreground text-[10px] font-medium tracking-wider uppercase">
+                    Com Sucesso
+                  </span>
+                  <p className="text-base font-semibold text-emerald-600 tabular-nums">
+                    {importSummary.successRows.toLocaleString('pt-BR')}
+                  </p>
+                </div>
+                <div className="bg-muted/40 space-y-0.5 rounded-lg px-3 py-2.5">
+                  <span className="text-muted-foreground text-[10px] font-medium tracking-wider uppercase">
+                    Com Erro
+                  </span>
+                  <p
+                    className={`text-base font-semibold tabular-nums ${
+                      importSummary.totalRows - importSummary.successRows > 0
+                        ? 'text-destructive'
+                        : 'text-muted-foreground'
+                    }`}
+                  >
+                    {(importSummary.totalRows - importSummary.successRows).toLocaleString('pt-BR')}
+                  </p>
+                </div>
+                <div className="bg-muted/40 space-y-0.5 rounded-lg px-3 py-2.5">
+                  <span className="text-muted-foreground text-[10px] font-medium tracking-wider uppercase">
+                    Duração
+                  </span>
+                  <p className="text-base font-semibold tabular-nums">
+                    {formatDuration(importSummary.durationMs)}
+                  </p>
+                </div>
+              </div>
+
+              <Separator />
+
+              {/* File info */}
+              <div className="flex items-center gap-2">
+                <FileSpreadsheet className="text-muted-foreground size-4 shrink-0" />
+                <span
+                  className="text-muted-foreground truncate text-xs"
+                  title={importSummary.filename}
+                >
+                  {importSummary.filename}
+                </span>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button className="w-full gap-2" onClick={handleSummaryConfirm}>
+                Ir para Dashboard
+                <svg
+                  className="size-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+              </Button>
+            </DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <ObservationCard type="danger">
         <p>
@@ -241,8 +487,13 @@ export function MatriculasImportContent() {
           <strong>Configurações</strong>.
         </p>
         <p>
-          O <strong>sistema ficará indisponível</strong> durante todo o processamento da importação,
-          voltando ao funcionamento normal apenas após sua conclusão.
+          Após a conclusão, você será <strong>redirecionado ao Dashboard</strong> para acompanhar os
+          dados importados.
+        </p>
+        <p>
+          Durante o processamento, o servidor pode ficar{' '}
+          <strong>temporariamente indisponível</strong>. Se isso acontecer, aguarde alguns instantes
+          e tente novamente.
         </p>
       </ObservationCard>
 
@@ -254,7 +505,38 @@ export function MatriculasImportContent() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {isUploading ? (
+          {importError ? (
+            /* ── Error state ── */
+            <div className="border-destructive/40 bg-destructive/5 flex flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-12 transition-colors">
+              <div className="bg-destructive/10 mb-4 flex size-12 items-center justify-center rounded-full">
+                <AlertTriangle className="text-destructive size-6" />
+              </div>
+
+              <p className="mb-1 text-center text-sm font-medium">Erro na importação</p>
+              <p className="text-muted-foreground mb-5 max-w-xs text-center text-xs">
+                {importError}
+              </p>
+
+              <div className="flex items-center gap-2">
+                <Button className="gap-1.5 text-xs" onClick={handleRetry} size="sm">
+                  <RefreshCw className="size-3.5" />
+                  Tentar novamente
+                </Button>
+                <Button
+                  className="gap-1.5 text-xs"
+                  onClick={() => {
+                    setImportError(null)
+                    clearSelectedFile()
+                  }}
+                  size="sm"
+                  variant="ghost"
+                >
+                  <X className="size-3" />
+                  Descartar
+                </Button>
+              </div>
+            </div>
+          ) : isUploading ? (
             /* ── Upload progress state ── */
             <div className="border-primary/40 bg-primary/5 flex flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-12 transition-colors">
               <div className="mb-6 flex w-full max-w-sm flex-col gap-3">
@@ -277,6 +559,10 @@ export function MatriculasImportContent() {
 
               <p className="text-muted-foreground text-[10px]">
                 {selectedFile?.name} — Não feche esta página durante a importação.
+              </p>
+              <p className="text-muted-foreground/60 mt-1 max-w-xs text-center text-[10px]">
+                O servidor pode ficar temporariamente indisponível durante o processamento dos
+                dados.
               </p>
             </div>
           ) : (
@@ -341,9 +627,8 @@ export function MatriculasImportContent() {
                           </AlertDialogMedia>
                           <AlertDialogTitle>Confirmar Importação</AlertDialogTitle>
                           <AlertDialogDescription>
-                            Esta ação <strong>apagará todos os dados de estudantes</strong> e{' '}
-                            <strong>tornará o sistema indisponível</strong> durante o processamento.
-                            Deseja realmente continuar?
+                            Esta ação <strong>apagará todos os dados de estudantes</strong>. Deseja
+                            realmente continuar?
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>

@@ -2,9 +2,11 @@
 
 import ExcelJS from 'exceljs'
 
-import type { ApiEstudanteDTO, ApiResponse } from '@/types/api'
+import type { ApiErrorCode, ApiErrorDetail } from '@/lib/api'
+import type { ApiEstudanteDTO, ApiImportSummaryDTO, ApiResponse } from '@/types/api'
 
 import { apiRoutes, dynamicApiRoutes } from '@/config/api-routes'
+import { mapStatusToMessage } from '@/lib/api'
 import { serverApi } from '@/lib/api-server'
 
 import { type ActionResult, createCatchErrorResult, createErrorResult } from './helpers'
@@ -110,7 +112,7 @@ export async function fetchStudentsAction(): Promise<ActionResult<ApiEstudanteDT
  */
 export async function importMatriculasAction(
   formData: FormData,
-): Promise<ActionResult<{ message: string }>> {
+): Promise<ActionResult<{ importSummary?: ApiImportSummaryDTO; message: string }>> {
   try {
     // Server-side column validation (redundancy — client already validates)
     const file = formData.get('file')
@@ -138,9 +140,11 @@ export async function importMatriculasAction(
       }
     }
 
+    // 5-minute timeout for large file uploads (50MB+)
     const response = await serverApi.raw(apiRoutes.importacoesMatriculas, {
       body: formData,
       method: 'POST',
+      signal: AbortSignal.timeout(300_000),
     })
 
     let body: unknown = null
@@ -153,36 +157,58 @@ export async function importMatriculasAction(
     }
 
     if (!response.ok) {
-      const message =
-        body && typeof body === 'object'
-          ? String((body as Record<string, unknown>).message ?? '')
-          : String(body ?? 'Erro ao importar matrículas')
+      const parsed = parseResponseError(body, response.status)
 
       return {
-        data: { message } as { message: string },
-        error: {
-          code: 'UNKNOWN' as const,
-          message,
-          statusCode: response.status,
-        },
-        errorMessage: message,
+        data: { message: parsed.message } as { message: string },
+        error: parsed,
+        errorMessage: parsed.message,
         success: false,
       }
     }
 
+    const bodyObj = body as null | Record<string, unknown>
+
     const responseMessage =
-      body && typeof body === 'object' && 'message' in (body as Record<string, unknown>)
-        ? String((body as Record<string, unknown>).message)
+      bodyObj && typeof bodyObj === 'object' && 'message' in bodyObj
+        ? String(bodyObj.message)
         : 'Importação concluída com sucesso!'
 
+    let importSummary: ApiImportSummaryDTO | undefined
+    if (bodyObj && typeof bodyObj.data === 'object' && bodyObj.data !== null) {
+      importSummary = bodyObj.data as ApiImportSummaryDTO
+    }
+
     return {
-      data: { message: responseMessage },
+      data: { importSummary, message: responseMessage },
       error: null,
       errorMessage: null,
       success: true,
     }
   } catch (err) {
-    return createCatchErrorResult(err, 'Erro de conexão ao importar matrículas')
+    // Provide a friendly message when the upload times out
+    if (err instanceof Error && err.name === 'AbortError') {
+      return {
+        data: { message: 'O upload excedeu o tempo limite' } as { message: string },
+        error: {
+          code: 'UNKNOWN' as const,
+          message: 'O upload excedeu o tempo limite. Tente novamente.',
+          statusCode: 0,
+        },
+        errorMessage: 'O upload excedeu o tempo limite. Tente novamente.',
+        success: false,
+      }
+    }
+
+    const errorResult = createCatchErrorResult<{
+      importSummary?: ApiImportSummaryDTO
+      message: string
+    }>(err, 'Erro de conexão ao importar matrículas')
+    // Use the friendly fallback message (not raw "fetch failed") when it's a network error
+    if (errorResult.error && errorResult.error.statusCode === 0 && errorResult.errorMessage) {
+      errorResult.error.message = errorResult.errorMessage
+    }
+    return errorResult as ActionResult<{ importSummary?: ApiImportSummaryDTO; message: string }>
   }
 }
 
@@ -193,6 +219,63 @@ function normalizeHeader(header: string): string {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[\s-]+/g, '_')
     .replace(/[^a-z0-9_]/g, '')
+}
+
+/**
+ * Extrai o erro estruturado da resposta do backend.
+ *
+ * O backend retorna erros no formato:
+ * ```json
+ * { "error": { "code": "...", "message": "...", "details": [...], "statusCode": 503 }, "success": false }
+ * ```
+ */
+function parseResponseError(
+  body: unknown,
+  status: number,
+): { code: ApiErrorCode; details?: ApiErrorDetail[]; message: string; statusCode: number } {
+  const fallbackMessage = mapStatusToMessage(status)
+
+  if (!body || typeof body !== 'object') {
+    return {
+      code: 'SERVICE_UNAVAILABLE',
+      message: String(body ?? fallbackMessage),
+      statusCode: status,
+    }
+  }
+
+  const obj = body as Record<string, unknown>
+  const rawError = obj.error as Record<string, unknown> | undefined
+
+  if (rawError && typeof rawError === 'object') {
+    const code = (rawError.code as string) ?? 'SERVICE_UNAVAILABLE'
+    let details: ApiErrorDetail[] | undefined
+
+    if (Array.isArray(rawError.details)) {
+      details = rawError.details as ApiErrorDetail[]
+    }
+
+    return {
+      code: code as ApiErrorCode,
+      details,
+      message: (rawError.message as string) ?? fallbackMessage,
+      statusCode: (rawError.statusCode as number) ?? status,
+    }
+  }
+
+  // Fallback: try direct message field
+  if (typeof obj.message === 'string') {
+    return {
+      code: (obj.code as ApiErrorCode) ?? 'SERVICE_UNAVAILABLE',
+      message: obj.message,
+      statusCode: status,
+    }
+  }
+
+  return {
+    code: 'SERVICE_UNAVAILABLE',
+    message: typeof body === 'object' ? JSON.stringify(body) : fallbackMessage,
+    statusCode: status,
+  }
 }
 
 /** Server-side column validation to ensure the XLSX file has all required columns. */

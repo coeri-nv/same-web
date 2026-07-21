@@ -1,6 +1,6 @@
 'use client'
 
-import { AlertTriangle, LogOut, Menu } from 'lucide-react'
+import { LogOut, Menu } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 
 import { ModeToggle } from '@/components/mode-toggle'
@@ -15,7 +15,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { useSystemStore } from '@/stores/system-store'
 
 interface HeaderProps {
   onMenuClick: () => void
@@ -25,7 +24,6 @@ const hasUser = false
 
 export function Header({ onMenuClick }: HeaderProps) {
   const router = useRouter()
-  const isSystemUnavailable = useSystemStore((state) => state.isSystemUnavailable)
 
   function handleLogout() {
     router.push('/login')
@@ -55,15 +53,6 @@ export function Header({ onMenuClick }: HeaderProps) {
           <Badge className="hidden text-[10px] font-normal sm:inline-flex" variant="secondary">
             CEREL
           </Badge>
-          {isSystemUnavailable && (
-            <Badge
-              className="flex items-center gap-1 bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
-              variant="secondary"
-            >
-              <AlertTriangle className="size-3" />
-              Sistema Indisponível
-            </Badge>
-          )}
         </div>
         <p className="text-muted-foreground text-[11px] leading-tight">IFMS Campus Naviraí</p>
       </div>

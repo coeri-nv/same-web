@@ -32,6 +32,16 @@ export interface ApiEstudanteDTO {
   updatedAt: string
 }
 
+export interface ApiImportSummaryDTO {
+  durationMs: number
+  filename: string
+  processedRows: number
+  reportId: string
+  status: string
+  successRows: number
+  totalRows: number
+}
+
 export interface ApiMatriculaDTO {
   atividadeComplementar: boolean
   codigoMatricula: string
