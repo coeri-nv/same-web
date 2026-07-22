@@ -5,6 +5,9 @@ export const apiRoutes = {
   health: '/health',
   importacoesFrequencias: '/importacoes/frequencias',
   importacoesMatriculas: '/importacoes/matriculas',
+  manutencaoCalendarios: '/manutencao/calendarios',
+  manutencaoCursos: '/manutencao/cursos',
+  manutencaoEstudantes: '/manutencao/estudantes',
 } as const
 
 export const dynamicApiRoutes = {

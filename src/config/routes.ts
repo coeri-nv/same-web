@@ -6,6 +6,7 @@ export const routes = {
   estudantes: '/estudantes',
   home: '/',
   importacoes: '/importacoes',
+  manutencao: '/manutencao',
   riscoDePrazo: '/risco-de-prazo',
   tempoIntegralizacao: '/tempo-integralizacao',
   trancamentos: '/trancamentos',

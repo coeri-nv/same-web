@@ -10,6 +10,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   Search,
+  ShieldAlert,
   Users,
 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -57,6 +58,7 @@ const sidebarSections: SidebarSection[] = [
       { href: routes.cursos, icon: BookOpen, label: 'Cursos' },
       { href: routes.calendarios, icon: CalendarRange, label: 'Calendários' },
       { href: routes.importacoes, icon: FileSpreadsheet, label: 'Importações' },
+      { href: routes.manutencao, icon: ShieldAlert, label: 'Manutenção' },
     ],
     title: 'Configurações',
   },

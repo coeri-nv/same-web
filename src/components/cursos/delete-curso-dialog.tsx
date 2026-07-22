@@ -87,11 +87,13 @@ export function DeleteCursoDialog({ curso, onConfirm, studentCount = 0 }: Delete
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>Cancelar</AlertDialogCancel>
+          <AlertDialogCancel disabled={isPending} size="sm">
+            Cancelar
+          </AlertDialogCancel>
           <AlertDialogAction
             disabled={isPending}
             onClick={handleConfirm}
-            size="default"
+            size="sm"
             variant="destructive"
           >
             {isPending && <Loader2 className="size-4 animate-spin" />}
