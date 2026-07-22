@@ -1,6 +1,15 @@
 'use client'
 
-import { AlertTriangle, BookOpen, CalendarClock, Clock, Eye, Gauge, Signal } from 'lucide-react'
+import {
+  AlertTriangle,
+  BookOpen,
+  CalendarClock,
+  Clock,
+  Eye,
+  Gauge,
+  Signal,
+  UserCheck,
+} from 'lucide-react'
 import Link from 'next/link'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
@@ -12,6 +21,7 @@ import type {
   ApiMatriculaDTO as StudentEnrollment,
 } from '@/types/api'
 
+import { SituationBadge } from '@/components/estudantes/situation-badge'
 import { ObservationCard } from '@/components/observation-card'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
@@ -65,15 +75,21 @@ export function TempoIntegralizacaoContent({
   const [courseFilter, setCourseFilter] = useQueryState('curso', parseAsString.withDefault('all'))
   const [periodFilter, setPeriodFilter] = useQueryState('periodo', parseAsString.withDefault('all'))
   const [levelFilter, setLevelFilter] = useQueryState('nivel', parseAsString.withDefault('all'))
+  const [situacaoFilter, setSituacaoFilter] = useQueryState(
+    'situacao',
+    parseAsString.withDefault('all'),
+  )
 
   // Derive filter options dynamically from matrícula data
   const filterOptions = useMemo(() => {
     const courseSet = new Set<string>()
     const periodSet = new Set<string>()
+    const situacaoSet = new Set<string>()
 
     for (const row of flattenStudentVinculos(students)) {
       courseSet.add(row.vinculo.curso.nome)
       periodSet.add(row.vinculo.periodoEntrada)
+      situacaoSet.add(row.vinculo.situacao)
     }
 
     const courseOptions = [
@@ -85,8 +101,11 @@ export function TempoIntegralizacaoContent({
     const periodOptions = [...periodSet]
       .sort((a, b) => b.localeCompare(a))
       .map((p) => ({ label: p, value: p }))
+    const situacaoOptions = [...situacaoSet]
+      .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+      .map((s) => ({ label: s, value: s }))
 
-    return { courseOptions, periodOptions }
+    return { courseOptions, periodOptions, situacaoOptions }
   }, [students])
 
   const monitorData = useMemo(() => {
@@ -142,9 +161,10 @@ export function TempoIntegralizacaoContent({
       if (periodFilter !== 'all' && info.periodoEntrada !== periodFilter) return false
       if (levelFilter !== 'all' && getLevelFromPercent(info.elapsedPercent) !== levelFilter)
         return false
+      if (situacaoFilter !== 'all' && info.vinculo.situacao !== situacaoFilter) return false
       return true
     })
-  }, [monitorData, search, courseFilter, periodFilter, levelFilter])
+  }, [monitorData, search, courseFilter, periodFilter, levelFilter, situacaoFilter])
 
   const stats = useMemo(() => {
     const data = filteredData
@@ -180,6 +200,15 @@ export function TempoIntegralizacaoContent({
       sortable: true,
       sortValue: (row) => row.vinculo.curso.nome,
       tooltip: 'Curso ao qual o estudante está vinculado',
+    },
+    {
+      accessorKey: 'vinculo.situacao',
+      cell: (row) => <SituationBadge situacao={row.vinculo.situacao} />,
+      exportAccessor: (row) => row.vinculo.situacao,
+      header: 'Situação',
+      sortable: true,
+      sortValue: (row) => row.vinculo.situacao,
+      tooltip: 'Situação atual da matrícula (Em curso, Trancado, Integralizado, etc.)',
     },
     {
       accessorKey: 'nivel',
@@ -368,6 +397,17 @@ export function TempoIntegralizacaoContent({
               value: courseFilter,
             },
             {
+              icon: UserCheck,
+              label: 'Situação',
+              onChange: setSituacaoFilter,
+              options: [
+                { label: 'Todas as situações', value: 'all' },
+                ...filterOptions.situacaoOptions,
+              ],
+              placeholder: 'Situação',
+              value: situacaoFilter,
+            },
+            {
               icon: Signal,
               label: 'Nível',
               onChange: setLevelFilter,
@@ -385,6 +425,7 @@ export function TempoIntegralizacaoContent({
             search !== '' ||
             courseFilter !== 'all' ||
             periodFilter !== 'all' ||
+            situacaoFilter !== 'all' ||
             levelFilter !== 'all'
           }
           nameFilter={{ onChange: setSearch, value: search }}
@@ -392,6 +433,7 @@ export function TempoIntegralizacaoContent({
             setSearch('')
             setCourseFilter('all')
             setPeriodFilter('all')
+            setSituacaoFilter('all')
             setLevelFilter('all')
           }}
           periodFilter={{
@@ -440,7 +482,7 @@ function formatDate(date: Date): string {
 }
 
 function formatDays(days: number): string {
-  if (days <= 0) return '0 dias'
+  if (days <= 0) return 'Hoje'
   if (days === 1) return '1 dia'
   if (days < 30) return `${days} dias`
   const months = Math.floor(days / 30)

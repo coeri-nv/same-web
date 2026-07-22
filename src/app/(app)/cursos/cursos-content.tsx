@@ -1,6 +1,6 @@
 'use client'
 
-import { BookOpen } from 'lucide-react'
+import { BarChart3, BookOpen, CalendarClock, Clock } from 'lucide-react'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
@@ -96,6 +96,23 @@ export function CursosContent({
     await refetch()
   }
 
+  const stats = useMemo(() => {
+    const total = coursesList.length
+
+    const somaPrazoNormal = coursesList.reduce((acc, c) => acc + c.prazoIntegralizacaoSemestres, 0)
+    const mediaPrazoNormal = total > 0 ? (somaPrazoNormal / total).toFixed(1) : '0'
+
+    const somaPrazoLimite = coursesList.reduce(
+      (acc, c) => acc + c.prazoLimiteIntegralizacaoSemestres,
+      0,
+    )
+    const mediaPrazoLimite = total > 0 ? (somaPrazoLimite / total).toFixed(1) : '0'
+
+    const totalMatriculas = Object.values(studentCountMap).reduce((acc, count) => acc + count, 0)
+
+    return { mediaPrazoLimite, mediaPrazoNormal, total, totalMatriculas }
+  }, [coursesList, studentCountMap])
+
   const filteredCourses = useMemo(() => {
     if (!nameFilter) return coursesList
     return coursesList.filter((c) => c.nome.toLowerCase().includes(nameFilter.toLowerCase()))
@@ -182,13 +199,38 @@ export function CursosContent({
       )}
 
       <FadeIn delay={50}>
-        <div className="grid gap-4 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           <StatsCard
-            description={`${formatNumber(coursesList.length)} curso${coursesList.length !== 1 ? 's' : ''} cadastrado${coursesList.length !== 1 ? 's' : ''}`}
+            description={`${formatNumber(stats.total)} curso${stats.total !== 1 ? 's' : ''} cadastrado${stats.total !== 1 ? 's' : ''}`}
             icon={BookOpen}
             title="Total de Cursos"
             tooltip="Quantidade total de cursos cadastrados no sistema"
-            value={coursesList.length}
+            value={stats.total}
+            variant="blue"
+          />
+          <StatsCard
+            description={`Prazo normal médio de ${stats.mediaPrazoNormal} semestres`}
+            icon={Clock}
+            title="Média Prazo Normal"
+            tooltip="Média do prazo normal de integralização entre todos os cursos"
+            value={`${stats.mediaPrazoNormal}s`}
+            variant="violet"
+          />
+          <StatsCard
+            description={`Prazo limite médio de ${stats.mediaPrazoLimite} semestres`}
+            icon={CalendarClock}
+            title="Média Prazo Limite"
+            tooltip="Média do prazo máximo de integralização entre todos os cursos"
+            value={`${stats.mediaPrazoLimite}s`}
+            variant="amber"
+          />
+          <StatsCard
+            description={`${formatNumber(stats.totalMatriculas)} matrícula${stats.totalMatriculas !== 1 ? 's' : ''} vinculada${stats.totalMatriculas !== 1 ? 's' : ''}`}
+            icon={BarChart3}
+            title="Total de Matrículas"
+            tooltip="Quantidade total de matrículas vinculadas aos cursos"
+            value={stats.totalMatriculas}
+            variant="emerald"
           />
         </div>
       </FadeIn>

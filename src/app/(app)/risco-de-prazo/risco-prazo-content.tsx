@@ -1,6 +1,15 @@
 'use client'
 
-import { AlertTriangle, CalendarClock, Clock, Eye } from 'lucide-react'
+import {
+  AlertTriangle,
+  BarChart3,
+  CalendarClock,
+  Clock,
+  Eye,
+  Flame,
+  MinusCircle,
+  UserCheck,
+} from 'lucide-react'
 import Link from 'next/link'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
@@ -13,6 +22,7 @@ import type {
 } from '@/types/api'
 
 import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
+import { SituationBadge } from '@/components/estudantes/situation-badge'
 import { ObservationCard } from '@/components/observation-card'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
@@ -75,6 +85,10 @@ export function RiscoPrazoContent({
   const [search, setSearch] = useQueryState('nome', parseAsString.withDefault(''))
   const [courseFilter, setCourseFilter] = useQueryState('curso', parseAsString.withDefault('all'))
   const [periodFilter, setPeriodFilter] = useQueryState('periodo', parseAsString.withDefault('all'))
+  const [situacaoFilter, setSituacaoFilter] = useQueryState(
+    'situacao',
+    parseAsString.withDefault('all'),
+  )
 
   // Build a course map for lookups by cursoId (same pattern as mock version)
   const cursoMap = useMemo(() => {
@@ -85,9 +99,11 @@ export function RiscoPrazoContent({
   const filterOptions = useMemo(() => {
     const periodSet = new Set<string>()
     const courseSet = new Set<string>()
+    const situacaoSet = new Set<string>()
     for (const row of flattenStudentVinculos(students)) {
       periodSet.add(row.vinculo.periodoEntrada)
       courseSet.add(row.vinculo.curso.nome)
+      situacaoSet.add(row.vinculo.situacao)
     }
     return {
       courseOptions: [...courseSet]
@@ -96,6 +112,9 @@ export function RiscoPrazoContent({
       periodOptions: [...periodSet]
         .sort((a, b) => b.localeCompare(a))
         .map((p) => ({ label: p, value: p })),
+      situacaoOptions: [...situacaoSet]
+        .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+        .map((s) => ({ label: s, value: s })),
     }
   }, [students])
 
@@ -110,12 +129,23 @@ export function RiscoPrazoContent({
 
       const ingressDate = new Date(row.vinculo.dataIngresso)
 
+      // Data em que o prazo normal de conclusão foi atingido
       const courseEndDate = new Date(ingressDate)
       courseEndDate.setMonth(courseEndDate.getMonth() + course.prazoIntegralizacaoSemestres * 6)
 
+      // Data do limite máximo de integralização (prazoLimite)
+      const courseLimitDate = new Date(ingressDate)
+      courseLimitDate.setMonth(
+        courseLimitDate.getMonth() + course.prazoLimiteIntegralizacaoSemestres * 6,
+      )
+
       if (
+        // Já ultrapassou o prazo normal
         now > courseEndDate &&
-        row.vinculo.integralizacaoPorcentagemDisciplinas < MIN_INTEGRALIZATION
+        // Menos de 50% de integralização
+        row.vinculo.integralizacaoPorcentagemDisciplinas < MIN_INTEGRALIZATION &&
+        // Ainda não atingiu o prazo limite máximo (senão já estaria jubilado)
+        now < courseLimitDate
       ) {
         const daysOverdue = Math.round(
           (now.getTime() - courseEndDate.getTime()) / (1000 * 60 * 60 * 24),
@@ -142,21 +172,36 @@ export function RiscoPrazoContent({
       }
       if (courseFilter !== 'all' && info.vinculo.curso.nome !== courseFilter) return false
       if (periodFilter !== 'all' && info.periodoEntrada !== periodFilter) return false
+      if (situacaoFilter !== 'all' && info.vinculo.situacao !== situacaoFilter) return false
       return true
     })
-  }, [riscoData, search, courseFilter, periodFilter])
+  }, [riscoData, search, courseFilter, periodFilter, situacaoFilter])
+
+  // Total de matrículas ativas no sistema (para calcular %)
+  const totalMatriculas = useMemo(() => flattenStudentVinculos(students).length, [students])
 
   const stats = useMemo(() => {
     const data = filteredData
+    const total = data.length
+
+    // Pior caso: maior número de dias excedidos
+    const worstCase = total > 0 ? Math.max(...data.map((s) => s.daysOverdue)) : 0
+
+    // Integralização < 25%
+    const below25 = data.filter((s) => s.vinculo.integralizacaoPorcentagemDisciplinas < 25).length
+
+    const avgIntegralization =
+      total > 0
+        ? (
+            data.reduce((acc, s) => acc + s.vinculo.integralizacaoPorcentagemDisciplinas, 0) / total
+          ).toFixed(1)
+        : '0'
+
     return {
-      avgIntegralization:
-        data.length > 0
-          ? (
-              data.reduce((acc, s) => acc + s.vinculo.integralizacaoPorcentagemDisciplinas, 0) /
-              data.length
-            ).toFixed(1)
-          : '0',
-      total: data.length,
+      avgIntegralization,
+      below25,
+      total,
+      worstCase,
     }
   }, [filteredData])
 
@@ -186,6 +231,15 @@ export function RiscoPrazoContent({
       sortable: true,
       sortValue: (row) => row.vinculo.curso.nome,
       tooltip: 'Curso ao qual o estudante está vinculado',
+    },
+    {
+      accessorKey: 'vinculo.situacao',
+      cell: (row) => <SituationBadge situacao={row.vinculo.situacao} />,
+      exportAccessor: (row) => row.vinculo.situacao,
+      header: 'Situação',
+      sortable: true,
+      sortValue: (row) => row.vinculo.situacao,
+      tooltip: 'Situação atual da matrícula (Em curso, Trancado, Integralizado, etc.)',
     },
     {
       accessorKey: 'courseEndDate',
@@ -292,7 +346,7 @@ export function RiscoPrazoContent({
       </FadeIn>
 
       <FadeIn delay={100}>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           <StatsCard
             description="estudantes com prazo excedido"
             icon={AlertTriangle}
@@ -302,11 +356,35 @@ export function RiscoPrazoContent({
             variant="amber"
           />
           <StatsCard
+            description={`${stats.below25} com menos de 25% de integralização`}
+            icon={MinusCircle}
+            title="Integralização < 25%"
+            tooltip="Estudantes em risco com menos de 25% das disciplinas integralizadas — situação mais crítica"
+            value={stats.below25}
+            variant="red"
+          />
+          <StatsCard
+            description={`${totalMatriculas > 0 ? ((stats.total / totalMatriculas) * 100).toFixed(1) : 0}% das ${totalMatriculas} matrículas ativas`}
+            icon={BarChart3}
+            title="% do Total de Matrículas"
+            tooltip="Proporção de matrículas em risco em relação ao total de matrículas ativas no sistema"
+            value={`${totalMatriculas > 0 ? ((stats.total / totalMatriculas) * 100).toFixed(0) : 0}%`}
+            variant="violet"
+          />
+          <StatsCard
             description="média de integralização"
             icon={Clock}
             title="Média de Integralização"
             tooltip="Média do percentual de disciplinas integralizadas entre os estudantes em risco"
             value={`${stats.avgIntegralization}%`}
+            variant="blue"
+          />
+          <StatsCard
+            description={stats.worstCase > 0 ? formatDays(stats.worstCase) : '—'}
+            icon={Flame}
+            title="Pior Caso"
+            tooltip="Maior tempo de prazo excedido entre os estudantes em risco"
+            value={stats.worstCase > 0 ? formatDays(stats.worstCase) : '—'}
             variant="red"
           />
         </div>
@@ -319,12 +397,31 @@ export function RiscoPrazoContent({
             options: filterOptions.courseOptions,
             value: courseFilter,
           }}
-          hasActiveFilters={search !== '' || courseFilter !== 'all' || periodFilter !== 'all'}
+          customFilters={[
+            {
+              icon: UserCheck,
+              label: 'Situação',
+              onChange: setSituacaoFilter,
+              options: [
+                { label: 'Todas as situações', value: 'all' },
+                ...filterOptions.situacaoOptions,
+              ],
+              placeholder: 'Situação',
+              value: situacaoFilter,
+            },
+          ]}
+          hasActiveFilters={
+            search !== '' ||
+            courseFilter !== 'all' ||
+            periodFilter !== 'all' ||
+            situacaoFilter !== 'all'
+          }
           nameFilter={{ onChange: setSearch, value: search }}
           onClear={() => {
             setSearch('')
             setCourseFilter('all')
             setPeriodFilter('all')
+            setSituacaoFilter('all')
           }}
           periodFilter={{
             onChange: setPeriodFilter,

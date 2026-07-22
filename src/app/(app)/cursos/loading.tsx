@@ -9,18 +9,20 @@ export default function CursosLoading() {
         <Skeleton className="h-4 w-64" />
       </div>
 
-      {/* Stats Card Skeleton */}
-      <div className="grid gap-4 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        <div className="rounded-xl border p-5">
-          <div className="flex items-start justify-between">
-            <div className="space-y-2">
-              <Skeleton className="h-3.5 w-24" />
-              <Skeleton className="h-8 w-10" />
-              <Skeleton className="h-3 w-36" />
+      {/* Stats Cards Skeleton */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div className="rounded-xl border p-5" key={i}>
+            <div className="flex items-start justify-between">
+              <div className="space-y-2">
+                <Skeleton className="h-3.5 w-24" />
+                <Skeleton className="h-8 w-10" />
+                <Skeleton className="h-3 w-36" />
+              </div>
+              <Skeleton className="size-9 rounded-lg" />
             </div>
-            <Skeleton className="size-9 rounded-lg" />
           </div>
-        </div>
+        ))}
       </div>
 
       {/* Filter Skeleton */}

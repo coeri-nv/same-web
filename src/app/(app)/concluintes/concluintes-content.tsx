@@ -1,6 +1,6 @@
 'use client'
 
-import { Briefcase, Eye, FileText, GraduationCap, Sparkles, Trophy } from 'lucide-react'
+import { Briefcase, Eye, FileText, GraduationCap, Sparkles, Trophy, UserCheck } from 'lucide-react'
 import Link from 'next/link'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
@@ -10,6 +10,7 @@ import type { StudentVinculoRow } from '@/lib/utils'
 import type { ApiEstudanteDTO as Student } from '@/types/api'
 
 import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
+import { SituationBadge } from '@/components/estudantes/situation-badge'
 import { ObservationCard } from '@/components/observation-card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -56,6 +57,10 @@ export function ConcluintesContent({
     'atividade',
     parseAsString.withDefault('all'),
   )
+  const [situacaoFilter, setSituacaoFilter] = useQueryState(
+    'situacao',
+    parseAsString.withDefault('all'),
+  )
 
   /**
    * Pre-computed list of all "concluinte" rows (students in their last period).
@@ -82,6 +87,7 @@ export function ConcluintesContent({
           String(row.vinculo.atividadeComplementar) !== atividadeFilter
         )
           return false
+        if (situacaoFilter !== 'all' && row.vinculo.situacao !== situacaoFilter) return false
 
         return true
       })
@@ -94,6 +100,7 @@ export function ConcluintesContent({
     tccFilter,
     estagioFilter,
     atividadeFilter,
+    situacaoFilter,
   ])
 
   // Compute filter options from the "concluinte" rows only
@@ -101,6 +108,7 @@ export function ConcluintesContent({
     const tccSet = new Set<string>()
     const estagioSet = new Set<string>()
     const atividadeSet = new Set<string>()
+    const situacaoSet = new Set<string>()
     const periodSet = new Set<string>()
     const courseSet = new Set<string>()
 
@@ -108,6 +116,7 @@ export function ConcluintesContent({
       tccSet.add(String(row.vinculo.tcc))
       estagioSet.add(String(row.vinculo.estagio))
       atividadeSet.add(String(row.vinculo.atividadeComplementar))
+      situacaoSet.add(row.vinculo.situacao)
       periodSet.add(row.vinculo.periodoEntrada)
       courseSet.add(row.vinculo.curso.nome)
     }
@@ -121,6 +130,9 @@ export function ConcluintesContent({
       periodOptions: [...periodSet]
         .sort((a, b) => b.localeCompare(a))
         .map((p) => ({ label: p, value: p })),
+      situacaoOptions: [...situacaoSet]
+        .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+        .map((s) => ({ label: s, value: s })),
       tccOptions: [...tccSet].map((v) => ({ label: v, value: v })),
     }
   }, [allConcluintes])
@@ -175,6 +187,15 @@ export function ConcluintesContent({
       sortable: true,
       sortValue: (row) => row.vinculo.curso.nome,
       tooltip: 'Curso ao qual o estudante está vinculado',
+    },
+    {
+      accessorKey: 'vinculo.situacao',
+      cell: (row) => <SituationBadge situacao={row.vinculo.situacao} />,
+      exportAccessor: (row) => row.vinculo.situacao,
+      header: 'Situação',
+      sortable: true,
+      sortValue: (row) => row.vinculo.situacao,
+      tooltip: 'Situação atual da matrícula (Em curso, Trancado, Integralizado, etc.)',
     },
     {
       accessorKey: 'vinculo.integralizacaoPorcentagemDisciplinas',
@@ -312,8 +333,8 @@ export function ConcluintesContent({
       <FadeIn delay={50}>
         <ObservationCard>
           <p>
-            Lista os estudantes <strong>cursando</strong> que estão no{' '}
-            <strong>último período do curso</strong>, em <strong>fase de conclusão</strong>.
+            Lista os estudantes que estão no <strong>último período do curso</strong>, em{' '}
+            <strong>fase de conclusão</strong>, independente da situação da matrícula.
           </p>
           <p>
             Essa relação auxilia a coordenação no acompanhamento dos estudantes que estão próximos
@@ -377,6 +398,17 @@ export function ConcluintesContent({
           }}
           customFilters={[
             {
+              icon: UserCheck,
+              label: 'Situação',
+              onChange: setSituacaoFilter,
+              options: [
+                { label: 'Todas as situações', value: 'all' },
+                ...filterOptions.situacaoOptions,
+              ],
+              placeholder: 'Situação',
+              value: situacaoFilter,
+            },
+            {
               icon: FileText,
               label: 'TCC',
               onChange: setTccFilter,
@@ -417,6 +449,7 @@ export function ConcluintesContent({
             nameFilter !== '' ||
             courseFilter !== 'all' ||
             periodFilter !== 'all' ||
+            situacaoFilter !== 'all' ||
             tccFilter !== 'all' ||
             estagioFilter !== 'all' ||
             atividadeFilter !== 'all'
@@ -426,6 +459,7 @@ export function ConcluintesContent({
             setNameFilter('')
             setCourseFilter('all')
             setPeriodFilter('all')
+            setSituacaoFilter('all')
             setTccFilter('all')
             setEstagioFilter('all')
             setAtividadeFilter('all')

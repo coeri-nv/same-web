@@ -36,7 +36,7 @@ const formSchema = z
     nome: z
       .string()
       .min(1, 'Nome do semestre é obrigatório')
-      .regex(/^\d{4}\/\d$/, 'Formato inválido. Use ex: 2026/1'),
+      .regex(/^\d{4}\/[12]$/, 'Formato inválido. Use apenas YYYY/1 ou YYYY/2'),
   })
   .refine((data) => data.data_fim > data.data_inicio, {
     message: 'Data de término deve ser posterior à data de início',

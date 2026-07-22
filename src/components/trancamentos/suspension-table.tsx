@@ -33,6 +33,7 @@ import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { cn, flattenStudentVinculos } from '@/lib/utils'
 
 const EXPIRING_SOON_DAYS = 30
+const SEMESTRE_TOLERANCE_MS = 2 * 30 * 24 * 60 * 60 * 1000 // ~2 meses de tolerância para gaps entre semestres
 
 interface SuspensionProgressBarProps {
   elapsedDays: number
@@ -58,10 +59,10 @@ interface SuspensionTableProps {
 interface SuspensionVinculoRow {
   elapsedDays: number
   endDate: Date
-  /** Whether the semesters used for calculation exist in the calendar */
-  hasSemestre: boolean
   remainingDays: number
   rowKey: string
+  /** null when calculation succeeded, or a message explaining why it failed */
+  semestreError: null | string
   semestreFim: string
   semestreInicio: string
   startDate: Date
@@ -242,13 +243,30 @@ export function SuspensionTable({
     {
       accessorKey: 'semestreInicio',
       cell: (row) => {
-        if (!row.hasSemestre) {
+        if (row.semestreError) {
           return (
-            <div className="flex items-center gap-2">
-              <HelpCircle className="text-muted-foreground/40 size-3.5 shrink-0" />
-              <span className="text-muted-foreground/40 text-xs italic">Sem calendário</span>
-            </div>
+            <TooltipProvider delayDuration={300}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="inline-flex cursor-help items-center gap-2">
+                    <HelpCircle className="text-muted-foreground/40 size-3.5 shrink-0" />
+                    <span className="text-muted-foreground/40 text-xs italic">
+                      {row.semestreError}
+                    </span>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-56 text-xs" side="top">
+                  Cadastre o semestre faltante no calendário para calcular a vigência do
+                  trancamento.
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           )
+        }
+
+        // Sem data de trancamento
+        if (row.semestreInicio === '—') {
+          return <span className="text-muted-foreground text-xs">—</span>
         }
 
         return (
@@ -281,7 +299,7 @@ export function SuspensionTable({
       },
       className: 'hidden sm:table-cell',
       exportAccessor: (row) =>
-        row.hasSemestre ? `${row.semestreInicio} → ${row.semestreFim}` : 'Sem calendário',
+        row.semestreError ? row.semestreError : `${row.semestreInicio} → ${row.semestreFim}`,
       header: 'Período',
       sortable: true,
       tooltip: 'Período letivo de início e término da vigência do trancamento',
@@ -289,13 +307,18 @@ export function SuspensionTable({
     {
       accessorKey: 'remainingDays',
       cell: (row) => {
-        if (!row.hasSemestre) {
+        if (row.semestreError) {
           return (
             <span className="text-muted-foreground/40 inline-flex items-center gap-1 text-xs italic">
               <HelpCircle className="size-3" />
               Indisponível
             </span>
           )
+        }
+
+        // Sem data de trancamento
+        if (row.semestreInicio === '—') {
+          return <span className="text-muted-foreground text-xs">—</span>
         }
 
         return (
@@ -315,7 +338,7 @@ export function SuspensionTable({
         )
       },
       exportAccessor: (row) => {
-        if (!row.hasSemestre) return 'Indisponível'
+        if (row.semestreError) return row.semestreError
         if (row.status === 'expired') {
           return `Expirado ${formatDays(row.elapsedDays - row.totalDays)}`
         }
@@ -328,12 +351,17 @@ export function SuspensionTable({
     {
       accessorKey: 'progress',
       cell: (row) => {
-        if (!row.hasSemestre) {
+        if (row.semestreError) {
           return (
             <span className="text-muted-foreground/40 inline-flex items-center gap-1 text-xs italic">
               <HelpCircle className="size-3" />—
             </span>
           )
+        }
+
+        // Sem data de trancamento
+        if (row.semestreInicio === '—') {
+          return <span className="text-muted-foreground text-xs">—</span>
         }
 
         return (
@@ -346,7 +374,7 @@ export function SuspensionTable({
       },
       className: 'hidden lg:table-cell',
       exportAccessor: (row) => {
-        if (!row.hasSemestre) return 0
+        if (row.semestreError) return row.semestreError
         return Math.max(0, Math.min(100, Math.round((row.elapsedDays / row.totalDays) * 100)))
       },
       exportFormat: 'percentage',
@@ -503,22 +531,42 @@ export function SuspensionTable({
 }
 
 /**
- * Find the semester that was most recently started on or before the given date.
+ * Find the semester associated with a given date.
+ *
+ * 1. First, tries to find a semester whose date range (dataInicio → dataFim)
+ *    **exactly contains** the date — this is the ideal match.
+ * 2. If the date falls in a gap between semesters (e.g. school holidays),
+ *    looks for the nearest semester whose start date is within ~2 meses
+ *    antes da data (tolerância para gaps de férias escolares).
+ *
  * Skips semesters with anomalous durations (< 30 days).
  */
 function findSemestreByDate(
   date: Date,
   semestres: CalendarioSemestre[],
 ): CalendarioSemestre | undefined {
+  // 1. Exact range match: date falls within a semester's period
+  for (const s of semestres) {
+    if (!isValidSemestre(s)) continue
+    const inicio = new Date(toDateOnly(s.data_inicio) + 'T12:00:00')
+    const fim = new Date(toDateOnly(s.data_fim) + 'T12:00:00')
+    if (date >= inicio && date <= fim) {
+      return s
+    }
+  }
+
+  // 2. No exact match — date is in a gap between semesters.
+  //    Find the nearest semester (forward or backward) within ~2 months.
   let bestMatch: CalendarioSemestre | undefined
-  let bestStart = new Date(0)
+  let bestDiff = Infinity
 
   for (const s of semestres) {
     if (!isValidSemestre(s)) continue
     const inicio = new Date(toDateOnly(s.data_inicio) + 'T12:00:00')
-    if (inicio <= date && inicio >= bestStart) {
+    const diff = Math.abs(date.getTime() - inicio.getTime())
+    if (diff <= SEMESTRE_TOLERANCE_MS && diff < bestDiff) {
       bestMatch = s
-      bestStart = inicio
+      bestDiff = diff
     }
   }
 
@@ -534,7 +582,7 @@ function formatDate(date: Date): string {
 }
 
 function formatDays(days: number): string {
-  if (days <= 0) return '0 dias'
+  if (days <= 0) return 'Hoje'
   if (days === 1) return '1 dia'
   if (days < 30) return `${days} dias`
   const months = Math.floor(days / 30)
@@ -550,8 +598,8 @@ function getSuspensionInfoFromDate(dateStr: null | string, semestres: Calendario
     return {
       elapsedDays: 0,
       endDate: new Date(),
-      hasSemestre: false,
       remainingDays: 0,
+      semestreError: null,
       semestreFim: '—',
       semestreInicio: '—',
       startDate: new Date(),
@@ -571,11 +619,14 @@ function getSuspensionInfoFromDate(dateStr: null | string, semestres: Calendario
 
   if (!matchingSemestre) {
     // No calendar semester found — return fallback without calculation
+    const hasNoCalendars = semestres.length === 0
     return {
       elapsedDays: 0,
       endDate: suspensionDate,
-      hasSemestre: false,
       remainingDays: 0,
+      semestreError: hasNoCalendars
+        ? 'Nenhum semestre cadastrado no calendário'
+        : 'Semestre de início não cadastrado',
       semestreFim: '—',
       semestreInicio: '—',
       startDate: suspensionDate,
@@ -591,19 +642,29 @@ function getSuspensionInfoFromDate(dateStr: null | string, semestres: Calendario
   const startDate = new Date(toDateOnly(matchingSemestre.data_inicio) + 'T12:00:00')
   const semestreInicio = matchingSemestre.nome
 
-  let endDate: Date
-  let semestreFim: string
+  // Validate that the next semester is the immediate sequential one
+  // Ex: 2026/1 → 2026/2 ✅ | 2026/2 → 2027/1 ✅ | 2026/1 → 2027/1 ❌
+  const isSequential =
+    nextSemestre && isSequentialSemestre(matchingSemestre.nome, nextSemestre.nome)
 
-  if (nextSemestre) {
-    // Trancamento covers 2 consecutive semesters
-    endDate = new Date(toDateOnly(nextSemestre.data_fim) + 'T12:00:00')
-    semestreFim = nextSemestre.nome
-  } else {
-    // Last known semester: extend 6 months from its end
-    endDate = new Date(toDateOnly(matchingSemestre.data_fim) + 'T12:00:00')
-    endDate.setMonth(endDate.getMonth() + 6)
-    semestreFim = matchingSemestre.nome
+  if (!nextSemestre || !isSequential) {
+    // No next semester registered — cannot calculate suspension end
+    return {
+      elapsedDays: 0,
+      endDate: suspensionDate,
+      remainingDays: 0,
+      semestreError: 'Semestre de fim não cadastrado',
+      semestreFim: '—',
+      semestreInicio,
+      startDate,
+      status: 'active' as SuspensionStatus,
+      totalDays: 0,
+    }
   }
+
+  // Trancamento covers 2 consecutive semesters
+  const endDate = new Date(toDateOnly(nextSemestre.data_fim) + 'T12:00:00')
+  const semestreFim = nextSemestre.nome
 
   const totalDays = Math.round((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24))
   const elapsedDays = Math.round((now.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24))
@@ -621,14 +682,34 @@ function getSuspensionInfoFromDate(dateStr: null | string, semestres: Calendario
   return {
     elapsedDays,
     endDate,
-    hasSemestre: true,
     remainingDays,
+    semestreError: null,
     semestreFim,
     semestreInicio,
     startDate,
     status,
     totalDays,
   }
+}
+
+/** Check if `next` is the immediate sequential semester after `current`. */
+function isSequentialSemestre(current: string, next: string): boolean {
+  // Formato esperado: YYYY/P (ex: 2026/1, 2026/2)
+  const [yearStr, periodStr] = current.split('/')
+  const year = Number.parseInt(yearStr, 10)
+  const period = Number.parseInt(periodStr, 10)
+
+  if (period === 1) {
+    // YYYY/1 → YYYY/2
+    return next === `${year}/2`
+  }
+
+  if (period === 2) {
+    // YYYY/2 → (YYYY+1)/1
+    return next === `${year + 1}/1`
+  }
+
+  return false
 }
 
 /** Check if a semester has a plausible duration (>= 30 days) */

@@ -19,9 +19,9 @@ export default function RiscoPrazoLoading() {
         </div>
       </div>
 
-      {/* Stats Cards Skeleton — matches 2 cards grid */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        {Array.from({ length: 2 }).map((_, i) => (
+      {/* Stats Cards Skeleton — matches 5 cards grid */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        {Array.from({ length: 5 }).map((_, i) => (
           <div className="rounded-xl border p-4" key={i}>
             <div className="flex items-center justify-between pb-2">
               <Skeleton className="h-3 w-24" />
@@ -40,6 +40,7 @@ export default function RiscoPrazoLoading() {
         <Skeleton className="h-9 w-64 rounded-lg" />
         <Skeleton className="h-9 w-44 rounded-lg" />
         <Skeleton className="h-9 w-44 rounded-lg" />
+        <Skeleton className="h-9 w-44 rounded-lg" />
       </div>
 
       {/* Export Button Skeleton */}
@@ -51,7 +52,7 @@ export default function RiscoPrazoLoading() {
       <div className="rounded-xl border">
         {/* Table Header */}
         <div className="flex items-center gap-4 border-b px-4 py-3">
-          {Array.from({ length: 6 }).map((_, i) => (
+          {Array.from({ length: 7 }).map((_, i) => (
             <Skeleton className="h-4 flex-1" key={i} />
           ))}
         </div>
@@ -67,6 +68,7 @@ export default function RiscoPrazoLoading() {
               <Skeleton className="h-3 w-28" />
             </div>
             <Skeleton className="h-3.5 w-36 flex-1" />
+            <Skeleton className="h-5 w-20 flex-1 rounded-full" />
             <Skeleton className="h-3.5 w-24 flex-1" />
             <Skeleton className="h-3.5 w-20 flex-1" />
             <Skeleton className="h-5 w-24 flex-1 rounded-full" />

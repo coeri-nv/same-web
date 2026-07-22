@@ -41,6 +41,7 @@ export default function TempoIntegralizacaoLoading() {
         <Skeleton className="h-9 w-44 rounded-lg" />
         <Skeleton className="h-9 w-44 rounded-lg" />
         <Skeleton className="h-9 w-44 rounded-lg" />
+        <Skeleton className="h-9 w-44 rounded-lg" />
       </div>
 
       {/* Export Button Skeleton */}
@@ -52,7 +53,7 @@ export default function TempoIntegralizacaoLoading() {
       <div className="rounded-xl border">
         {/* Table Header */}
         <div className="flex items-center gap-4 border-b px-4 py-3">
-          {Array.from({ length: 8 }).map((_, i) => (
+          {Array.from({ length: 9 }).map((_, i) => (
             <Skeleton className="h-4 flex-1" key={i} />
           ))}
         </div>
@@ -68,6 +69,7 @@ export default function TempoIntegralizacaoLoading() {
               <Skeleton className="h-3 w-28" />
             </div>
             <Skeleton className="h-3.5 w-36 flex-1" />
+            <Skeleton className="h-5 w-20 flex-1 rounded-full" />
             <Skeleton className="h-5 w-16 flex-1 rounded-full" />
             <Skeleton className="h-3.5 w-24 flex-1" />
             <Skeleton className="h-3.5 w-24 flex-1" />
