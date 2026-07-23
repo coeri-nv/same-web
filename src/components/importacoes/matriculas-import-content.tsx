@@ -2,12 +2,22 @@
 
 import confetti from 'canvas-confetti'
 import ExcelJS from 'exceljs'
-import { AlertTriangle, CheckCircle2, FileSpreadsheet, RefreshCw, Upload, X } from 'lucide-react'
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronDown,
+  Columns,
+  FileSpreadsheet,
+  ListX,
+  RefreshCw,
+  Upload,
+  X,
+} from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
-import type { ApiImportSummaryDTO } from '@/types/api'
+import type { ApiImportErrorDTO, ApiImportSummaryDTO } from '@/types/api'
 
 import { ObservationCard } from '@/components/observation-card'
 import {
@@ -35,6 +45,7 @@ import {
 } from '@/components/ui/dialog'
 import { ImportProgressBar } from '@/components/ui/import-progress-bar'
 import { Separator } from '@/components/ui/separator'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { routes } from '@/config/routes'
 import { useImportProgress } from '@/hooks/use-import-progress'
 import { importMatriculasAction } from '@/lib/actions/students'
@@ -81,9 +92,19 @@ const REQUIRED_COLUMNS = [
   'ultima_modificacao_status',
 ] as const
 
+interface ColumnErrorGroup {
+  column: string
+  errors: ApiImportErrorDTO[]
+}
+
 interface FileValidationResult {
   missingColumns: string[]
   totalRows: number
+}
+
+interface GroupedErrors {
+  columnGroups: ColumnErrorGroup[]
+  validationErrors: ApiImportErrorDTO[]
 }
 
 export function MatriculasImportContent() {
@@ -95,6 +116,19 @@ export function MatriculasImportContent() {
   const [importSummary, setImportSummary] = useState<ApiImportSummaryDTO | null>(null)
   const [showSummaryModal, setShowSummaryModal] = useState(false)
   const [importError, setImportError] = useState<null | string>(null)
+  const [expandedGroups, setExpandedGroups] = useState(() => new Set<string>())
+
+  function toggleGroup(key: string) {
+    setExpandedGroups((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) {
+        next.delete(key)
+      } else {
+        next.add(key)
+      }
+      return next
+    })
+  }
 
   const startBlocking = useImportBlockStore((state) => state.startBlocking)
   const stopBlocking = useImportBlockStore((state) => state.stopBlocking)
@@ -309,6 +343,13 @@ export function MatriculasImportContent() {
       if (result.success) {
         if (result.data.importSummary) {
           setImportSummary(result.data.importSummary)
+
+          // Expand all error groups by default
+          const { columnGroups } = groupErrors(result.data.importSummary.errors)
+          const keys = new Set<string>(['validation'])
+          columnGroups.forEach((g) => keys.add(`col:${g.column}`))
+          setExpandedGroups(keys)
+
           setShowSummaryModal(true)
         } else {
           // Fallback: no summary data — toast and redirect
@@ -449,6 +490,112 @@ export function MatriculasImportContent() {
                   </p>
                 </div>
               </div>
+
+              {importSummary.errors.length > 0 && (
+                <>
+                  <Separator />
+
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-1.5">
+                      <ListX className="text-destructive size-4" />
+                      <span className="text-xs font-medium">
+                        {importSummary.errors.length}{' '}
+                        {importSummary.errors.length === 1
+                          ? 'erro encontrado'
+                          : 'erros encontrados'}
+                      </span>
+                    </div>
+
+                    {/* Grouped errors */}
+                    {(() => {
+                      const { columnGroups, validationErrors } = groupErrors(importSummary.errors)
+
+                      return (
+                        <div className="max-h-56 space-y-3 overflow-y-auto rounded-lg border p-0">
+                          {columnGroups.map((group) => {
+                            const key = `col:${group.column}`
+                            const isExpanded = expandedGroups.has(key)
+
+                            return (
+                              <div key={group.column}>
+                                <button
+                                  className="bg-muted/30 flex w-full cursor-pointer items-center gap-1.5 border-b px-3 py-1.5 text-left"
+                                  onClick={() => toggleGroup(key)}
+                                  type="button"
+                                >
+                                  <ChevronDown
+                                    className={`text-muted-foreground size-3 shrink-0 transition-transform duration-200 ${
+                                      isExpanded ? '' : '-rotate-90'
+                                    }`}
+                                  />
+                                  <Columns className="text-muted-foreground size-3 shrink-0" />
+                                  <span className="text-muted-foreground font-mono text-[10px] font-semibold tracking-wider uppercase">
+                                    {group.column}
+                                  </span>
+                                  <span className="bg-muted-foreground/10 text-muted-foreground ml-auto rounded px-1 py-0.5 text-[10px] font-medium tabular-nums">
+                                    {group.errors.length}
+                                  </span>
+                                </button>
+
+                                <div
+                                  className="grid transition-all duration-200 ease-in-out"
+                                  style={{
+                                    gridTemplateRows: isExpanded ? '1fr' : '0fr',
+                                  }}
+                                >
+                                  <div className="overflow-hidden">
+                                    {group.errors.map((error, idx) => (
+                                      <ImportErrorRow error={error} key={idx} />
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
+                            )
+                          })}
+
+                          {validationErrors.length > 0 && (
+                            <div>
+                              <button
+                                className="bg-muted/30 flex w-full cursor-pointer items-center gap-1.5 border-b px-3 py-1.5 text-left"
+                                onClick={() => toggleGroup('validation')}
+                                type="button"
+                              >
+                                <ChevronDown
+                                  className={`text-muted-foreground size-3 shrink-0 transition-transform duration-200 ${
+                                    expandedGroups.has('validation') ? '' : '-rotate-90'
+                                  }`}
+                                />
+                                <AlertTriangle className="text-muted-foreground size-3 shrink-0" />
+                                <span className="text-muted-foreground text-[10px] font-semibold tracking-wider uppercase">
+                                  Validação
+                                </span>
+                                <span className="bg-muted-foreground/10 text-muted-foreground ml-auto rounded px-1 py-0.5 text-[10px] font-medium tabular-nums">
+                                  {validationErrors.length}
+                                </span>
+                              </button>
+
+                              <div
+                                className="grid transition-all duration-200 ease-in-out"
+                                style={{
+                                  gridTemplateRows: expandedGroups.has('validation')
+                                    ? '1fr'
+                                    : '0fr',
+                                }}
+                              >
+                                <div className="overflow-hidden">
+                                  {validationErrors.map((error, idx) => (
+                                    <ImportErrorRow error={error} key={idx} />
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })()}
+                  </div>
+                </>
+              )}
 
               <Separator />
 
@@ -664,6 +811,96 @@ export function MatriculasImportContent() {
         </CardContent>
       </Card>
     </>
+  )
+}
+
+function groupErrors(errors: ApiImportErrorDTO[]): GroupedErrors {
+  const columnMap = new Map<string, ApiImportErrorDTO[]>()
+  const validationErrors: ApiImportErrorDTO[] = []
+
+  for (const error of errors) {
+    if (error.column) {
+      const existing = columnMap.get(error.column)
+      if (existing) {
+        existing.push(error)
+      } else {
+        columnMap.set(error.column, [error])
+      }
+    } else {
+      validationErrors.push(error)
+    }
+  }
+
+  const columnGroups: ColumnErrorGroup[] = []
+  for (const [column, errs] of columnMap) {
+    columnGroups.push({ column, errors: errs })
+  }
+
+  return { columnGroups, validationErrors }
+}
+
+function ImportErrorRow({ error }: { error: ApiImportErrorDTO }) {
+  return (
+    <TooltipProvider>
+      <div className="border-b px-3 py-2.5 last:border-b-0">
+        <div className="mb-1 flex items-center gap-2">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="bg-destructive/10 text-destructive flex size-5 shrink-0 cursor-default items-center justify-center rounded text-[10px] font-bold">
+                {error.rowNumber}
+              </span>
+            </TooltipTrigger>
+            <TooltipContent side="top">Linha {error.rowNumber} do arquivo</TooltipContent>
+          </Tooltip>
+
+          <span className="text-xs leading-tight font-medium">{error.error}</span>
+        </div>
+
+        <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px]">
+          {error.registration && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="cursor-default font-mono">{error.registration}</span>
+              </TooltipTrigger>
+              <TooltipContent side="top">Matrícula do estudante</TooltipContent>
+            </Tooltip>
+          )}
+          {error.studentName && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="cursor-default">{error.studentName}</span>
+              </TooltipTrigger>
+              <TooltipContent side="top">Nome do estudante</TooltipContent>
+            </Tooltip>
+          )}
+          {error.column && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="text-muted-foreground/60 cursor-default">
+                  Coluna: <span className="font-mono">{error.column}</span>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="top">Coluna onde o erro ocorreu</TooltipContent>
+            </Tooltip>
+          )}
+          {error.value && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="text-muted-foreground/60 cursor-default">
+                  Valor:{' '}
+                  <span className="font-mono">
+                    {error.value.length > 40 ? `${error.value.slice(0, 40)}...` : error.value}
+                  </span>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs break-all" side="top">
+                {error.value.length > 40 ? `Valor informado: ${error.value}` : 'Valor informado'}
+              </TooltipContent>
+            </Tooltip>
+          )}
+        </div>
+      </div>
+    </TooltipProvider>
   )
 }
 

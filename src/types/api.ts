@@ -32,8 +32,18 @@ export interface ApiEstudanteDTO {
   updatedAt: string
 }
 
+export interface ApiImportErrorDTO {
+  column: null | string
+  error: string
+  registration: null | string
+  rowNumber: number
+  studentName: null | string
+  value: null | string
+}
+
 export interface ApiImportSummaryDTO {
   durationMs: number
+  errors: ApiImportErrorDTO[]
   filename: string
   processedRows: number
   reportId: string
