@@ -30,7 +30,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { dynamicRoutes } from '@/config/routes'
 import { useExport } from '@/hooks/use-export'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
-import { cn, flattenStudentVinculos } from '@/lib/utils'
+import { cn, flattenStudentVinculos, formatDays } from '@/lib/utils'
 
 const EXPIRING_SOON_DAYS = 30
 const SEMESTRE_TOLERANCE_MS = 2 * 30 * 24 * 60 * 60 * 1000 // ~2 meses de tolerância para gaps entre semestres
@@ -581,18 +581,6 @@ function formatDate(date: Date): string {
   })
 }
 
-function formatDays(days: number): string {
-  if (days <= 0) return 'Hoje'
-  if (days === 1) return '1 dia'
-  if (days < 30) return `${days} dias`
-  const months = Math.floor(days / 30)
-  const remainingDays = days % 30
-  if (months === 1 && remainingDays === 0) return '1 mês'
-  if (remainingDays === 0) return `${months} meses`
-  if (months === 1) return `1 mês e ${remainingDays} dia${remainingDays > 1 ? 's' : ''}`
-  return `${months} meses e ${remainingDays} dia${remainingDays > 1 ? 's' : ''}`
-}
-
 function getSuspensionInfoFromDate(dateStr: null | string, semestres: CalendarioSemestre[]) {
   if (!dateStr) {
     return {
@@ -721,7 +709,8 @@ function isValidSemestre(s: CalendarioSemestre): boolean {
 }
 
 function SuspensionProgressBar({ elapsedDays, status, totalDays }: SuspensionProgressBarProps) {
-  const percentage = Math.max(0, Math.min(100, Math.round((elapsedDays / totalDays) * 100)))
+  const percentage =
+    totalDays > 0 ? Math.max(0, Math.min(100, Math.round((elapsedDays / totalDays) * 100))) : 0
 
   const barStyles = {
     active: 'bg-emerald-500',

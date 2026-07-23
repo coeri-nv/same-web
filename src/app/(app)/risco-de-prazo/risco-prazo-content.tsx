@@ -38,7 +38,7 @@ import { useApiCursos } from '@/hooks/use-api-cursos'
 import { useApiStudents } from '@/hooks/use-api-students'
 import { useExport } from '@/hooks/use-export'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
-import { flattenStudentVinculos } from '@/lib/utils'
+import { flattenStudentVinculos, formatDays, formatPercent } from '@/lib/utils'
 
 const MIN_INTEGRALIZATION = 50
 const PAGE_SIZE = 10
@@ -254,10 +254,10 @@ export function RiscoPrazoContent({
       cell: (row) => (
         <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-600 dark:text-amber-400">
           <CalendarClock className="size-3" />
-          Há {formatDays(row.daysOverdue)}
+          Há {formatDays(row.daysOverdue, '0 dias')}
         </span>
       ),
-      exportAccessor: (row) => `Há ${formatDays(row.daysOverdue)}`,
+      exportAccessor: (row) => `Há ${formatDays(row.daysOverdue, '0 dias')}`,
       header: 'Tempo Excedido',
       sortable: true,
       tooltip: 'Há quanto tempo o prazo normal do curso foi ultrapassado',
@@ -364,11 +364,11 @@ export function RiscoPrazoContent({
             variant="red"
           />
           <StatsCard
-            description={`${totalMatriculas > 0 ? ((stats.total / totalMatriculas) * 100).toFixed(1) : 0}% das ${totalMatriculas} matrículas ativas`}
+            description={`${formatPercent(stats.total, totalMatriculas, 1)}% das ${totalMatriculas} matrículas ativas`}
             icon={BarChart3}
             title="% do Total de Matrículas"
             tooltip="Proporção de matrículas em risco em relação ao total de matrículas ativas no sistema"
-            value={`${totalMatriculas > 0 ? ((stats.total / totalMatriculas) * 100).toFixed(0) : 0}%`}
+            value={`${formatPercent(stats.total, totalMatriculas, 1)}%`}
             variant="violet"
           />
           <StatsCard
@@ -469,16 +469,4 @@ function formatDate(date: Date): string {
     month: '2-digit',
     year: 'numeric',
   })
-}
-
-function formatDays(days: number): string {
-  if (days <= 0) return '0 dias'
-  if (days === 1) return '1 dia'
-  if (days < 30) return `${days} dias`
-  const months = Math.floor(days / 30)
-  const remainingDays = days % 30
-  if (months === 1 && remainingDays === 0) return '1 mês'
-  if (remainingDays === 0) return `${months} meses`
-  if (months === 1) return `1 mês e ${remainingDays} dia${remainingDays > 1 ? 's' : ''}`
-  return `${months} meses e ${remainingDays} dia${remainingDays > 1 ? 's' : ''}`
 }

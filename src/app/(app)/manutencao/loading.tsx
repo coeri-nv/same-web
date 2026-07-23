@@ -9,7 +9,14 @@ export default function ManutencaoLoading() {
 
       {/* Observation Card Skeleton */}
       <FadeIn delay={50}>
-        <Skeleton className="h-20 w-full rounded-xl" />
+        <div className="rounded-xl border p-4">
+          <div className="space-y-2">
+            <Skeleton className="h-3.5 w-full" />
+            <Skeleton className="h-3.5 w-11/12" />
+            <Skeleton className="h-3.5 w-full" />
+            <Skeleton className="h-3.5 w-3/4" />
+          </div>
+        </div>
       </FadeIn>
 
       {/* Action Cards Skeleton — 3 cards in a grid */}

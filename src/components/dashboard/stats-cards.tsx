@@ -14,7 +14,7 @@ import { useMemo } from 'react'
 import type { ApiEstudanteDTO as Student } from '@/types/api'
 
 import { StatsCard } from '@/components/ui/stats-card'
-import { formatNumber } from '@/lib/utils'
+import { formatNumber, formatPercent } from '@/lib/utils'
 
 interface StatsCardsProps {
   students: Student[]
@@ -59,7 +59,7 @@ export function StatsCards({ students }: StatsCardsProps) {
         variant: 'violet' as const,
       },
       {
-        description: `${total > 0 ? ((emCurso / total) * 100).toFixed(0) : 0}% das matrículas`,
+        description: `${formatPercent(emCurso, total)}% das matrículas`,
         icon: TrendingUp,
         title: 'Em Curso',
         tooltip: 'Matrículas com situação Em curso atualmente',
@@ -67,7 +67,7 @@ export function StatsCards({ students }: StatsCardsProps) {
         variant: 'emerald' as const,
       },
       {
-        description: `${total > 0 ? ((trancados / total) * 100).toFixed(0) : 0}% das matrículas`,
+        description: `${formatPercent(trancados, total)}% das matrículas`,
         icon: PauseCircle,
         title: 'Trancados',
         tooltip: 'Matrículas com situação Trancado',
@@ -83,7 +83,7 @@ export function StatsCards({ students }: StatsCardsProps) {
         variant: 'blue' as const,
       },
       {
-        description: `${total > 0 ? ((abaixo50 / total) * 100).toFixed(0) : 0}% das matrículas`,
+        description: `${formatPercent(abaixo50, total)}% das matrículas`,
         icon: AlertTriangle,
         title: 'Integralização < 50%',
         tooltip: 'Matrículas com menos de 50% das disciplinas integralizadas',
@@ -91,7 +91,7 @@ export function StatsCards({ students }: StatsCardsProps) {
         variant: 'red' as const,
       },
       {
-        description: `${total > 0 ? ((acima75 / total) * 100).toFixed(0) : 0}% das matrículas`,
+        description: `${formatPercent(acima75, total)}% das matrículas`,
         icon: UserCheck,
         title: 'Integralização > 75%',
         tooltip: 'Matrículas com mais de 75% das disciplinas integralizadas',

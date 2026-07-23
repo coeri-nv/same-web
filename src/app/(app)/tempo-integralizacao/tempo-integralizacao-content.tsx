@@ -37,7 +37,7 @@ import { dynamicRoutes } from '@/config/routes'
 import { useApiStudents } from '@/hooks/use-api-students'
 import { useExport } from '@/hooks/use-export'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
-import { cn, flattenStudentVinculos } from '@/lib/utils'
+import { cn, flattenStudentVinculos, formatDays } from '@/lib/utils'
 
 interface TempoIntegralizacaoContentProps {
   fetchError?: boolean
@@ -479,16 +479,4 @@ function formatDate(date: Date): string {
     month: '2-digit',
     year: 'numeric',
   })
-}
-
-function formatDays(days: number): string {
-  if (days <= 0) return 'Hoje'
-  if (days === 1) return '1 dia'
-  if (days < 30) return `${days} dias`
-  const months = Math.floor(days / 30)
-  const remainingDays = days % 30
-  if (months === 1 && remainingDays === 0) return '1 mês'
-  if (remainingDays === 0) return `${months} meses`
-  if (months === 1) return `1 mês e ${remainingDays} dia${remainingDays > 1 ? 's' : ''}`
-  return `${months} meses e ${remainingDays} dia${remainingDays > 1 ? 's' : ''}`
 }

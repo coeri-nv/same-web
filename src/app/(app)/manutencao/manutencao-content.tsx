@@ -3,8 +3,8 @@
 import { BookOpen, CalendarRange, Database, Loader2, Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { toast } from 'sonner'
 
+import { ManutencaoFeedbackDialog } from '@/components/manutencao/manutencao-feedback-dialog'
 import { ObservationCard } from '@/components/observation-card'
 import {
   AlertDialog,
@@ -26,9 +26,14 @@ import { PageHeader } from '@/components/ui/page-header'
 import {
   deleteAllCalendariosAction,
   deleteAllCursosAction,
+  type ManutencaoFeedback,
   resetEstudantesAction,
 } from '@/lib/actions/manutencao'
 import { handleApiError } from '@/lib/toast-errors'
+
+// ---------------------------------------------------------------------------
+// Componente principal
+// ---------------------------------------------------------------------------
 
 interface ActionCardProps {
   description: string
@@ -38,16 +43,25 @@ interface ActionCardProps {
   onConfirm: () => void
 }
 
+// ---------------------------------------------------------------------------
+// Componente principal
+// ---------------------------------------------------------------------------
+
 export function ManutencaoContent() {
   const router = useRouter()
   const [loadingId, setLoadingId] = useState<null | string>(null)
+  const [feedback, setFeedback] = useState<ManutencaoFeedback | null>(null)
 
   async function handleDeleteCursos() {
     setLoadingId('cursos')
     try {
       const result = await deleteAllCursosAction()
       if (result.success) {
-        toast.success('Todos os cursos foram apagados com sucesso.')
+        setFeedback({
+          message: 'Cursos sem matrículas deletados com sucesso.',
+          type: 'cursos',
+          ...result.data,
+        })
         router.refresh()
       } else {
         handleApiError(result.error, {
@@ -64,7 +78,11 @@ export function ManutencaoContent() {
     try {
       const result = await deleteAllCalendariosAction()
       if (result.success) {
-        toast.success('Todos os calendários foram apagados com sucesso.')
+        setFeedback({
+          message: 'Semestres do calendário acadêmico deletados com sucesso.',
+          type: 'calendarios',
+          ...result.data,
+        })
         router.refresh()
       } else {
         handleApiError(result.error, {
@@ -81,7 +99,11 @@ export function ManutencaoContent() {
     try {
       const result = await resetEstudantesAction()
       if (result.success) {
-        toast.success('Todos os dados de estudantes foram resetados.')
+        setFeedback({
+          message: 'Todos os estudantes e suas matrículas foram deletados.',
+          type: 'estudantes',
+          ...result.data,
+        })
         router.refresh()
       } else {
         handleApiError(result.error, {
@@ -132,6 +154,8 @@ export function ManutencaoContent() {
           />
         </div>
       </FadeIn>
+
+      <ManutencaoFeedbackDialog data={feedback} onClose={() => setFeedback(null)} />
     </div>
   )
 }

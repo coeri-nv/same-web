@@ -49,6 +49,34 @@ export function flattenStudentVinculos(students: Student[]): StudentVinculoRow[]
 // ---------------------------------------------------------------------------
 
 /**
+ * Converts a number of days into a human-readable Portuguese string.
+ *
+ * @param days - The number of days (can be 0 or negative).
+ * @param zeroText - Custom text when days <= 0 (default: "Hoje").
+ *
+ * @example
+ * formatDays(0)                     // "Hoje"
+ * formatDays(1)                     // "1 dia"
+ * formatDays(15)                    // "15 dias"
+ * formatDays(45)                    // "1 mês e 15 dias"
+ * formatDays(60)                    // "2 meses"
+ * formatDays(0, '0 dias')           // "0 dias"
+ */
+export function formatDays(days: number, zeroText = 'Hoje'): string {
+  if (days <= 0) return zeroText
+  if (days === 1) return '1 dia'
+  if (days < 30) return `${days} dias`
+
+  const months = Math.floor(days / 30)
+  const remainingDays = days % 30
+
+  if (months === 1 && remainingDays === 0) return '1 mês'
+  if (remainingDays === 0) return `${months} meses`
+  if (months === 1) return `1 mês e ${remainingDays} dia${remainingDays > 1 ? 's' : ''}`
+  return `${months} meses e ${remainingDays} dia${remainingDays > 1 ? 's' : ''}`
+}
+
+/**
  * Formats a number using Brazilian Portuguese locale (pt-BR).
  * - Thousands separator: `.`
  * - Decimal separator: `,`
@@ -69,6 +97,25 @@ export function formatNumber(value: number): string {
  */
 export function formatNumberOrString(value: number | string): string {
   return typeof value === 'number' ? formatNumber(value) : value
+}
+
+/**
+ * Calculates and formats a percentage value with protection against division by zero.
+ *
+ * @param value - The partial value (numerator)
+ * @param total - The total value (denominator)
+ * @param decimals - Number of decimal places (default: 0)
+ * @returns Formatted percentage number as string (without "%" sign), or "0" if total is 0.
+ *
+ * @example
+ * formatPercent(70, 10000, 1)    // "0.7"
+ * formatPercent(350, 1000)       // "35"
+ * formatPercent(0, 100)          // "0"
+ * formatPercent(50, 0)           // "0"  (divisão por zero safe)
+ */
+export function formatPercent(value: number, total: number, decimals = 0): string {
+  if (total <= 0) return '0'
+  return ((value / total) * 100).toFixed(decimals)
 }
 
 /**

@@ -35,13 +35,52 @@ export default function TempoIntegralizacaoLoading() {
         ))}
       </div>
 
-      {/* Filters Skeleton */}
-      <div className="flex flex-wrap items-center gap-3">
-        <Skeleton className="h-9 w-64 rounded-lg" />
-        <Skeleton className="h-9 w-44 rounded-lg" />
-        <Skeleton className="h-9 w-44 rounded-lg" />
-        <Skeleton className="h-9 w-44 rounded-lg" />
-        <Skeleton className="h-9 w-44 rounded-lg" />
+      {/* Filters Skeleton — name + curso + situação + nível + período */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {/* Nome filter */}
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-1.5 px-1">
+            <Skeleton className="size-3.5 shrink-0 rounded" />
+            <Skeleton className="h-3 w-10" />
+          </div>
+          <Skeleton className="h-9 w-full rounded-lg" />
+        </div>
+
+        {/* Curso filter */}
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-1.5 px-1">
+            <Skeleton className="size-3.5 shrink-0 rounded" />
+            <Skeleton className="h-3 w-12" />
+          </div>
+          <Skeleton className="h-10 w-full rounded-lg" />
+        </div>
+
+        {/* Situação filter */}
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-1.5 px-1">
+            <Skeleton className="size-3.5 shrink-0 rounded" />
+            <Skeleton className="h-3 w-16" />
+          </div>
+          <Skeleton className="h-10 w-full rounded-lg" />
+        </div>
+
+        {/* Nível filter */}
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-1.5 px-1">
+            <Skeleton className="size-3.5 shrink-0 rounded" />
+            <Skeleton className="h-3 w-10" />
+          </div>
+          <Skeleton className="h-10 w-full rounded-lg" />
+        </div>
+
+        {/* Período filter */}
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-1.5 px-1">
+            <Skeleton className="size-3.5 shrink-0 rounded" />
+            <Skeleton className="h-3 w-16" />
+          </div>
+          <Skeleton className="h-10 w-full rounded-lg" />
+        </div>
       </div>
 
       {/* Export Button Skeleton */}
