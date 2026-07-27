@@ -39,6 +39,8 @@ export interface ApiError {
   fields?: Record<string, string>
   /** Human-readable error description */
   message: string
+  /** Whether the API performed a database rollback (fatal errors only) */
+  rollback?: boolean
   /** HTTP status returned by the API */
   statusCode: number
 }

@@ -109,7 +109,9 @@ export function ManutencaoFeedbackDialog({ data, onClose }: ManutencaoFeedbackDi
                         <div className="bg-destructive/10 flex size-6 shrink-0 items-center justify-center rounded-md">
                           <BookOpen className="text-destructive size-3" />
                         </div>
-                        <span className="truncate">{curso.nome}</span>
+                        <div className="w-0 min-w-0 flex-1">
+                          <p className="min-w-0 flex-1 wrap-break-word">{curso.nome}</p>
+                        </div>
                       </li>
                     ))}
                   </ul>

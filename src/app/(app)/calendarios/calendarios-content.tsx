@@ -58,7 +58,7 @@ export function CalendariosContent({ fetchError, initialCalendarios }: Calendari
 
     if (!result.success) {
       showApiErrorToast(result.error, { fallbackMessage: 'Erro ao salvar semestre' })
-      throw new Error(result.errorMessage ?? 'Erro ao salvar semestre')
+      return
     }
 
     await refetch()
@@ -69,7 +69,7 @@ export function CalendariosContent({ fetchError, initialCalendarios }: Calendari
 
     if (!result.success) {
       showApiErrorToast(result.error, { fallbackMessage: 'Erro ao excluir semestre' })
-      throw new Error(result.errorMessage ?? 'Erro ao excluir semestre')
+      return
     }
 
     await refetch()

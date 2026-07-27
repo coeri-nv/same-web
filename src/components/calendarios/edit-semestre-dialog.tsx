@@ -83,8 +83,6 @@ export function EditSemestreDialog({ onSave, semestre }: EditSemestreDialogProps
         nome: data.nome,
       })
       setOpen(false)
-    } catch {
-      // Error already handled by the parent (showApiErrorToast)
     } finally {
       setSaving(false)
     }

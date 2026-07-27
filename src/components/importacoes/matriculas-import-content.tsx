@@ -8,8 +8,10 @@ import {
   ChevronDown,
   Columns,
   FileSpreadsheet,
+  GraduationCap,
   ListX,
   RefreshCw,
+  Timer,
   Upload,
   X,
 } from 'lucide-react'
@@ -107,6 +109,13 @@ interface GroupedErrors {
   validationErrors: ApiImportErrorDTO[]
 }
 
+interface ImportErrorState {
+  code: string
+  hasRollback?: boolean
+  message: string
+  title: string
+}
+
 export function MatriculasImportContent() {
   const router = useRouter()
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -115,7 +124,7 @@ export function MatriculasImportContent() {
   const [isDragOver, setIsDragOver] = useState(false)
   const [importSummary, setImportSummary] = useState<ApiImportSummaryDTO | null>(null)
   const [showSummaryModal, setShowSummaryModal] = useState(false)
-  const [importError, setImportError] = useState<null | string>(null)
+  const [importError, setImportError] = useState<ImportErrorState | null>(null)
   const [expandedGroups, setExpandedGroups] = useState(() => new Set<string>())
 
   function toggleGroup(key: string) {
@@ -359,12 +368,32 @@ export function MatriculasImportContent() {
           router.push(routes.dashboard)
         }
       } else {
-        // Show a persistent error state with retry, plus a toast
+        // Show a persistent error state with retry (no toast — the inline UI
+        // provides clear feedback including rollback/error code info)
         const formatted = handleApiError(result.error, {
           fallbackMessage: 'Erro ao importar matrículas',
-          toast: true,
+          toast: false,
         })
-        setImportError(`${formatted.title}: ${formatted.message}`)
+
+        let description = formatted.message
+        const hasRollback = result.error?.rollback
+
+        if (formatted.code === 'IMPORTACAO_CONCORRENTE') {
+          description =
+            'Outra importação já está em andamento. Aguarde a conclusão antes de tentar novamente.'
+        } else if (hasRollback === true) {
+          description = `${formatted.message} A operação foi revertida (rollback) — nenhum dado foi alterado.`
+        } else if (hasRollback === false) {
+          description = `${formatted.message} A operação foi cancelada antes de qualquer alteração no banco de dados.`
+        }
+
+        setImportError({
+          code: formatted.code,
+          hasRollback,
+          message: description,
+          title: formatted.title,
+        })
+
         stopProgress()
         stopBlocking()
       }
@@ -375,9 +404,15 @@ export function MatriculasImportContent() {
       const apiError = toApiError(err)
       const formatted = handleApiError(apiError, {
         fallbackMessage: 'Erro ao importar matrículas',
-        toast: true,
+        toast: false,
       })
-      setImportError(`${formatted.title}: ${formatted.message}`)
+
+      setImportError({
+        code: formatted.code,
+        hasRollback: apiError.rollback,
+        message: formatted.message,
+        title: formatted.title,
+      })
     }
   }
 
@@ -397,6 +432,15 @@ export function MatriculasImportContent() {
     setImportError(null)
     // Re-trigger upload with the same file
     handleConfirmImport()
+  }
+
+  /**
+   * Builds a contextual error description for the import summary modal based
+   * on the number of errors found.
+   */
+  function getSummaryDescription(errorCount: number): string {
+    if (errorCount === 0) return 'Todos os dados foram processados com sucesso.'
+    return `Importação concluída, mas ${errorCount} ${errorCount === 1 ? 'registro apresentou erro e foi ignorado' : 'registros apresentaram erro e foram ignorados'}.`
   }
 
   function formatDuration(ms: number): string {
@@ -434,7 +478,7 @@ export function MatriculasImportContent() {
         }}
         open={showSummaryModal}
       >
-        <DialogContent className="sm:max-w-sm" showCloseButton={false}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md" showCloseButton={false}>
           <DialogHeader>
             <div className="mb-1 flex items-center gap-3">
               <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/10">
@@ -442,7 +486,11 @@ export function MatriculasImportContent() {
               </div>
               <div>
                 <DialogTitle>Importação Concluída</DialogTitle>
-                <DialogDescription>Todos os dados foram processados com sucesso.</DialogDescription>
+                <DialogDescription>
+                  {importSummary
+                    ? getSummaryDescription(importSummary.errors.length)
+                    : 'Todos os dados foram processados com sucesso.'}
+                </DialogDescription>
               </div>
             </div>
           </DialogHeader>
@@ -451,51 +499,74 @@ export function MatriculasImportContent() {
             <div className="space-y-4">
               {/* Stats grid */}
               <div className="grid grid-cols-2 gap-3">
-                <div className="bg-muted/40 space-y-0.5 rounded-lg px-3 py-2.5">
-                  <span className="text-muted-foreground text-[10px] font-medium tracking-wider uppercase">
-                    Registros
-                  </span>
-                  <p className="text-base font-semibold tabular-nums">
-                    {importSummary.totalRows.toLocaleString('pt-BR')}
-                  </p>
-                </div>
-                <div className="bg-muted/40 space-y-0.5 rounded-lg px-3 py-2.5">
-                  <span className="text-muted-foreground text-[10px] font-medium tracking-wider uppercase">
-                    Com Sucesso
-                  </span>
-                  <p className="text-base font-semibold text-emerald-600 tabular-nums">
-                    {importSummary.successRows.toLocaleString('pt-BR')}
-                  </p>
-                </div>
-                <div className="bg-muted/40 space-y-0.5 rounded-lg px-3 py-2.5">
-                  <span className="text-muted-foreground text-[10px] font-medium tracking-wider uppercase">
-                    Com Erro
-                  </span>
-                  <p
-                    className={`text-base font-semibold tabular-nums ${
-                      importSummary.totalRows - importSummary.successRows > 0
-                        ? 'text-destructive'
-                        : 'text-muted-foreground'
-                    }`}
-                  >
-                    {(importSummary.totalRows - importSummary.successRows).toLocaleString('pt-BR')}
-                  </p>
-                </div>
-                <div className="bg-muted/40 space-y-0.5 rounded-lg px-3 py-2.5">
-                  <span className="text-muted-foreground text-[10px] font-medium tracking-wider uppercase">
-                    Duração
-                  </span>
-                  <p className="text-base font-semibold tabular-nums">
-                    {formatDuration(importSummary.durationMs)}
-                  </p>
-                </div>
+                <StatCard
+                  animatedValue={importSummary.totalRows}
+                  color="bg-primary/10 text-primary"
+                  delay={0}
+                  icon={<FileSpreadsheet className="size-3" />}
+                  label="Registros"
+                  tooltip="Total de linhas de dados encontradas no arquivo XLSX"
+                />
+                <StatCard
+                  animatedValue={importSummary.processedRows}
+                  color="bg-indigo-500/10 text-indigo-500"
+                  delay={80}
+                  icon={<CheckCircle2 className="size-3" />}
+                  label="Processados"
+                  tooltip="Linhas efetivamente submetidas ao processamento"
+                />
+                <StatCard
+                  animatedValue={importSummary.successRows}
+                  color="bg-emerald-500/10 text-emerald-500"
+                  delay={160}
+                  icon={<CheckCircle2 className="size-3" />}
+                  label="Com Sucesso"
+                  tooltip="Registros importados sem erros"
+                  valueClassName="text-emerald-600"
+                />
+                <StatCard
+                  animatedValue={importSummary.totalRows - importSummary.successRows}
+                  color="bg-destructive/10 text-destructive"
+                  delay={240}
+                  highlighted={importSummary.totalRows - importSummary.successRows > 0}
+                  icon={<AlertTriangle className="size-3" />}
+                  label="Com Erro"
+                  tooltip="Registros que falharam na validação e foram ignorados"
+                  valueClassName={
+                    importSummary.totalRows - importSummary.successRows > 0
+                      ? 'text-destructive'
+                      : 'text-muted-foreground'
+                  }
+                />
+                <StatCard
+                  animatedValue={importSummary.coursesCreated}
+                  color="bg-amber-500/10 text-amber-500"
+                  delay={320}
+                  icon={<GraduationCap className="size-3" />}
+                  label="Cursos Criados"
+                  tooltip="Novos cursos identificados e criados automaticamente durante a importação"
+                />
+                <StatCard
+                  color="bg-sky-500/10 text-sky-500"
+                  delay={400}
+                  icon={<Timer className="size-3" />}
+                  label="Duração"
+                  tooltip="Tempo total de processamento da importação"
+                  value={formatDuration(importSummary.durationMs)}
+                />
               </div>
 
               {importSummary.errors.length > 0 && (
                 <>
-                  <Separator />
+                  <Separator
+                    className="animate-in fade-in duration-500"
+                    style={{ animationDelay: '380ms', animationFillMode: 'both' }}
+                  />
 
-                  <div className="space-y-2">
+                  <div
+                    className="animate-in fade-in slide-in-from-bottom-2 space-y-2 duration-500"
+                    style={{ animationDelay: '420ms', animationFillMode: 'both' }}
+                  >
                     <div className="flex items-center gap-1.5">
                       <ListX className="text-destructive size-4" />
                       <span className="text-xs font-medium">
@@ -597,10 +668,16 @@ export function MatriculasImportContent() {
                 </>
               )}
 
-              <Separator />
+              <Separator
+                className="animate-in fade-in duration-500"
+                style={{ animationDelay: '500ms', animationFillMode: 'both' }}
+              />
 
               {/* File info */}
-              <div className="flex items-center gap-2">
+              <div
+                className="animate-in fade-in slide-in-from-left-2 flex items-center gap-2 duration-500"
+                style={{ animationDelay: '540ms', animationFillMode: 'both' }}
+              >
                 <FileSpreadsheet className="text-muted-foreground size-4 shrink-0" />
                 <span
                   className="text-muted-foreground truncate text-xs"
@@ -612,7 +689,10 @@ export function MatriculasImportContent() {
             </div>
           )}
 
-          <DialogFooter>
+          <DialogFooter
+            className="animate-in fade-in duration-500"
+            style={{ animationDelay: '620ms', animationFillMode: 'both' }}
+          >
             <DialogClose asChild>
               <Button className="w-full gap-2" onClick={handleSummaryConfirm}>
                 Ir para Dashboard
@@ -668,10 +748,37 @@ export function MatriculasImportContent() {
                 <AlertTriangle className="text-destructive size-6" />
               </div>
 
-              <p className="mb-1 text-center text-sm font-medium">Erro na importação</p>
+              <p className="mb-1 text-center text-sm font-medium">{importError.title}</p>
               <p className="text-muted-foreground mb-5 max-w-xs text-center text-xs">
-                {importError}
+                {importError.message}
               </p>
+
+              {/* Rollback badge */}
+              {importError.hasRollback !== undefined && (
+                <div
+                  className={`mb-4 flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium ${
+                    importError.hasRollback
+                      ? 'bg-amber-500/10 text-amber-600'
+                      : 'bg-muted-foreground/10 text-muted-foreground'
+                  }`}
+                >
+                  <svg
+                    className="size-3"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    viewBox="0 0 24 24"
+                  >
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                    <path d="M3 3v5h5" />
+                  </svg>
+                  {importError.hasRollback
+                    ? 'Rollback executado — dados revertidos'
+                    : 'Operação cancelada — sem alterações'}
+                </div>
+              )}
 
               <div className="flex items-center gap-2">
                 <Button className="gap-1.5 text-xs" onClick={handleRetry} size="sm">
@@ -814,6 +921,39 @@ export function MatriculasImportContent() {
   )
 }
 
+// ── Animated counter ──
+
+function AnimatedNumber({ className, value }: { className?: string; value: number }) {
+  const [displayValue, setDisplayValue] = useState(0)
+
+  useEffect(() => {
+    if (value === 0) return
+
+    const duration = 800
+    const startTime = performance.now()
+
+    function animate(currentTime: number) {
+      const elapsed = currentTime - startTime
+      const progress = Math.min(elapsed / duration, 1)
+      // Ease-out cubic
+      const eased = 1 - Math.pow(1 - progress, 3)
+      setDisplayValue(Math.round(value * eased))
+
+      if (progress < 1) {
+        requestAnimationFrame(animate)
+      } else {
+        setDisplayValue(value)
+      }
+    }
+
+    requestAnimationFrame(animate)
+  }, [value])
+
+  return <span className={className}>{displayValue.toLocaleString('pt-BR')}</span>
+}
+
+// ── Stats card with icon and color ──
+
 function groupErrors(errors: ApiImportErrorDTO[]): GroupedErrors {
   const columnMap = new Map<string, ApiImportErrorDTO[]>()
   const validationErrors: ApiImportErrorDTO[] = []
@@ -846,7 +986,7 @@ function ImportErrorRow({ error }: { error: ApiImportErrorDTO }) {
         <div className="mb-1 flex items-center gap-2">
           <Tooltip>
             <TooltipTrigger asChild>
-              <span className="bg-destructive/10 text-destructive flex size-5 shrink-0 cursor-default items-center justify-center rounded text-[10px] font-bold">
+              <span className="bg-destructive/10 text-destructive flex h-5 w-10 shrink-0 cursor-default items-center justify-center rounded text-[10px] font-bold">
                 {error.rowNumber}
               </span>
             </TooltipTrigger>
@@ -911,6 +1051,74 @@ function normalizeHeader(header: string): string {
     .replace(/[\u0300-\u036f]/g, '') // remove accents
     .replace(/[\s-]+/g, '_') // spaces/hyphens → underscore
     .replace(/[^a-z0-9_]/g, '') // remove special chars
+}
+
+function StatCard({
+  animatedValue,
+  color,
+  delay = 0,
+  highlighted,
+  icon,
+  label,
+  tooltip,
+  value,
+  valueClassName,
+  valueSuffix,
+}: {
+  animatedValue?: number
+  color: string
+  delay?: number
+  highlighted?: boolean
+  icon: React.ReactNode
+  label: string
+  tooltip?: string
+  value?: string
+  valueClassName?: string
+  valueSuffix?: string
+}) {
+  return (
+    <div
+      className={`animate-in fade-in slide-in-from-bottom-3 space-y-0.5 rounded-lg px-3 py-2.5 duration-500 ${
+        highlighted ? 'bg-destructive/5 border-destructive/20 border' : 'bg-muted/40'
+      }`}
+      style={{ animationDelay: `${delay}ms`, animationFillMode: 'both' }}
+    >
+      <div className="mb-1.5 flex items-center gap-1.5">
+        <div className={`flex size-5 shrink-0 items-center justify-center rounded ${color}`}>
+          {icon}
+        </div>
+        <span className="text-muted-foreground text-[10px] font-medium tracking-wider uppercase">
+          {label}
+        </span>
+        {tooltip && (
+          <span
+            className="text-muted-foreground/30 hover:text-muted-foreground/70 ml-auto inline-flex size-3.5 shrink-0 items-center justify-center rounded-full transition-colors"
+            title={tooltip}
+          >
+            <svg
+              className="size-3"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2"
+              viewBox="0 0 24 24"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 16v-4" />
+              <path d="M12 8h.01" />
+            </svg>
+          </span>
+        )}
+      </div>
+      <p className={`text-base font-semibold tabular-nums ${valueClassName ?? ''}`}>
+        {animatedValue !== undefined ? <AnimatedNumber value={animatedValue} /> : value}
+        {valueSuffix && (
+          <span className="text-muted-foreground ml-0.5 text-xs font-normal">{valueSuffix}</span>
+        )}
+      </p>
+    </div>
+  )
 }
 
 /**

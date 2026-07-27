@@ -190,6 +190,7 @@ export function toApiError(error: unknown): ApiError {
       details: partial.details,
       fields: partial.fields,
       message: partial.message ?? 'Ocorreu um erro inesperado',
+      rollback: partial.rollback,
       statusCode: partial.statusCode ?? 0,
     }
   }

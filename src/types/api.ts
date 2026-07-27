@@ -42,6 +42,7 @@ export interface ApiImportErrorDTO {
 }
 
 export interface ApiImportSummaryDTO {
+  coursesCreated: number
   durationMs: number
   errors: ApiImportErrorDTO[]
   filename: string

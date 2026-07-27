@@ -228,11 +228,23 @@ function normalizeHeader(header: string): string {
  * ```json
  * { "error": { "code": "...", "message": "...", "details": [...], "statusCode": 503 }, "success": false }
  * ```
+ *
+ * Para erros fatais com rollback, o `details` pode conter:
+ * ```json
+ * { "rollback": true }  — houve rollback no banco
+ * { "rollback": false } — erro antes de qualquer alteração
+ * ```
  */
 function parseResponseError(
   body: unknown,
   status: number,
-): { code: ApiErrorCode; details?: ApiErrorDetail[]; message: string; statusCode: number } {
+): {
+  code: ApiErrorCode
+  details?: ApiErrorDetail[]
+  message: string
+  rollback?: boolean
+  statusCode: number
+} {
   const fallbackMessage = mapStatusToMessage(status)
 
   if (!body || typeof body !== 'object') {
@@ -249,15 +261,23 @@ function parseResponseError(
   if (rawError && typeof rawError === 'object') {
     const code = (rawError.code as string) ?? 'SERVICE_UNAVAILABLE'
     let details: ApiErrorDetail[] | undefined
+    let rollback: boolean | undefined
 
     if (Array.isArray(rawError.details)) {
       details = rawError.details as ApiErrorDetail[]
+    } else if (typeof rawError.details === 'object' && rawError.details !== null) {
+      // Fatal errors may pass rollback flag in details object
+      const detailsObj = rawError.details as Record<string, unknown>
+      if (typeof detailsObj.rollback === 'boolean') {
+        rollback = detailsObj.rollback
+      }
     }
 
     return {
       code: code as ApiErrorCode,
       details,
       message: (rawError.message as string) ?? fallbackMessage,
+      rollback,
       statusCode: (rawError.statusCode as number) ?? status,
     }
   }

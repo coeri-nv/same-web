@@ -72,7 +72,7 @@ export function CursosContent({
           : result.error,
         { fallbackMessage: 'Erro ao atualizar curso' },
       )
-      throw new Error('Falha ao atualizar curso')
+      return
     }
 
     toast.success('Curso atualizado com sucesso!')
@@ -89,7 +89,7 @@ export function CursosContent({
           : result.error,
         { fallbackMessage: 'Erro ao excluir curso' },
       )
-      throw new Error('Falha ao excluir curso')
+      return
     }
 
     toast.success('Curso excluído com sucesso!')
