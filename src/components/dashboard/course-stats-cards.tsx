@@ -17,10 +17,10 @@ export function CourseStatsCards({ cursos }: CourseStatsCardsProps) {
     const total = cursos.length
 
     const somaPrazoNormal = cursos.reduce((acc, c) => acc + c.prazoIntegralizacaoSemestres, 0)
-    const mediaPrazoNormal = total > 0 ? (somaPrazoNormal / total).toFixed(1) : '0'
+    const mediaPrazoNormal = total > 0 ? (somaPrazoNormal / total).toFixed(1) : null
 
     const somaPrazoLimite = cursos.reduce((acc, c) => acc + c.prazoLimiteIntegralizacaoSemestres, 0)
-    const mediaPrazoLimite = total > 0 ? (somaPrazoLimite / total).toFixed(1) : '0'
+    const mediaPrazoLimite = total > 0 ? (somaPrazoLimite / total).toFixed(1) : null
 
     return { mediaPrazoLimite, mediaPrazoNormal, total }
   }, [cursos])
@@ -36,11 +36,15 @@ export function CourseStatsCards({ cursos }: CourseStatsCardsProps) {
         variant="blue"
       />
       <StatsCard
-        description={`Prazo normal: ${stats.mediaPrazoNormal} semestres | Limite: ${stats.mediaPrazoLimite} semestres`}
+        description={
+          stats.mediaPrazoNormal
+            ? `Prazo normal: ${stats.mediaPrazoNormal}s | Limite: ${stats.mediaPrazoLimite}s`
+            : '—'
+        }
         icon={Clock}
         title="Média de Integralização"
         tooltip="Média do prazo normal e do prazo limite de integralização entre todos os cursos"
-        value={`${stats.mediaPrazoNormal}s`}
+        value={stats.mediaPrazoNormal ? `${stats.mediaPrazoNormal}s` : '—'}
         variant="violet"
       />
     </div>

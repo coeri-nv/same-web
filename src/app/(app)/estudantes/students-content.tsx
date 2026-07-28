@@ -226,14 +226,14 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
     {
       accessorKey: 'matricula.integralizacaoPorcentagemDisciplinas',
       cell: (row) => (
-        <IntegralizationBar value={row.matricula.integralizacaoPorcentagemDisciplinas} />
+        <IntegralizationBar value={row.matricula.integralizacaoPorcentagemDisciplinas ?? 0} />
       ),
       className: 'hidden sm:table-cell min-w-30',
       exportFormat: 'percentage',
       exportType: 'number',
       header: 'Integralização',
       sortable: true,
-      sortValue: (row) => row.matricula.integralizacaoPorcentagemDisciplinas,
+      sortValue: (row) => row.matricula.integralizacaoPorcentagemDisciplinas ?? 0,
       tooltip: 'Percentual de disciplinas integralizadas pelo estudante',
     },
     {

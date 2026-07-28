@@ -27,20 +27,22 @@ export function IntegralizationDistribution({ students }: IntegralizationDistrib
 
     const intervals = [
       { max: 10, min: 0, name: '0-10%' },
-      { max: 25, min: 11, name: '11-25%' },
-      { max: 50, min: 26, name: '26-50%' },
-      { max: 75, min: 51, name: '51-75%' },
-      { max: 90, min: 76, name: '76-90%' },
-      { max: 100, min: 91, name: '91-100%' },
+      { max: 25, min: 10, name: '11-25%' },
+      { max: 50, min: 25, name: '26-50%' },
+      { max: 75, min: 50, name: '51-75%' },
+      { max: 90, min: 75, name: '76-90%' },
+      { max: 100, min: 90, name: '91-100%' },
     ]
 
     return intervals.map((interval) => ({
       name: interval.name,
-      value: rows.filter(
-        (row) =>
-          row.vinculo.integralizacaoPorcentagemDisciplinas >= interval.min &&
-          row.vinculo.integralizacaoPorcentagemDisciplinas <= interval.max,
-      ).length,
+      value: rows.filter((row) => {
+        const pct = row.vinculo.integralizacaoPorcentagemDisciplinas ?? 0
+        if (interval.min === 0) {
+          return pct >= interval.min && pct <= interval.max
+        }
+        return pct > interval.min && pct <= interval.max
+      }).length,
     }))
   }, [students])
 

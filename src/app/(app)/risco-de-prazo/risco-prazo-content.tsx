@@ -143,7 +143,7 @@ export function RiscoPrazoContent({
         // Já ultrapassou o prazo normal
         now > courseEndDate &&
         // Menos de 50% de integralização
-        row.vinculo.integralizacaoPorcentagemDisciplinas < MIN_INTEGRALIZATION &&
+        (row.vinculo.integralizacaoPorcentagemDisciplinas ?? 0) < MIN_INTEGRALIZATION &&
         // Ainda não atingiu o prazo limite máximo (senão já estaria jubilado)
         now < courseLimitDate
       ) {
@@ -188,14 +188,19 @@ export function RiscoPrazoContent({
     const worstCase = total > 0 ? Math.max(...data.map((s) => s.daysOverdue)) : 0
 
     // Integralização < 25%
-    const below25 = data.filter((s) => s.vinculo.integralizacaoPorcentagemDisciplinas < 25).length
+    const below25 = data.filter(
+      (s) => (s.vinculo.integralizacaoPorcentagemDisciplinas ?? 0) < 25,
+    ).length
 
     const avgIntegralization =
       total > 0
         ? (
-            data.reduce((acc, s) => acc + s.vinculo.integralizacaoPorcentagemDisciplinas, 0) / total
+            data.reduce(
+              (acc, s) => acc + (s.vinculo.integralizacaoPorcentagemDisciplinas ?? 0),
+              0,
+            ) / total
           ).toFixed(1)
-        : '0'
+        : null
 
     return {
       avgIntegralization,
@@ -265,14 +270,14 @@ export function RiscoPrazoContent({
     {
       accessorKey: 'integralizacao',
       cell: (row) => (
-        <IntegralizationBar value={row.vinculo.integralizacaoPorcentagemDisciplinas} />
+        <IntegralizationBar value={row.vinculo.integralizacaoPorcentagemDisciplinas ?? 0} />
       ),
-      exportAccessor: (row) => row.vinculo.integralizacaoPorcentagemDisciplinas,
+      exportAccessor: (row) => row.vinculo.integralizacaoPorcentagemDisciplinas ?? 0,
       exportFormat: 'percentage',
       exportType: 'number',
       header: 'Integralização',
       sortable: true,
-      sortValue: (row) => row.vinculo.integralizacaoPorcentagemDisciplinas,
+      sortValue: (row) => row.vinculo.integralizacaoPorcentagemDisciplinas ?? 0,
       tooltip: 'Percentual de disciplinas integralizadas pelo estudante',
     },
     {
@@ -372,11 +377,15 @@ export function RiscoPrazoContent({
             variant="violet"
           />
           <StatsCard
-            description="média de integralização"
+            description={
+              stats.avgIntegralization
+                ? `média de ${stats.avgIntegralization}% de integralização`
+                : '—'
+            }
             icon={Clock}
             title="Média de Integralização"
             tooltip="Média do percentual de disciplinas integralizadas entre os estudantes em risco"
-            value={`${stats.avgIntegralization}%`}
+            value={stats.avgIntegralization ? `${stats.avgIntegralization}%` : '—'}
             variant="blue"
           />
           <StatsCard

@@ -98,7 +98,9 @@ export function RecentStudentsTable({ students }: RecentStudentsTableProps) {
                   <SituationBadge situacao={row.vinculo.situacao} />
                 </TableCell>
                 <TableCell className="min-w-25">
-                  <IntegralizationBar value={row.vinculo.integralizacaoPorcentagemDisciplinas} />
+                  <IntegralizationBar
+                    value={row.vinculo.integralizacaoPorcentagemDisciplinas ?? 0}
+                  />
                 </TableCell>
                 <TableCell>
                   <TooltipProvider delayDuration={300}>

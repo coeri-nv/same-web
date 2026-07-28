@@ -100,13 +100,13 @@ export function CursosContent({
     const total = coursesList.length
 
     const somaPrazoNormal = coursesList.reduce((acc, c) => acc + c.prazoIntegralizacaoSemestres, 0)
-    const mediaPrazoNormal = total > 0 ? (somaPrazoNormal / total).toFixed(1) : '0'
+    const mediaPrazoNormal = total > 0 ? (somaPrazoNormal / total).toFixed(1) : null
 
     const somaPrazoLimite = coursesList.reduce(
       (acc, c) => acc + c.prazoLimiteIntegralizacaoSemestres,
       0,
     )
-    const mediaPrazoLimite = total > 0 ? (somaPrazoLimite / total).toFixed(1) : '0'
+    const mediaPrazoLimite = total > 0 ? (somaPrazoLimite / total).toFixed(1) : null
 
     const totalMatriculas = Object.values(studentCountMap).reduce((acc, count) => acc + count, 0)
 
@@ -209,19 +209,27 @@ export function CursosContent({
             variant="blue"
           />
           <StatsCard
-            description={`Prazo normal médio de ${stats.mediaPrazoNormal} semestres`}
+            description={
+              stats.mediaPrazoNormal
+                ? `Prazo normal médio de ${stats.mediaPrazoNormal} semestres`
+                : '—'
+            }
             icon={Clock}
             title="Média Prazo Normal"
             tooltip="Média do prazo normal de integralização entre todos os cursos"
-            value={`${stats.mediaPrazoNormal}s`}
+            value={stats.mediaPrazoNormal ? `${stats.mediaPrazoNormal}s` : '—'}
             variant="violet"
           />
           <StatsCard
-            description={`Prazo limite médio de ${stats.mediaPrazoLimite} semestres`}
+            description={
+              stats.mediaPrazoLimite
+                ? `Prazo limite médio de ${stats.mediaPrazoLimite} semestres`
+                : '—'
+            }
             icon={CalendarClock}
             title="Média Prazo Limite"
             tooltip="Média do prazo máximo de integralização entre todos os cursos"
-            value={`${stats.mediaPrazoLimite}s`}
+            value={stats.mediaPrazoLimite ? `${stats.mediaPrazoLimite}s` : '—'}
             variant="amber"
           />
           <StatsCard

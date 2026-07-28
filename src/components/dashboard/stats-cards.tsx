@@ -36,8 +36,8 @@ export function StatsCards({ students }: StatsCardsProps) {
         else if (matricula.situacao === 'Trancado') trancados++
         else if (matricula.situacao === 'Integralizado em fase escolar') integralizados++
 
-        if (matricula.integralizacaoPorcentagemDisciplinas < 50) abaixo50++
-        if (matricula.integralizacaoPorcentagemDisciplinas >= 75) acima75++
+        if ((matricula.integralizacaoPorcentagemDisciplinas ?? 0) < 50) abaixo50++
+        if ((matricula.integralizacaoPorcentagemDisciplinas ?? 0) >= 75) acima75++
       }
     }
 

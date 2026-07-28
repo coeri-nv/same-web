@@ -297,6 +297,8 @@ export function StudentProfileContent({ fetchError, student }: StudentProfileCon
 
 // Sub-component for enrollment details
 function EnrollmentDetail({ enrollment }: { enrollment: StudentEnrollment }) {
+  const pct = enrollment.integralizacaoPorcentagemDisciplinas ?? 0
+
   return (
     <div className="space-y-6">
       {/* Enrollment info header */}
@@ -359,23 +361,22 @@ function EnrollmentDetail({ enrollment }: { enrollment: StudentEnrollment }) {
           <Badge
             className={cn(
               'text-xs',
-              enrollment.integralizacaoPorcentagemDisciplinas >= 75 &&
+              pct >= 75 &&
                 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
-              enrollment.integralizacaoPorcentagemDisciplinas >= 50 &&
-                enrollment.integralizacaoPorcentagemDisciplinas < 75 &&
+              pct >= 50 &&
+                pct < 75 &&
                 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
-              enrollment.integralizacaoPorcentagemDisciplinas < 50 &&
-                'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
+              pct < 50 && 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
             )}
             variant="secondary"
           >
-            {enrollment.integralizacaoPorcentagemDisciplinas}% integralizado
+            {pct}% integralizado
           </Badge>
         </div>
 
         {/* Integralization bar */}
         <div className="mb-6">
-          <IntegralizationBar size="md" value={enrollment.integralizacaoPorcentagemDisciplinas} />
+          <IntegralizationBar size="md" value={pct} />
         </div>
 
         {/* TCC, Estágio, Atividades (now booleans from API) */}

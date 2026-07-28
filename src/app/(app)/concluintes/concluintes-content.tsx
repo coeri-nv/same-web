@@ -200,13 +200,13 @@ export function ConcluintesContent({
     {
       accessorKey: 'vinculo.integralizacaoPorcentagemDisciplinas',
       cell: (row) => (
-        <IntegralizationBar value={row.vinculo.integralizacaoPorcentagemDisciplinas} />
+        <IntegralizationBar value={row.vinculo.integralizacaoPorcentagemDisciplinas ?? 0} />
       ),
       exportFormat: 'percentage',
       exportType: 'number',
       header: 'Integralização',
       sortable: true,
-      sortValue: (row) => row.vinculo.integralizacaoPorcentagemDisciplinas,
+      sortValue: (row) => row.vinculo.integralizacaoPorcentagemDisciplinas ?? 0,
       tooltip: 'Percentual de disciplinas integralizadas pelo estudante',
     },
     {
