@@ -5,16 +5,15 @@ import {
   BookOpen,
   CalendarClock,
   Clock,
-  Eye,
   Gauge,
   Signal,
   UserCheck,
 } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
+import type { CalendarioSemestre } from '@/types'
 import type {
   ApiCursoDTO as Curso,
   ApiEstudanteDTO as Student,
@@ -23,29 +22,32 @@ import type {
 
 import { SituationBadge } from '@/components/estudantes/situation-badge'
 import { ObservationCard } from '@/components/observation-card'
-import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
 import { ErrorBanner } from '@/components/ui/error-banner'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
+import { FallbackIndicator } from '@/components/ui/fallback-indicator'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { getLevelFromPercent, LevelBadge } from '@/components/ui/level-badge'
 import { PageHeader } from '@/components/ui/page-header'
 import { StatsCard } from '@/components/ui/stats-card'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { dynamicRoutes } from '@/config/routes'
+import { ViewStudentButton } from '@/components/ui/view-student-button'
+import { useApiCalendarios } from '@/hooks/use-api-calendarios'
 import { useApiStudents } from '@/hooks/use-api-students'
 import { useExport } from '@/hooks/use-export'
+import { advanceSemesters } from '@/lib/calendario-utils'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
-import { cn, flattenStudentVinculos, formatDays } from '@/lib/utils'
+import { cn, flattenStudentVinculos, formatDate, formatDays } from '@/lib/utils'
 
 interface TempoIntegralizacaoContentProps {
   fetchError?: boolean
+  initialCalendarios: CalendarioSemestre[]
   students: Student[]
 }
 
 interface TimeMonitorInfo {
   course: Curso
+  courseEndDate: Date
   elapsedPercent: number
   ingressDate: Date
   limitEndDate: Date
@@ -53,6 +55,7 @@ interface TimeMonitorInfo {
   remainingDays: number
   student: Student
   totalDays: number
+  usedFallback: boolean
   vinculo: StudentEnrollment
 }
 
@@ -60,6 +63,7 @@ const PAGE_SIZE = 10
 
 export function TempoIntegralizacaoContent({
   fetchError,
+  initialCalendarios,
   students: initialStudents,
 }: TempoIntegralizacaoContentProps) {
   const {
@@ -71,6 +75,15 @@ export function TempoIntegralizacaoContent({
     students,
   } = useApiStudents({ initialError: fetchError, initialStudents })
 
+  const {
+    calendarios,
+    error: calendariosError,
+    errorDetails: calendariosErrorDetails,
+    errorMessage: calendariosErrorMessage,
+    loading: refetchingCalendarios,
+    refetch: refetchCalendarios,
+  } = useApiCalendarios({ initialCalendarios, initialError: fetchError })
+
   const [search, setSearch] = useQueryState('nome', parseAsString.withDefault(''))
   const [courseFilter, setCourseFilter] = useQueryState('curso', parseAsString.withDefault('all'))
   const [periodFilter, setPeriodFilter] = useQueryState('periodo', parseAsString.withDefault('all'))
@@ -79,6 +92,8 @@ export function TempoIntegralizacaoContent({
     'situacao',
     parseAsString.withDefault('all'),
   )
+
+  const combinedError = error || calendariosError
 
   // Derive filter options dynamically from matrícula data
   const filterOptions = useMemo(() => {
@@ -118,8 +133,51 @@ export function TempoIntegralizacaoContent({
 
       const ingressDate = new Date(row.vinculo.dataIngresso)
 
-      const limitEndDate = new Date(ingressDate)
-      limitEndDate.setMonth(limitEndDate.getMonth() + course.prazoLimiteIntegralizacaoSemestres * 6)
+      // ── Tentativa 1: Cálculo baseado no calendário acadêmico ──
+      let courseEndDate: Date
+      let limitEndDate: Date
+      let usedFallback = false
+
+      if (calendarios.length > 0) {
+        const normalResult = advanceSemesters(
+          ingressDate,
+          calendarios,
+          course.prazoIntegralizacaoSemestres,
+        )
+        const limiteResult = advanceSemesters(
+          ingressDate,
+          calendarios,
+          course.prazoLimiteIntegralizacaoSemestres,
+        )
+
+        if (!normalResult.error && normalResult.endDate) {
+          courseEndDate = normalResult.endDate
+        } else {
+          courseEndDate = new Date(ingressDate)
+          courseEndDate.setMonth(courseEndDate.getMonth() + course.prazoIntegralizacaoSemestres * 6)
+          usedFallback = true
+        }
+
+        if (!limiteResult.error && limiteResult.endDate) {
+          limitEndDate = limiteResult.endDate
+        } else {
+          limitEndDate = new Date(ingressDate)
+          limitEndDate.setMonth(
+            limitEndDate.getMonth() + course.prazoLimiteIntegralizacaoSemestres * 6,
+          )
+          usedFallback = true
+        }
+      } else {
+        // ── Fallback: sem calendário → usa cálculo baseado em meses ──
+        courseEndDate = new Date(ingressDate)
+        courseEndDate.setMonth(courseEndDate.getMonth() + course.prazoIntegralizacaoSemestres * 6)
+
+        limitEndDate = new Date(ingressDate)
+        limitEndDate.setMonth(
+          limitEndDate.getMonth() + course.prazoLimiteIntegralizacaoSemestres * 6,
+        )
+        usedFallback = true
+      }
 
       const totalDays = Math.round(
         (limitEndDate.getTime() - ingressDate.getTime()) / (1000 * 60 * 60 * 24),
@@ -136,6 +194,7 @@ export function TempoIntegralizacaoContent({
 
       result.push({
         course,
+        courseEndDate,
         elapsedPercent,
         ingressDate,
         limitEndDate,
@@ -143,6 +202,7 @@ export function TempoIntegralizacaoContent({
         remainingDays,
         student: row.student,
         totalDays,
+        usedFallback,
         vinculo: row.vinculo,
       })
     }
@@ -150,7 +210,7 @@ export function TempoIntegralizacaoContent({
     result.sort((a, b) => b.elapsedPercent - a.elapsedPercent)
 
     return result
-  }, [students])
+  }, [calendarios, students])
 
   const filteredData = useMemo(() => {
     return monitorData.filter((info) => {
@@ -178,9 +238,14 @@ export function TempoIntegralizacaoContent({
     {
       accessorKey: 'student.nome',
       cell: (row) => (
-        <div>
-          <p className="text-xs font-medium">{row.student.nome}</p>
-          <p className="text-muted-foreground text-[10px]">{row.vinculo.codigoMatricula}</p>
+        <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <p className="text-xs font-medium">{row.student.nome}</p>
+            <p className="text-muted-foreground text-[10px]">{row.vinculo.codigoMatricula}</p>
+          </div>{' '}
+          {row.usedFallback && (
+            <FallbackIndicator tooltip="Data estimada pelo cálculo de meses (calendário acadêmico não disponível para esta matrícula)" />
+          )}
         </div>
       ),
       exportAccessor: (row) => `${row.student.nome} (${row.vinculo.codigoMatricula})`,
@@ -227,6 +292,14 @@ export function TempoIntegralizacaoContent({
       exportAccessor: (row) => formatDate(row.ingressDate),
       header: 'Ingresso',
       tooltip: 'Data de ingresso do estudante no curso',
+    },
+    {
+      accessorKey: 'courseEndDate',
+      cell: (row) => formatDate(row.courseEndDate),
+      className: 'hidden sm:table-cell',
+      exportAccessor: (row) => formatDate(row.courseEndDate),
+      header: 'Prazo Normal',
+      tooltip: 'Data do prazo normal de conclusão do curso',
     },
     {
       accessorKey: 'limitEndDate',
@@ -294,21 +367,7 @@ export function TempoIntegralizacaoContent({
     },
     {
       accessorKey: 'acoes',
-      cell: (row) => (
-        <TooltipProvider delayDuration={300}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button asChild className="size-8" size="icon" variant="ghost">
-                <Link href={dynamicRoutes.estudante(row.student.id)}>
-                  <Eye className="size-3.5" />
-                  <span className="sr-only">Visualizar perfil do estudante</span>
-                </Link>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Visualizar perfil do estudante</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      ),
+      cell: (row) => <ViewStudentButton studentId={row.student.id} />,
       className: 'w-15',
       header: 'Ação',
       headerClassName: 'w-15',
@@ -331,12 +390,19 @@ export function TempoIntegralizacaoContent({
       />
 
       {/* Error banner */}
-      {error && (
+      {combinedError && (
         <ErrorBanner
-          error={errorDetails}
-          loading={refetching}
-          message={!errorDetails ? errorMessage : undefined}
-          onRetry={refetch}
+          error={errorDetails || calendariosErrorDetails}
+          loading={refetching || refetchingCalendarios}
+          message={
+            !errorDetails && !calendariosErrorDetails
+              ? errorMessage || calendariosErrorMessage
+              : undefined
+          }
+          onRetry={() => {
+            if (error) void refetch()
+            if (calendariosError) void refetchCalendarios()
+          }}
         />
       )}
 
@@ -352,6 +418,14 @@ export function TempoIntegralizacaoContent({
             Quanto mais próximo do limite, maior o risco de jubilamento. Considere ações de
             acompanhamento para estudantes nos níveis <strong>Atenção</strong> e{' '}
             <strong>Crítico</strong>.
+          </p>
+          <p className="text-muted-foreground mt-2 text-xs">
+            <strong>Cálculo das datas:</strong> O sistema tenta usar o{' '}
+            <strong>calendário acadêmico</strong> (semestres cadastrados) para determinar com
+            precisão as datas de prazo normal e limite máximo. Caso o calendário não tenha semestres
+            suficientes ou o semestre de ingresso não esteja cadastrado, utiliza o cálculo
+            tradicional baseado em <strong>meses (data de ingresso + N × 6 meses)</strong> como
+            fallback.
           </p>
         </ObservationCard>
       </FadeIn>
@@ -450,8 +524,11 @@ export function TempoIntegralizacaoContent({
             fileName="tempo-integralizacao"
             loading={exportLoading}
             onExport={handleExport}
-            onRefresh={refetch}
-            refreshing={refetching}
+            onRefresh={() => {
+              void refetch()
+              void refetchCalendarios()
+            }}
+            refreshing={refetching || refetchingCalendarios}
           />
         </div>
       </FadeIn>
@@ -471,12 +548,4 @@ export function TempoIntegralizacaoContent({
       </FadeIn>
     </div>
   )
-}
-
-function formatDate(date: Date): string {
-  return date.toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  })
 }

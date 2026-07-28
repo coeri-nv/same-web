@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 
 import type { ApiCursoDTO, ApiEstudanteDTO } from '@/types/api'
 
+import { fetchCalendariosAction } from '@/lib/actions/calendarios'
 import { fetchCursosAction } from '@/lib/actions/cursos'
 import { fetchStudentsAction } from '@/lib/actions/students'
 
@@ -16,9 +17,10 @@ export default async function RiscoPrazoPage() {
   let cursos: ApiCursoDTO[] = []
   let fetchError = false
 
-  const [studentsResult, cursosResult] = await Promise.all([
+  const [studentsResult, cursosResult, calendariosResult] = await Promise.all([
     fetchStudentsAction(),
     fetchCursosAction(),
+    fetchCalendariosAction(),
   ])
 
   if (studentsResult.success && cursosResult.success) {
@@ -28,7 +30,14 @@ export default async function RiscoPrazoPage() {
     fetchError = true
   }
 
-  return <RiscoPrazoContent cursos={cursos} fetchError={fetchError} students={students} />
+  return (
+    <RiscoPrazoContent
+      cursos={cursos}
+      fetchError={fetchError}
+      initialCalendarios={calendariosResult.success ? calendariosResult.data : []}
+      students={students}
+    />
+  )
 }
 
 export const dynamic = 'force-dynamic'

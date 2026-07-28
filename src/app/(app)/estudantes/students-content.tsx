@@ -4,7 +4,6 @@ import {
   BarChart3,
   BookOpen,
   Ear,
-  Eye,
   GraduationCap,
   Home,
   PauseCircle,
@@ -13,7 +12,6 @@ import {
   UserCheck,
   Users,
 } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
@@ -22,7 +20,6 @@ import type { ApiEstudanteDTO as Student, ApiMatriculaDTO as StudentEnrollment }
 
 import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
 import { SituationBadge } from '@/components/estudantes/situation-badge'
-import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
 import { ErrorBanner } from '@/components/ui/error-banner'
 import { ExportButton } from '@/components/ui/export-button'
@@ -38,7 +35,7 @@ import {
 } from '@/components/ui/select'
 import { StatsCard } from '@/components/ui/stats-card'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { dynamicRoutes } from '@/config/routes'
+import { ViewStudentButton } from '@/components/ui/view-student-button'
 import { useApiStudents } from '@/hooks/use-api-students'
 import { useExport } from '@/hooks/use-export'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
@@ -277,21 +274,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
     },
     {
       accessorKey: 'acoes',
-      cell: (row) => (
-        <TooltipProvider delayDuration={300}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button asChild className="size-8" size="icon" variant="ghost">
-                <Link href={dynamicRoutes.estudante(row.student.id)}>
-                  <Eye className="size-3.5" />
-                  <span className="sr-only">Visualizar perfil do estudante</span>
-                </Link>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Visualizar perfil do estudante</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      ),
+      cell: (row) => <ViewStudentButton studentId={row.student.id} />,
       className: 'w-15',
       header: 'Ação',
       headerClassName: 'w-15',

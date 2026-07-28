@@ -8,11 +8,9 @@ import {
   CalendarRange,
   CheckCircle2,
   Clock,
-  Eye,
   HelpCircle,
   ListFilter,
 } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
@@ -20,20 +18,21 @@ import type { Column } from '@/components/ui/data-table'
 import type { CalendarioSemestre } from '@/types'
 import type { ApiEstudanteDTO as Student, ApiMatriculaDTO as StudentEnrollment } from '@/types/api'
 
-import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
+import { FallbackIndicator } from '@/components/ui/fallback-indicator'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { StatsCardCompact } from '@/components/ui/stats-card'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { dynamicRoutes } from '@/config/routes'
+import { ViewStudentButton } from '@/components/ui/view-student-button'
 import { useExport } from '@/hooks/use-export'
+import { findSemestreByDate, isSequentialSemestre, toDateOnly } from '@/lib/calendario-utils'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
-import { cn, flattenStudentVinculos, formatDays } from '@/lib/utils'
+import { cn, flattenStudentVinculos, formatDate, formatDays } from '@/lib/utils'
 
 const EXPIRING_SOON_DAYS = 30
-const SEMESTRE_TOLERANCE_MS = 2 * 30 * 24 * 60 * 60 * 1000 // ~2 meses de tolerância para gaps entre semestres
+const FALLBACK_TRANCAMENTO_MONTHS = 12 // 2 semestres estimados como fallback
 
 interface SuspensionProgressBarProps {
   elapsedDays: number
@@ -69,6 +68,7 @@ interface SuspensionVinculoRow {
   status: SuspensionStatus
   student: Student
   totalDays: number
+  usedFallback: boolean
   vinculo: StudentEnrollment
 }
 
@@ -124,7 +124,7 @@ export function SuspensionTable({
   // Unique semester names for the filter dropdown, sorted reverse chronologically
   const semestreOptions = useMemo(() => {
     const nomes = [...new Set(suspensionData.map((s) => s.semestreInicio))]
-    return nomes.filter((n) => n !== '—').sort((a, b) => b.localeCompare(a))
+    return nomes.filter((n) => n !== '—' && n !== 'Estimado').sort((a, b) => b.localeCompare(a))
   }, [suspensionData])
 
   const filteredData = useMemo(() => {
@@ -163,9 +163,14 @@ export function SuspensionTable({
     {
       accessorKey: 'student.nome',
       cell: (row) => (
-        <div>
-          <p className="text-xs font-medium">{row.student.nome}</p>
-          <p className="text-muted-foreground text-[10px]">{row.vinculo.codigoMatricula}</p>
+        <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <p className="text-xs font-medium">{row.student.nome}</p>
+            <p className="text-muted-foreground text-[10px]">{row.vinculo.codigoMatricula}</p>
+          </div>
+          {row.usedFallback && (
+            <FallbackIndicator tooltip="Período estimado de 12 meses (calendário acadêmico não disponível para este trancamento)" />
+          )}
         </div>
       ),
       exportAccessor: (row) => `${row.student.nome} (${row.vinculo.codigoMatricula})`,
@@ -384,21 +389,7 @@ export function SuspensionTable({
     },
     {
       accessorKey: 'acoes',
-      cell: (row) => (
-        <TooltipProvider delayDuration={300}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button asChild className="size-8" size="icon" variant="ghost">
-                <Link href={dynamicRoutes.estudante(row.student.id)}>
-                  <Eye className="size-3.5" />
-                  <span className="sr-only">Visualizar perfil do estudante</span>
-                </Link>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Visualizar perfil do estudante</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      ),
+      cell: (row) => <ViewStudentButton studentId={row.student.id} />,
       className: 'w-15',
       header: 'Ação',
       headerClassName: 'w-15',
@@ -531,54 +522,46 @@ export function SuspensionTable({
 }
 
 /**
- * Find the semester associated with a given date.
+ * Calcula informações de trancamento usando fallback baseado em meses
+ * quando o calendário acadêmico não está disponível.
  *
- * 1. First, tries to find a semester whose date range (dataInicio → dataFim)
- *    **exactly contains** the date — this is the ideal match.
- * 2. If the date falls in a gap between semesters (e.g. school holidays),
- *    looks for the nearest semester whose start date is within ~2 meses
- *    antes da data (tolerância para gaps de férias escolares).
- *
- * Skips semesters with anomalous durations (< 30 days).
+ * Estima 12 meses (~2 semestres) a partir da data de trancamento.
  */
-function findSemestreByDate(
-  date: Date,
-  semestres: CalendarioSemestre[],
-): CalendarioSemestre | undefined {
-  // 1. Exact range match: date falls within a semester's period
-  for (const s of semestres) {
-    if (!isValidSemestre(s)) continue
-    const inicio = new Date(toDateOnly(s.data_inicio) + 'T12:00:00')
-    const fim = new Date(toDateOnly(s.data_fim) + 'T12:00:00')
-    if (date >= inicio && date <= fim) {
-      return s
-    }
+function calculateFallbackInfo(
+  suspensionDate: Date,
+  semestreInicioLabel = 'Estimado',
+  startDate?: Date,
+) {
+  const now = new Date()
+  const start = startDate ?? suspensionDate
+  const endDate = new Date(start)
+  endDate.setMonth(endDate.getMonth() + FALLBACK_TRANCAMENTO_MONTHS)
+
+  const totalDays = Math.round((endDate.getTime() - start.getTime()) / (1000 * 60 * 60 * 24))
+  const elapsedDays = Math.round((now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24))
+  const remainingDays = Math.max(0, totalDays - elapsedDays)
+
+  let status: SuspensionStatus
+  if (now >= endDate) {
+    status = 'expired'
+  } else if (remainingDays <= EXPIRING_SOON_DAYS) {
+    status = 'expiring'
+  } else {
+    status = 'active'
   }
 
-  // 2. No exact match — date is in a gap between semesters.
-  //    Find the nearest semester (forward or backward) within ~2 months.
-  let bestMatch: CalendarioSemestre | undefined
-  let bestDiff = Infinity
-
-  for (const s of semestres) {
-    if (!isValidSemestre(s)) continue
-    const inicio = new Date(toDateOnly(s.data_inicio) + 'T12:00:00')
-    const diff = Math.abs(date.getTime() - inicio.getTime())
-    if (diff <= SEMESTRE_TOLERANCE_MS && diff < bestDiff) {
-      bestMatch = s
-      bestDiff = diff
-    }
+  return {
+    elapsedDays,
+    endDate,
+    remainingDays,
+    semestreError: null,
+    semestreFim: 'Estimado',
+    semestreInicio: semestreInicioLabel,
+    startDate: start,
+    status,
+    totalDays,
+    usedFallback: true,
   }
-
-  return bestMatch
-}
-
-function formatDate(date: Date): string {
-  return date.toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  })
 }
 
 function getSuspensionInfoFromDate(dateStr: null | string, semestres: CalendarioSemestre[]) {
@@ -593,6 +576,7 @@ function getSuspensionInfoFromDate(dateStr: null | string, semestres: Calendario
       startDate: new Date(),
       status: 'active' as SuspensionStatus,
       totalDays: 0,
+      usedFallback: false,
     }
   }
 
@@ -606,21 +590,8 @@ function getSuspensionInfoFromDate(dateStr: null | string, semestres: Calendario
   const matchingSemestre = findSemestreByDate(suspensionDate, sortedSemestres)
 
   if (!matchingSemestre) {
-    // No calendar semester found — return fallback without calculation
-    const hasNoCalendars = semestres.length === 0
-    return {
-      elapsedDays: 0,
-      endDate: suspensionDate,
-      remainingDays: 0,
-      semestreError: hasNoCalendars
-        ? 'Nenhum semestre cadastrado no calendário'
-        : 'Semestre de início não cadastrado',
-      semestreFim: '—',
-      semestreInicio: '—',
-      startDate: suspensionDate,
-      status: 'active' as SuspensionStatus,
-      totalDays: 0,
-    }
+    // No calendar semester found — fallback: estimativa de 12 meses (~2 semestres)
+    return calculateFallbackInfo(suspensionDate)
   }
 
   const matchingIndex = sortedSemestres.indexOf(matchingSemestre)
@@ -636,18 +607,8 @@ function getSuspensionInfoFromDate(dateStr: null | string, semestres: Calendario
     nextSemestre && isSequentialSemestre(matchingSemestre.nome, nextSemestre.nome)
 
   if (!nextSemestre || !isSequential) {
-    // No next semester registered — cannot calculate suspension end
-    return {
-      elapsedDays: 0,
-      endDate: suspensionDate,
-      remainingDays: 0,
-      semestreError: 'Semestre de fim não cadastrado',
-      semestreFim: '—',
-      semestreInicio,
-      startDate,
-      status: 'active' as SuspensionStatus,
-      totalDays: 0,
-    }
+    // No next semester registered — fallback: estimativa de 12 meses (~2 semestres)
+    return calculateFallbackInfo(suspensionDate, semestreInicio, startDate)
   }
 
   // Trancamento covers 2 consecutive semesters
@@ -677,35 +638,8 @@ function getSuspensionInfoFromDate(dateStr: null | string, semestres: Calendario
     startDate,
     status,
     totalDays,
+    usedFallback: false,
   }
-}
-
-/** Check if `next` is the immediate sequential semester after `current`. */
-function isSequentialSemestre(current: string, next: string): boolean {
-  // Formato esperado: YYYY/P (ex: 2026/1, 2026/2)
-  const [yearStr, periodStr] = current.split('/')
-  const year = Number.parseInt(yearStr, 10)
-  const period = Number.parseInt(periodStr, 10)
-
-  if (period === 1) {
-    // YYYY/1 → YYYY/2
-    return next === `${year}/2`
-  }
-
-  if (period === 2) {
-    // YYYY/2 → (YYYY+1)/1
-    return next === `${year + 1}/1`
-  }
-
-  return false
-}
-
-/** Check if a semester has a plausible duration (>= 30 days) */
-function isValidSemestre(s: CalendarioSemestre): boolean {
-  const inicio = new Date(toDateOnly(s.data_inicio) + 'T12:00:00')
-  const fim = new Date(toDateOnly(s.data_fim) + 'T12:00:00')
-  const duration = (fim.getTime() - inicio.getTime()) / (1000 * 60 * 60 * 24)
-  return duration >= 30
 }
 
 function SuspensionProgressBar({ elapsedDays, status, totalDays }: SuspensionProgressBarProps) {
@@ -731,9 +665,4 @@ function SuspensionProgressBar({ elapsedDays, status, totalDays }: SuspensionPro
       </span>
     </div>
   )
-}
-
-/** Normalize a date string to YYYY-MM-DD (strip any time component) */
-function toDateOnly(dateStr: string): string {
-  return dateStr.split('T')[0]
 }

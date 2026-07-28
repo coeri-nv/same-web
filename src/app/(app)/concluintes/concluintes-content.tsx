@@ -1,7 +1,6 @@
 'use client'
 
-import { Briefcase, Eye, FileText, GraduationCap, Sparkles, Trophy, UserCheck } from 'lucide-react'
-import Link from 'next/link'
+import { Briefcase, FileText, GraduationCap, Sparkles, Trophy, UserCheck } from 'lucide-react'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
@@ -12,8 +11,6 @@ import type { ApiEstudanteDTO as Student } from '@/types/api'
 import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
 import { SituationBadge } from '@/components/estudantes/situation-badge'
 import { ObservationCard } from '@/components/observation-card'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
 import { ErrorBanner } from '@/components/ui/error-banner'
 import { ExportButton } from '@/components/ui/export-button'
@@ -21,12 +18,12 @@ import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { PageHeader } from '@/components/ui/page-header'
 import { StatsCard } from '@/components/ui/stats-card'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { dynamicRoutes } from '@/config/routes'
+import { StatusBadge } from '@/components/ui/status-badge'
+import { ViewStudentButton } from '@/components/ui/view-student-button'
 import { useApiStudents } from '@/hooks/use-api-students'
 import { useExport } from '@/hooks/use-export'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
-import { cn, flattenStudentVinculos, formatNumber } from '@/lib/utils'
+import { flattenStudentVinculos, formatNumber } from '@/lib/utils'
 
 interface ConcluintesContentProps {
   fetchError?: boolean
@@ -211,56 +208,26 @@ export function ConcluintesContent({
     },
     {
       accessorKey: 'vinculo.tcc',
-      cell: (row) => (
-        <Badge
-          className={
-            row.vinculo.tcc === true
-              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400'
-              : 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400'
-          }
-          variant="secondary"
-        >
-          {row.vinculo.tcc === true ? '✓ Concluído' : 'Pendente'}
-        </Badge>
-      ),
+      cell: (row) => <StatusBadge completed={row.vinculo.tcc} />,
       className: 'hidden sm:table-cell',
+      exportAccessor: (row) => (row.vinculo.tcc === true ? 'Concluído' : 'Pendente'),
       header: 'TCC',
       tooltip: 'Situação do Trabalho de Conclusão de Curso (Concluído ou Pendente)',
     },
     {
       accessorKey: 'vinculo.estagio',
-      cell: (row) => (
-        <Badge
-          className={
-            row.vinculo.estagio === true
-              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400'
-              : 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400'
-          }
-          variant="secondary"
-        >
-          {row.vinculo.estagio === true ? '✓ Concluído' : 'Pendente'}
-        </Badge>
-      ),
+      cell: (row) => <StatusBadge completed={row.vinculo.estagio} />,
       className: 'hidden sm:table-cell',
+      exportAccessor: (row) => (row.vinculo.estagio === true ? 'Concluído' : 'Pendente'),
       header: 'Estágio',
       tooltip: 'Situação do estágio obrigatório (Concluído ou Pendente)',
     },
     {
       accessorKey: 'vinculo.atividadeComplementar',
-      cell: (row) => (
-        <Badge
-          className={cn(
-            'font-medium',
-            row.vinculo.atividadeComplementar === true
-              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400'
-              : 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400',
-          )}
-          variant="secondary"
-        >
-          {row.vinculo.atividadeComplementar === true ? '✓ Concluído' : 'Pendente'}
-        </Badge>
-      ),
+      cell: (row) => <StatusBadge completed={row.vinculo.atividadeComplementar} />,
       className: 'hidden lg:table-cell',
+      exportAccessor: (row) =>
+        row.vinculo.atividadeComplementar === true ? 'Concluído' : 'Pendente',
       header: 'Ativ. Complementar',
       tooltip: 'Situação das atividades complementares (Concluído ou Pendente)',
     },
@@ -284,21 +251,7 @@ export function ConcluintesContent({
     },
     {
       accessorKey: 'acoes',
-      cell: (row) => (
-        <TooltipProvider delayDuration={300}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button asChild className="size-8" size="icon" variant="ghost">
-                <Link href={dynamicRoutes.estudante(row.student.id)}>
-                  <Eye className="size-3.5" />
-                  <span className="sr-only">Visualizar perfil do estudante</span>
-                </Link>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Visualizar perfil do estudante</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      ),
+      cell: (row) => <ViewStudentButton studentId={row.student.id} />,
       className: 'w-15',
       header: 'Ação',
       headerClassName: 'w-15',

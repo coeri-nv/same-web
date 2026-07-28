@@ -44,6 +44,20 @@ export function flattenStudentVinculos(students: Student[]): StudentVinculoRow[]
   return rows
 }
 
+/**
+ * Formats a Date object to Brazilian Portuguese locale (DD/MM/YYYY).
+ *
+ * @example
+ * formatDate(new Date(2024, 0, 5)) // "05/01/2024"
+ */
+export function formatDate(date: Date): string {
+  return date.toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  })
+}
+
 // ---------------------------------------------------------------------------
 // Student vínculo helpers
 // ---------------------------------------------------------------------------
@@ -115,7 +129,8 @@ export function formatNumberOrString(value: number | string): string {
  */
 export function formatPercent(value: number, total: number, decimals = 0): string {
   if (total <= 0) return '0'
-  return ((value / total) * 100).toFixed(decimals)
+  const result = ((value / total) * 100).toFixed(decimals)
+  return result.replace(/\.0$/, '')
 }
 
 /**

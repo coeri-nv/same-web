@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowRight, Eye, History } from 'lucide-react'
+import { ArrowRight, History } from 'lucide-react'
 import Link from 'next/link'
 import { useMemo } from 'react'
 
@@ -19,8 +19,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { dynamicRoutes, routes } from '@/config/routes'
+import { ViewStudentButton } from '@/components/ui/view-student-button'
+import { routes } from '@/config/routes'
 import { flattenStudentVinculos } from '@/lib/utils'
 
 interface RecentStudentsTableProps {
@@ -103,19 +103,7 @@ export function RecentStudentsTable({ students }: RecentStudentsTableProps) {
                   />
                 </TableCell>
                 <TableCell>
-                  <TooltipProvider delayDuration={300}>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button asChild className="size-8" size="icon" variant="ghost">
-                          <Link href={dynamicRoutes.estudante(row.student.id)}>
-                            <Eye className="size-3.5" />
-                            <span className="sr-only">Visualizar perfil do estudante</span>
-                          </Link>
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>Visualizar perfil do estudante</TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
+                  <ViewStudentButton studentId={row.student.id} />
                 </TableCell>
               </TableRow>
             ))}

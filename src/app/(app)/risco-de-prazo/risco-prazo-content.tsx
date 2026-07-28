@@ -5,16 +5,15 @@ import {
   BarChart3,
   CalendarClock,
   Clock,
-  Eye,
   Flame,
   MinusCircle,
   UserCheck,
 } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
+import type { CalendarioSemestre } from '@/types'
 import type {
   ApiCursoDTO as Curso,
   ApiEstudanteDTO as Student,
@@ -24,21 +23,22 @@ import type {
 import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
 import { SituationBadge } from '@/components/estudantes/situation-badge'
 import { ObservationCard } from '@/components/observation-card'
-import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
 import { ErrorBanner } from '@/components/ui/error-banner'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
+import { FallbackIndicator } from '@/components/ui/fallback-indicator'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { PageHeader } from '@/components/ui/page-header'
 import { StatsCard } from '@/components/ui/stats-card'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { dynamicRoutes } from '@/config/routes'
+import { ViewStudentButton } from '@/components/ui/view-student-button'
+import { useApiCalendarios } from '@/hooks/use-api-calendarios'
 import { useApiCursos } from '@/hooks/use-api-cursos'
 import { useApiStudents } from '@/hooks/use-api-students'
 import { useExport } from '@/hooks/use-export'
+import { advanceSemesters } from '@/lib/calendario-utils'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
-import { flattenStudentVinculos, formatDays, formatPercent } from '@/lib/utils'
+import { flattenStudentVinculos, formatDate, formatDays, formatPercent } from '@/lib/utils'
 
 const MIN_INTEGRALIZATION = 50
 const PAGE_SIZE = 10
@@ -48,18 +48,21 @@ interface PrazoRiscoInfo {
   daysOverdue: number
   periodoEntrada: string
   student: Student
+  usedFallback: boolean
   vinculo: StudentEnrollment
 }
 
 interface RiscoPrazoContentProps {
   cursos: Curso[]
   fetchError?: boolean
+  initialCalendarios: CalendarioSemestre[]
   students: Student[]
 }
 
 export function RiscoPrazoContent({
   cursos: initialCursos,
   fetchError,
+  initialCalendarios,
   students: initialStudents,
 }: RiscoPrazoContentProps) {
   const {
@@ -72,6 +75,15 @@ export function RiscoPrazoContent({
   } = useApiStudents({ initialError: fetchError, initialStudents })
 
   const {
+    calendarios,
+    error: calendariosError,
+    errorDetails: calendariosErrorDetails,
+    errorMessage: calendariosErrorMessage,
+    loading: refetchingCalendarios,
+    refetch: refetchCalendarios,
+  } = useApiCalendarios({ initialCalendarios, initialError: fetchError })
+
+  const {
     cursos,
     error: cursosError,
     errorDetails: cursosErrorDetails,
@@ -80,7 +92,7 @@ export function RiscoPrazoContent({
     refetch: refetchCursos,
   } = useApiCursos({ initialCursos, initialError: fetchError })
 
-  const error = studentsError || cursosError
+  const error = studentsError || cursosError || calendariosError
 
   const [search, setSearch] = useQueryState('nome', parseAsString.withDefault(''))
   const [courseFilter, setCourseFilter] = useQueryState('curso', parseAsString.withDefault('all'))
@@ -118,6 +130,15 @@ export function RiscoPrazoContent({
     }
   }, [students])
 
+  /**
+   * Calcula as datas de fim de prazo normal e limite usando o calendário acadêmico real.
+   *
+   * Lógica:
+   * 1. Tenta encontrar o semestre de ingresso do estudante no calendário
+   * 2. Avança N semestres (`prazoIntegralizacaoSemestres`) para obter a data de fim do prazo normal
+   * 3. Avança M semestres (`prazoLimiteIntegralizacaoSemestres`) para obter a data limite
+   * 4. Se o calendário não tiver dados suficientes, usa fallback: `dataIngresso + N × 6 meses`
+   */
   const riscoData = useMemo(() => {
     const allRows = flattenStudentVinculos(students)
     const now = new Date()
@@ -129,15 +150,44 @@ export function RiscoPrazoContent({
 
       const ingressDate = new Date(row.vinculo.dataIngresso)
 
-      // Data em que o prazo normal de conclusão foi atingido
-      const courseEndDate = new Date(ingressDate)
-      courseEndDate.setMonth(courseEndDate.getMonth() + course.prazoIntegralizacaoSemestres * 6)
+      // ── Tentativa 1: Cálculo baseado no calendário acadêmico ──
+      let courseEndDate: Date | null = null
+      let courseLimitDate: Date | null = null
+      let usedFallback = false
 
-      // Data do limite máximo de integralização (prazoLimite)
-      const courseLimitDate = new Date(ingressDate)
-      courseLimitDate.setMonth(
-        courseLimitDate.getMonth() + course.prazoLimiteIntegralizacaoSemestres * 6,
-      )
+      if (calendarios.length > 0) {
+        const prazoResult = advanceSemesters(
+          ingressDate,
+          calendarios,
+          course.prazoIntegralizacaoSemestres,
+        )
+        const limiteResult = advanceSemesters(
+          ingressDate,
+          calendarios,
+          course.prazoLimiteIntegralizacaoSemestres,
+        )
+
+        if (!prazoResult.error && prazoResult.endDate) {
+          courseEndDate = prazoResult.endDate
+        }
+        if (!limiteResult.error && limiteResult.endDate) {
+          courseLimitDate = limiteResult.endDate
+        }
+      }
+
+      // ── Fallback: Cálculo baseado em meses (jeito antigo) ──
+      if (!courseEndDate) {
+        courseEndDate = new Date(ingressDate)
+        courseEndDate.setMonth(courseEndDate.getMonth() + course.prazoIntegralizacaoSemestres * 6)
+        usedFallback = true
+      }
+      if (!courseLimitDate) {
+        courseLimitDate = new Date(ingressDate)
+        courseLimitDate.setMonth(
+          courseLimitDate.getMonth() + course.prazoLimiteIntegralizacaoSemestres * 6,
+        )
+        usedFallback = true
+      }
 
       if (
         // Já ultrapassou o prazo normal
@@ -155,6 +205,7 @@ export function RiscoPrazoContent({
           daysOverdue,
           periodoEntrada: row.vinculo.periodoEntrada,
           student: row.student,
+          usedFallback,
           vinculo: row.vinculo,
         })
       }
@@ -163,7 +214,7 @@ export function RiscoPrazoContent({
     result.sort((a, b) => b.daysOverdue - a.daysOverdue)
 
     return result
-  }, [cursoMap, students])
+  }, [calendarios, cursoMap, students])
 
   const filteredData = useMemo(() => {
     return riscoData.filter((info) => {
@@ -199,7 +250,9 @@ export function RiscoPrazoContent({
               (acc, s) => acc + (s.vinculo.integralizacaoPorcentagemDisciplinas ?? 0),
               0,
             ) / total
-          ).toFixed(1)
+          )
+            .toFixed(1)
+            .replace(/\.0$/, '')
         : null
 
     return {
@@ -214,9 +267,14 @@ export function RiscoPrazoContent({
     {
       accessorKey: 'student.nome',
       cell: (row) => (
-        <div>
-          <p className="text-xs font-medium">{row.student.nome}</p>
-          <p className="text-muted-foreground text-[10px]">{row.vinculo.codigoMatricula}</p>
+        <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <p className="text-xs font-medium">{row.student.nome}</p>
+            <p className="text-muted-foreground text-[10px]">{row.vinculo.codigoMatricula}</p>
+          </div>{' '}
+          {row.usedFallback && (
+            <FallbackIndicator tooltip="Data estimada pelo cálculo de meses (calendário acadêmico não disponível para esta matrícula)" />
+          )}
         </div>
       ),
       exportAccessor: (row) => `${row.student.nome} (${row.vinculo.codigoMatricula})`,
@@ -282,21 +340,7 @@ export function RiscoPrazoContent({
     },
     {
       accessorKey: 'acoes',
-      cell: (row) => (
-        <TooltipProvider delayDuration={300}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button asChild className="size-8" size="icon" variant="ghost">
-                <Link href={dynamicRoutes.estudante(row.student.id)}>
-                  <Eye className="size-3.5" />
-                  <span className="sr-only">Visualizar perfil do estudante</span>
-                </Link>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Visualizar perfil do estudante</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      ),
+      cell: (row) => <ViewStudentButton studentId={row.student.id} />,
       className: 'w-15',
       header: 'Ação',
       headerClassName: 'w-15',
@@ -321,16 +365,17 @@ export function RiscoPrazoContent({
       {/* Error banner */}
       {error && (
         <ErrorBanner
-          error={studentsErrorDetails || cursosErrorDetails}
-          loading={refetchingStudents || refetchingCursos}
+          error={studentsErrorDetails || cursosErrorDetails || calendariosErrorDetails}
+          loading={refetchingStudents || refetchingCursos || refetchingCalendarios}
           message={
-            !studentsErrorDetails && !cursosErrorDetails
-              ? studentsErrorMessage || cursosErrorMessage
+            !studentsErrorDetails && !cursosErrorDetails && !calendariosErrorDetails
+              ? studentsErrorMessage || cursosErrorMessage || calendariosErrorMessage
               : undefined
           }
           onRetry={() => {
             if (studentsError) void refetchStudents()
             if (cursosError) void refetchCursos()
+            if (calendariosError) void refetchCalendarios()
           }}
         />
       )}
@@ -346,6 +391,14 @@ export function RiscoPrazoContent({
             Esses estudantes estão em risco de não conseguirem concluir o curso dentro do limite
             máximo, sendo candidatos a jubilamento. Recomenda-se acompanhamento prioritário pela
             coordenação.
+          </p>
+          <p className="text-muted-foreground mt-2 text-xs">
+            <strong>Cálculo das datas:</strong> O sistema tenta usar o{' '}
+            <strong>calendário acadêmico</strong> (semestres cadastrados) para determinar com
+            precisão a data de fim do prazo normal e do prazo limite de cada matrícula. Caso o
+            calendário não tenha semestres suficientes ou o semestre de ingresso não esteja
+            cadastrado, utiliza o cálculo tradicional baseado em{' '}
+            <strong>meses (data de ingresso + N × 6 meses)</strong> como fallback.
           </p>
         </ObservationCard>
       </FadeIn>
@@ -449,8 +502,9 @@ export function RiscoPrazoContent({
             onRefresh={() => {
               void refetchStudents()
               void refetchCursos()
+              void refetchCalendarios()
             }}
-            refreshing={refetchingStudents || refetchingCursos}
+            refreshing={refetchingStudents || refetchingCursos || refetchingCalendarios}
           />
         </div>
       </FadeIn>
@@ -470,12 +524,4 @@ export function RiscoPrazoContent({
       </FadeIn>
     </div>
   )
-}
-
-function formatDate(date: Date): string {
-  return date.toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  })
 }

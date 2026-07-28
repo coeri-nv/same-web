@@ -1,0 +1,36 @@
+'use client'
+
+import { Eye } from 'lucide-react'
+import Link from 'next/link'
+
+import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { dynamicRoutes } from '@/config/routes'
+
+interface ViewStudentButtonProps {
+  studentId: string
+}
+
+/**
+ * Icon button that links to the student's profile page with a tooltip.
+ *
+ * @example
+ * <ViewStudentButton studentId={row.student.id} />
+ */
+export function ViewStudentButton({ studentId }: ViewStudentButtonProps) {
+  return (
+    <TooltipProvider delayDuration={300}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button asChild className="size-8" size="icon" variant="ghost">
+            <Link href={dynamicRoutes.estudante(studentId)}>
+              <Eye className="size-3.5" />
+              <span className="sr-only">Visualizar perfil do estudante</span>
+            </Link>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Visualizar perfil do estudante</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  )
+}

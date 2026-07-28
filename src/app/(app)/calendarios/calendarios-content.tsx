@@ -125,6 +125,10 @@ export function CalendariosContent({ fetchError, initialCalendarios }: Calendari
           </span>
         )
       },
+      exportAccessor: (row) => {
+        const status = getSemestreStatus(row)
+        return status === 'active' ? 'Em andamento' : status === 'upcoming' ? 'Futuro' : 'Encerrado'
+      },
       header: 'Status',
       tooltip: 'Situação atual do semestre (Em andamento, Futuro ou Encerrado)',
     },
