@@ -25,10 +25,12 @@ module.exports = {
       // ── Ambiente ───────────────────────────────────────────────────
       env: {
         NODE_ENV: 'production',
-        PORT: '3000',
+        HOSTNAME: '0.0.0.0',
+        PORT: '8080',
       },
       env_development: {
         NODE_ENV: 'development',
+        HOSTNAME: '0.0.0.0',
         PORT: '3000',
       },
 
