@@ -119,21 +119,7 @@ export interface ApiResult<T> {
 
 const DEFAULT_BASE_URL = ''
 
-export function mapStatusToMessage(status: number): string {
-  const messages: Record<number, string> = {
-    400: 'Requisição inválida',
-    401: 'Não autorizado',
-    403: 'Acesso proibido',
-    404: 'Recurso não encontrado',
-    409: 'Conflito ao processar a requisição',
-    422: 'Erro de validação',
-    500: 'Erro interno do servidor',
-    503: 'Serviço temporariamente indisponível',
-  }
-  return messages[status] ?? `Erro desconhecido (${status})`
-}
-
-function buildHeaders(options: ApiOptions): HeadersInit {
+export function buildHeaders(options: ApiOptions): HeadersInit {
   const headers = new Headers(options.headers)
 
   // Automatically set JSON content-type if we have a body
@@ -149,7 +135,7 @@ function buildHeaders(options: ApiOptions): HeadersInit {
   return headers
 }
 
-function buildRequestInit(method: string, options: ApiOptions): RequestInit {
+export function buildRequestInit(method: string, options: ApiOptions): RequestInit {
   const { body, ...rest } = options
 
   return {
@@ -160,14 +146,13 @@ function buildRequestInit(method: string, options: ApiOptions): RequestInit {
   }
 }
 
-function buildUrl(path: string, baseUrl?: string): string {
-  const base = baseUrl ?? DEFAULT_BASE_URL
-  // Avoid double slashes
-  const separator = base.endsWith('/') || path.startsWith('/') ? '' : '/'
-  return `${base}${separator}${path}`
+export function buildUrl(path: string, baseUrl?: string): string {
+  const base = (baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, '')
+  const cleanPath = path.startsWith('/') ? path : `/${path}`
+  return `${base}${cleanPath}`
 }
 
-function mapStatusToCode(status: number): ApiErrorCode {
+export function mapStatusToCode(status: number): ApiErrorCode {
   switch (status) {
     case 400:
       return 'BAD_REQUEST'
@@ -188,7 +173,21 @@ function mapStatusToCode(status: number): ApiErrorCode {
   }
 }
 
-function parseApiError(status: number, body: unknown): ApiError {
+export function mapStatusToMessage(status: number): string {
+  const messages: Record<number, string> = {
+    400: 'Requisição inválida',
+    401: 'Não autorizado',
+    403: 'Acesso proibido',
+    404: 'Recurso não encontrado',
+    409: 'Conflito ao processar a requisição',
+    422: 'Erro de validação',
+    500: 'Erro interno do servidor',
+    503: 'Serviço temporariamente indisponível',
+  }
+  return messages[status] ?? `Erro desconhecido (${status})`
+}
+
+export function parseApiError(status: number, body: unknown): ApiError {
   if (!body || typeof body !== 'object') {
     return {
       code: mapStatusToCode(status),

@@ -4,6 +4,28 @@ import { saveAs } from 'file-saver'
 import type { ExportColumn, ExportConfig } from './types'
 
 /**
+ * Auto-calculates column widths based on header and data content.
+ */
+export function calculateColumnWidths<T>(columns: ExportColumn<T>[], data: T[]): number[] {
+  return columns.map((col) => {
+    const headerLen = col.header.length
+    let maxDataLen = 0
+
+    // Sample up to 1000 rows for performance
+    const sampleSize = Math.min(data.length, 1000)
+    for (let i = 0; i < sampleSize; i++) {
+      const { value } = resolveCellValue(data[i], col)
+      const len = String(value).length
+      if (len > maxDataLen) maxDataLen = len
+    }
+
+    // Use the larger of header or data, capped, with padding
+    const colWidth = Math.max(headerLen, maxDataLen) + 3
+    return Math.min(Math.max(colWidth, 10), 60)
+  })
+}
+
+/**
  * Generates an XLSX workbook from the given report config and triggers download.
  */
 export async function exportToXlsx<T>(config: ExportConfig<T>): Promise<void> {
@@ -101,33 +123,11 @@ export async function exportToXlsx<T>(config: ExportConfig<T>): Promise<void> {
 }
 
 /**
- * Auto-calculates column widths based on header and data content.
- */
-function calculateColumnWidths<T>(columns: ExportColumn<T>[], data: T[]): number[] {
-  return columns.map((col) => {
-    const headerLen = col.header.length
-    let maxDataLen = 0
-
-    // Sample up to 1000 rows for performance
-    const sampleSize = Math.min(data.length, 1000)
-    for (let i = 0; i < sampleSize; i++) {
-      const { value } = resolveCellValue(data[i], col)
-      const len = String(value).length
-      if (len > maxDataLen) maxDataLen = len
-    }
-
-    // Use the larger of header or data, capped, with padding
-    const colWidth = Math.max(headerLen, maxDataLen) + 3
-    return Math.min(Math.max(colWidth, 10), 60)
-  })
-}
-
-/**
  * Formats a date for Excel display in Brazilian format (DD/MM/YYYY).
  * Handles Date objects, ISO date strings, and Date toString() output,
  * avoiding timezone day shifts by using UTC for Date objects and GMT strings.
  */
-function formatDate(value: Date | null | number | string | undefined): string {
+export function formatDate(value: Date | null | number | string | undefined): string {
   if (!value) return ''
 
   // Handle Date objects directly — use UTC to avoid timezone day shift
@@ -171,7 +171,7 @@ function formatDate(value: Date | null | number | string | undefined): string {
  * For date columns, formats as Brazilian date (DD/MM/YYYY).
  * For percentage columns, returns the raw number (Excel handles formatting).
  */
-function resolveCellValue<T>(
+export function resolveCellValue<T>(
   row: T,
   col: ExportColumn<T>,
 ): { type: 'date' | 'number' | 'string'; value: number | string } {

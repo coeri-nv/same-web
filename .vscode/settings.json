@@ -11,5 +11,10 @@
   },
   "[yaml]": {
     "editor.formatOnSave": false
-  }
+  },
+
+  // Coverage Gutters — realça linhas cobertas/não cobertas no editor
+  "coverage-gutters.coverageFileNames": ["lcov.info"],
+  "coverage-gutters.showGutterCoverage": true,
+  "coverage-gutters.showLineCoverage": true
 }
