@@ -1,7 +1,6 @@
 'use client'
 
 import confetti from 'canvas-confetti'
-import ExcelJS from 'exceljs'
 import {
   AlertTriangle,
   CheckCircle2,
@@ -19,8 +18,9 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
-import type { ApiImportErrorDTO, ApiImportSummaryDTO } from '@/types/api'
+import type { ApiMatriculasImportSummaryDTO } from '@/types/api'
 
+import { ImportErrorRow, StatCard } from '@/components/importacoes/import-ui'
 import { ObservationCard } from '@/components/observation-card'
 import {
   AlertDialog,
@@ -47,11 +47,11 @@ import {
 } from '@/components/ui/dialog'
 import { ImportProgressBar } from '@/components/ui/import-progress-bar'
 import { Separator } from '@/components/ui/separator'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { routes } from '@/config/routes'
 import { useImportProgress } from '@/hooks/use-import-progress'
 import { importMatriculasAction } from '@/lib/actions/students'
 import { toApiError } from '@/lib/errors'
+import { groupErrors, validateFileColumns } from '@/lib/import-utils'
 import { handleApiError } from '@/lib/toast-errors'
 import { useImportBlockStore } from '@/stores/import-block-store'
 
@@ -60,6 +60,7 @@ const MAX_FILE_SIZE = 50 * 1024 * 1024 // 50 MB
 const IMPORT_TIPS = [
   'A importação pode levar alguns minutos dependendo do tamanho do arquivo.',
   'Os dados existentes serão substituídos pelos novos dados importados.',
+  'Todas as frequências existentes também serão apagadas durante a importação.',
   'Configurações de cursos, calendários e semestres não são afetadas.',
   'Após a conclusão, você será redirecionado ao Dashboard.',
   'Verifique se o relatório contém todas as colunas obrigatórias antes de importar.',
@@ -94,21 +95,6 @@ const REQUIRED_COLUMNS = [
   'ultima_modificacao_status',
 ] as const
 
-interface ColumnErrorGroup {
-  column: string
-  errors: ApiImportErrorDTO[]
-}
-
-interface FileValidationResult {
-  missingColumns: string[]
-  totalRows: number
-}
-
-interface GroupedErrors {
-  columnGroups: ColumnErrorGroup[]
-  validationErrors: ApiImportErrorDTO[]
-}
-
 interface ImportErrorState {
   code: string
   hasRollback?: boolean
@@ -122,7 +108,7 @@ export function MatriculasImportContent() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [totalRows, setTotalRows] = useState(0)
   const [isDragOver, setIsDragOver] = useState(false)
-  const [importSummary, setImportSummary] = useState<ApiImportSummaryDTO | null>(null)
+  const [importSummary, setImportSummary] = useState<ApiMatriculasImportSummaryDTO | null>(null)
   const [showSummaryModal, setShowSummaryModal] = useState(false)
   const [importError, setImportError] = useState<ImportErrorState | null>(null)
   const [expandedGroups, setExpandedGroups] = useState(() => new Set<string>())
@@ -283,7 +269,7 @@ export function MatriculasImportContent() {
 
     // Validate columns before accepting the file
     try {
-      const result = await validateFileColumns(file)
+      const result = await validateFileColumns(file, REQUIRED_COLUMNS)
 
       if (result.missingColumns.length > 0) {
         const columnList = result.missingColumns.join(' · ')
@@ -716,7 +702,8 @@ export function MatriculasImportContent() {
       <ObservationCard type="danger">
         <p>
           A importação do relatório de matrículas{' '}
-          <strong>apagará todos os dados de estudantes existentes</strong>.
+          <strong>apagará todos os dados de estudantes existentes</strong> e também{' '}
+          <strong>todas as frequências</strong>.
         </p>
         <p>
           Serão preservadas apenas as configurações realizadas nas páginas do grupo{' '}
@@ -870,8 +857,9 @@ export function MatriculasImportContent() {
                           </AlertDialogMedia>
                           <AlertDialogTitle>Confirmar Importação</AlertDialogTitle>
                           <AlertDialogDescription>
-                            Esta ação <strong>apagará todos os dados de estudantes</strong>. Deseja
-                            realmente continuar?
+                            Esta ação <strong>apagará todos os dados de estudantes</strong> e{' '}
+                            <strong>todas as frequências existentes</strong>. Deseja realmente
+                            continuar?
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
@@ -919,235 +907,4 @@ export function MatriculasImportContent() {
       </Card>
     </>
   )
-}
-
-// ── Animated counter ──
-
-function AnimatedNumber({ className, value }: { className?: string; value: number }) {
-  const [displayValue, setDisplayValue] = useState(0)
-
-  useEffect(() => {
-    if (value === 0) return
-
-    const duration = 800
-    const startTime = performance.now()
-
-    function animate(currentTime: number) {
-      const elapsed = currentTime - startTime
-      const progress = Math.min(elapsed / duration, 1)
-      // Ease-out cubic
-      const eased = 1 - Math.pow(1 - progress, 3)
-      setDisplayValue(Math.round(value * eased))
-
-      if (progress < 1) {
-        requestAnimationFrame(animate)
-      } else {
-        setDisplayValue(value)
-      }
-    }
-
-    requestAnimationFrame(animate)
-  }, [value])
-
-  return <span className={className}>{displayValue.toLocaleString('pt-BR')}</span>
-}
-
-// ── Stats card with icon and color ──
-
-function groupErrors(errors: ApiImportErrorDTO[]): GroupedErrors {
-  const columnMap = new Map<string, ApiImportErrorDTO[]>()
-  const validationErrors: ApiImportErrorDTO[] = []
-
-  for (const error of errors) {
-    if (error.column) {
-      const existing = columnMap.get(error.column)
-      if (existing) {
-        existing.push(error)
-      } else {
-        columnMap.set(error.column, [error])
-      }
-    } else {
-      validationErrors.push(error)
-    }
-  }
-
-  const columnGroups: ColumnErrorGroup[] = []
-  for (const [column, errs] of columnMap) {
-    columnGroups.push({ column, errors: errs })
-  }
-
-  return { columnGroups, validationErrors }
-}
-
-function ImportErrorRow({ error }: { error: ApiImportErrorDTO }) {
-  return (
-    <TooltipProvider>
-      <div className="border-b px-3 py-2.5 last:border-b-0">
-        <div className="mb-1 flex items-center gap-2">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="bg-destructive/10 text-destructive flex h-5 w-10 shrink-0 cursor-default items-center justify-center rounded text-[10px] font-bold">
-                {error.rowNumber}
-              </span>
-            </TooltipTrigger>
-            <TooltipContent side="top">Linha {error.rowNumber} do arquivo</TooltipContent>
-          </Tooltip>
-
-          <span className="text-xs leading-tight font-medium">{error.error}</span>
-        </div>
-
-        <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px]">
-          {error.registration && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="cursor-default font-mono">{error.registration}</span>
-              </TooltipTrigger>
-              <TooltipContent side="top">Matrícula do estudante</TooltipContent>
-            </Tooltip>
-          )}
-          {error.studentName && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="cursor-default">{error.studentName}</span>
-              </TooltipTrigger>
-              <TooltipContent side="top">Nome do estudante</TooltipContent>
-            </Tooltip>
-          )}
-          {error.column && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="text-muted-foreground/60 cursor-default">
-                  Coluna: <span className="font-mono">{error.column}</span>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent side="top">Coluna onde o erro ocorreu</TooltipContent>
-            </Tooltip>
-          )}
-          {error.value && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="text-muted-foreground/60 cursor-default">
-                  Valor:{' '}
-                  <span className="font-mono">
-                    {error.value.length > 40 ? `${error.value.slice(0, 40)}...` : error.value}
-                  </span>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent className="max-w-xs break-all" side="top">
-                {error.value.length > 40 ? `Valor informado: ${error.value}` : 'Valor informado'}
-              </TooltipContent>
-            </Tooltip>
-          )}
-        </div>
-      </div>
-    </TooltipProvider>
-  )
-}
-
-function normalizeHeader(header: string): string {
-  return header
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '') // remove accents
-    .replace(/[\s-]+/g, '_') // spaces/hyphens → underscore
-    .replace(/[^a-z0-9_]/g, '') // remove special chars
-}
-
-function StatCard({
-  animatedValue,
-  color,
-  delay = 0,
-  highlighted,
-  icon,
-  label,
-  tooltip,
-  value,
-  valueClassName,
-  valueSuffix,
-}: {
-  animatedValue?: number
-  color: string
-  delay?: number
-  highlighted?: boolean
-  icon: React.ReactNode
-  label: string
-  tooltip?: string
-  value?: string
-  valueClassName?: string
-  valueSuffix?: string
-}) {
-  return (
-    <div
-      className={`animate-in fade-in slide-in-from-bottom-3 space-y-0.5 rounded-lg px-3 py-2.5 duration-500 ${
-        highlighted ? 'bg-destructive/5 border-destructive/20 border' : 'bg-muted/40'
-      }`}
-      style={{ animationDelay: `${delay}ms`, animationFillMode: 'both' }}
-    >
-      <div className="mb-1.5 flex items-center gap-1.5">
-        <div className={`flex size-5 shrink-0 items-center justify-center rounded ${color}`}>
-          {icon}
-        </div>
-        <span className="text-muted-foreground text-[10px] font-medium tracking-wider uppercase">
-          {label}
-        </span>
-        {tooltip && (
-          <span
-            className="text-muted-foreground/30 hover:text-muted-foreground/70 ml-auto inline-flex size-3.5 shrink-0 items-center justify-center rounded-full transition-colors"
-            title={tooltip}
-          >
-            <svg
-              className="size-3"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-            >
-              <circle cx="12" cy="12" r="10" />
-              <path d="M12 16v-4" />
-              <path d="M12 8h.01" />
-            </svg>
-          </span>
-        )}
-      </div>
-      <p className={`text-base font-semibold tabular-nums ${valueClassName ?? ''}`}>
-        {animatedValue !== undefined ? <AnimatedNumber value={animatedValue} /> : value}
-        {valueSuffix && (
-          <span className="text-muted-foreground ml-0.5 text-xs font-normal">{valueSuffix}</span>
-        )}
-      </p>
-    </div>
-  )
-}
-
-/**
- * Reads the first row of an XLSX file and checks that all required columns exist.
- * Also counts the number of data rows (excluding the header).
- */
-async function validateFileColumns(file: File): Promise<FileValidationResult> {
-  const buffer = await file.arrayBuffer()
-  const workbook = new ExcelJS.Workbook()
-  await workbook.xlsx.load(buffer)
-
-  const worksheet = workbook.worksheets[0]
-  if (!worksheet) {
-    return { missingColumns: ['Planilha não encontrada no arquivo'], totalRows: 0 }
-  }
-
-  const headerRow = worksheet.getRow(1)
-  const fileHeaders: string[] = []
-
-  headerRow.eachCell({ includeEmpty: false }, (cell) => {
-    const val = cell.value?.toString() ?? ''
-    if (val) fileHeaders.push(normalizeHeader(val))
-  })
-
-  const normalizedRequired = REQUIRED_COLUMNS.map(normalizeHeader)
-  const missingColumns = normalizedRequired.filter((col) => !fileHeaders.includes(col))
-
-  // Count data rows (total rows minus header row)
-  const totalRows = Math.max(0, worksheet.rowCount - 1)
-
-  return { missingColumns, totalRows }
 }

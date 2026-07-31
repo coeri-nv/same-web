@@ -1,13 +1,10 @@
 'use server'
 
-import ExcelJS from 'exceljs'
-
-import type { ApiErrorCode, ApiErrorDetail } from '@/lib/api'
-import type { ApiEstudanteDTO, ApiImportSummaryDTO, ApiResponse } from '@/types/api'
+import type { ApiEstudanteDTO, ApiMatriculasImportSummaryDTO, ApiResponse } from '@/types/api'
 
 import { apiRoutes, dynamicApiRoutes } from '@/config/api-routes'
-import { mapStatusToMessage } from '@/lib/api'
 import { serverApi } from '@/lib/api-server'
+import { parseResponseError, validateFileColumns } from '@/lib/import-utils'
 
 import { type ActionResult, createCatchErrorResult, createErrorResult } from './helpers'
 
@@ -112,7 +109,7 @@ export async function fetchStudentsAction(): Promise<ActionResult<ApiEstudanteDT
  */
 export async function importMatriculasAction(
   formData: FormData,
-): Promise<ActionResult<{ importSummary?: ApiImportSummaryDTO; message: string }>> {
+): Promise<ActionResult<{ importSummary?: ApiMatriculasImportSummaryDTO; message: string }>> {
   try {
     // Server-side column validation (redundancy — client already validates)
     const file = formData.get('file')
@@ -125,7 +122,7 @@ export async function importMatriculasAction(
       }
     }
 
-    const missingColumns = await validateFileColumns(file)
+    const { missingColumns } = await validateFileColumns(file, REQUIRED_COLUMNS)
     if (missingColumns.length > 0) {
       const message = `Colunas obrigatórias ausentes: ${missingColumns.join(', ')}`
       return {
@@ -174,9 +171,9 @@ export async function importMatriculasAction(
         ? String(bodyObj.message)
         : 'Importação concluída com sucesso!'
 
-    let importSummary: ApiImportSummaryDTO | undefined
+    let importSummary: ApiMatriculasImportSummaryDTO | undefined
     if (bodyObj && typeof bodyObj.data === 'object' && bodyObj.data !== null) {
-      importSummary = bodyObj.data as ApiImportSummaryDTO
+      importSummary = bodyObj.data as ApiMatriculasImportSummaryDTO
     }
 
     return {
@@ -201,122 +198,16 @@ export async function importMatriculasAction(
     }
 
     const errorResult = createCatchErrorResult<{
-      importSummary?: ApiImportSummaryDTO
+      importSummary?: ApiMatriculasImportSummaryDTO
       message: string
     }>(err, 'Erro de conexão ao importar matrículas')
     // Use the friendly fallback message (not raw "fetch failed") when it's a network error
     if (errorResult.error && errorResult.error.statusCode === 0 && errorResult.errorMessage) {
       errorResult.error.message = errorResult.errorMessage
     }
-    return errorResult as ActionResult<{ importSummary?: ApiImportSummaryDTO; message: string }>
+    return errorResult as ActionResult<{
+      importSummary?: ApiMatriculasImportSummaryDTO
+      message: string
+    }>
   }
-}
-
-function normalizeHeader(header: string): string {
-  return header
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[\s-]+/g, '_')
-    .replace(/[^a-z0-9_]/g, '')
-}
-
-/**
- * Extrai o erro estruturado da resposta do backend.
- *
- * O backend retorna erros no formato:
- * ```json
- * { "error": { "code": "...", "message": "...", "details": [...], "statusCode": 503 }, "success": false }
- * ```
- *
- * Para erros fatais com rollback, o `details` pode conter:
- * ```json
- * { "rollback": true }  — houve rollback no banco
- * { "rollback": false } — erro antes de qualquer alteração
- * ```
- */
-function parseResponseError(
-  body: unknown,
-  status: number,
-): {
-  code: ApiErrorCode
-  details?: ApiErrorDetail[]
-  message: string
-  rollback?: boolean
-  statusCode: number
-} {
-  const fallbackMessage = mapStatusToMessage(status)
-
-  if (!body || typeof body !== 'object') {
-    return {
-      code: 'SERVICE_UNAVAILABLE',
-      message: String(body ?? fallbackMessage),
-      statusCode: status,
-    }
-  }
-
-  const obj = body as Record<string, unknown>
-  const rawError = obj.error as Record<string, unknown> | undefined
-
-  if (rawError && typeof rawError === 'object') {
-    const code = (rawError.code as string) ?? 'SERVICE_UNAVAILABLE'
-    let details: ApiErrorDetail[] | undefined
-    let rollback: boolean | undefined
-
-    if (Array.isArray(rawError.details)) {
-      details = rawError.details as ApiErrorDetail[]
-    } else if (typeof rawError.details === 'object' && rawError.details !== null) {
-      // Fatal errors may pass rollback flag in details object
-      const detailsObj = rawError.details as Record<string, unknown>
-      if (typeof detailsObj.rollback === 'boolean') {
-        rollback = detailsObj.rollback
-      }
-    }
-
-    return {
-      code: code as ApiErrorCode,
-      details,
-      message: (rawError.message as string) ?? fallbackMessage,
-      rollback,
-      statusCode: (rawError.statusCode as number) ?? status,
-    }
-  }
-
-  // Fallback: try direct message field
-  if (typeof obj.message === 'string') {
-    return {
-      code: (obj.code as ApiErrorCode) ?? 'SERVICE_UNAVAILABLE',
-      message: obj.message,
-      statusCode: status,
-    }
-  }
-
-  return {
-    code: 'SERVICE_UNAVAILABLE',
-    message: typeof body === 'object' ? JSON.stringify(body) : fallbackMessage,
-    statusCode: status,
-  }
-}
-
-/** Server-side column validation to ensure the XLSX file has all required columns. */
-async function validateFileColumns(file: File): Promise<string[]> {
-  const buffer = await file.arrayBuffer()
-  const workbook = new ExcelJS.Workbook()
-  await workbook.xlsx.load(buffer)
-
-  const worksheet = workbook.worksheets[0]
-  if (!worksheet) {
-    return ['Planilha não encontrada no arquivo']
-  }
-
-  const headerRow = worksheet.getRow(1)
-  const fileHeaders: string[] = []
-
-  headerRow.eachCell({ includeEmpty: false }, (cell) => {
-    const val = cell.value?.toString() ?? ''
-    if (val) fileHeaders.push(normalizeHeader(val))
-  })
-
-  const normalizedRequired = REQUIRED_COLUMNS.map(normalizeHeader)
-  return normalizedRequired.filter((col) => !fileHeaders.includes(col))
 }

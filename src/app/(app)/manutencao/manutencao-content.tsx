@@ -100,7 +100,7 @@ export function ManutencaoContent() {
       const result = await resetEstudantesAction()
       if (result.success) {
         setFeedback({
-          message: 'Todos os estudantes e suas matrículas foram deletados.',
+          message: 'Todos os estudantes, suas matrículas e todas as frequências foram deletados.',
           type: 'estudantes',
           ...result.data,
         })
@@ -146,7 +146,7 @@ export function ManutencaoContent() {
             onConfirm={handleDeleteCalendarios}
           />
           <ResetActionCard
-            description="Apaga TODOS os registros de estudantes e matrículas. Esta ação não pode ser desfeita."
+            description="Apaga TODOS os registros de estudantes, matrículas e frequências. Esta ação não pode ser desfeita."
             icon={Database}
             label="Resetar Dados de Estudantes"
             loading={loadingId === 'estudantes'}

@@ -32,6 +32,13 @@ export interface ApiEstudanteDTO {
   updatedAt: string
 }
 
+/**
+ * Resumo da importação de frequências.
+ * Diferente da importação de matrículas ({@link ApiMatriculasImportSummaryDTO}),
+ * a API não retorna o campo `coursesCreated`.
+ */
+export type ApiFrequenciasImportSummaryDTO = Omit<ApiMatriculasImportSummaryDTO, 'coursesCreated'>
+
 export interface ApiImportErrorDTO {
   column: null | string
   error: string
@@ -39,18 +46,6 @@ export interface ApiImportErrorDTO {
   rowNumber: number
   studentName: null | string
   value: null | string
-}
-
-export interface ApiImportSummaryDTO {
-  coursesCreated: number
-  durationMs: number
-  errors: ApiImportErrorDTO[]
-  filename: string
-  processedRows: number
-  reportId: string
-  status: string
-  successRows: number
-  totalRows: number
 }
 
 export interface ApiMatriculaDTO {
@@ -71,6 +66,23 @@ export interface ApiMatriculaDTO {
   tcc: boolean
   ultimaModificacaoStatus: null | string
   updatedAt: string
+}
+
+/**
+ * Resumo da importação de matrículas.
+ * Específico de matrículas — inclui o campo `coursesCreated`,
+ * que não existe no resumo da importação de frequências.
+ */
+export interface ApiMatriculasImportSummaryDTO {
+  coursesCreated: number
+  durationMs: number
+  errors: ApiImportErrorDTO[]
+  filename: string
+  processedRows: number
+  reportId: string
+  status: string
+  successRows: number
+  totalRows: number
 }
 
 export interface ApiResponse<T> {

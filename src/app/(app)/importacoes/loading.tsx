@@ -13,6 +13,7 @@ export default function ImportacoesLoading() {
       <div className="space-y-4">
         <div className="flex items-center gap-1">
           <Skeleton className="h-9 w-44 rounded-lg" />
+          <Skeleton className="h-9 w-44 rounded-lg" />
         </div>
 
         {/* Observation Card Skeleton */}
