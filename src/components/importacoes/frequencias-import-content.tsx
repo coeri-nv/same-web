@@ -688,6 +688,11 @@ export function FrequenciasImportContent() {
 
       <ObservationCard type="danger">
         <p>
+          <strong>Recomendação:</strong> antes de importar as frequências, atualize a importação de{' '}
+          <strong>matrículas</strong> para garantir que os estudantes estejam cadastrados e
+          vinculados corretamente.
+        </p>
+        <p>
           A importação do relatório de frequências{' '}
           <strong>apagará todas as frequências existentes</strong>.
         </p>
@@ -706,7 +711,7 @@ export function FrequenciasImportContent() {
         </p>
       </ObservationCard>
 
-      <Card>
+      <Card className="mt-6">
         <CardHeader>
           <CardTitle className="text-sm font-medium">Upload de Relatório de Frequências</CardTitle>
           <CardDescription className="text-xs">
@@ -844,8 +849,10 @@ export function FrequenciasImportContent() {
                           </AlertDialogMedia>
                           <AlertDialogTitle>Confirmar Importação</AlertDialogTitle>
                           <AlertDialogDescription>
-                            Esta ação <strong>apagará todas as frequências existentes</strong>.
-                            Deseja realmente continuar?
+                            É recomendado atualizar a importação de <strong>matrículas</strong>{' '}
+                            antes de continuar. Esta ação{' '}
+                            <strong>apagará todas as frequências existentes</strong>. Deseja
+                            realmente continuar?
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>

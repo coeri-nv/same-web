@@ -38,7 +38,13 @@ import { useApiStudents } from '@/hooks/use-api-students'
 import { useExport } from '@/hooks/use-export'
 import { advanceSemesters } from '@/lib/calendario-utils'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
-import { flattenStudentVinculos, formatDate, formatDays, formatPercent } from '@/lib/utils'
+import {
+  flattenStudentVinculos,
+  formatDate,
+  formatDays,
+  formatPercent,
+  formatPercentValue,
+} from '@/lib/utils'
 
 const MIN_INTEGRALIZATION = 50
 const PAGE_SIZE = 10
@@ -245,14 +251,8 @@ export function RiscoPrazoContent({
 
     const avgIntegralization =
       total > 0
-        ? (
-            data.reduce(
-              (acc, s) => acc + (s.vinculo.integralizacaoPorcentagemDisciplinas ?? 0),
-              0,
-            ) / total
-          )
-            .toFixed(1)
-            .replace(/\.0$/, '')
+        ? data.reduce((acc, s) => acc + (s.vinculo.integralizacaoPorcentagemDisciplinas ?? 0), 0) /
+          total
         : null
 
     return {
@@ -422,23 +422,27 @@ export function RiscoPrazoContent({
             variant="red"
           />
           <StatsCard
-            description={`${formatPercent(stats.total, totalMatriculas, 1)}% das ${totalMatriculas} matrículas ativas`}
+            description={`${formatPercent(stats.total, totalMatriculas, 1)} das ${totalMatriculas} matrículas ativas`}
             icon={BarChart3}
             title="% do Total de Matrículas"
             tooltip="Proporção de matrículas em risco em relação ao total de matrículas ativas no sistema"
-            value={`${formatPercent(stats.total, totalMatriculas, 1)}%`}
+            value={formatPercent(stats.total, totalMatriculas, 1)}
             variant="violet"
           />
           <StatsCard
             description={
-              stats.avgIntegralization
-                ? `média de ${stats.avgIntegralization}% de integralização`
+              stats.avgIntegralization != null
+                ? `média de ${formatPercentValue(stats.avgIntegralization, 1)} de integralização`
                 : '—'
             }
             icon={Clock}
             title="Média de Integralização"
             tooltip="Média do percentual de disciplinas integralizadas entre os estudantes em risco"
-            value={stats.avgIntegralization ? `${stats.avgIntegralization}%` : '—'}
+            value={
+              stats.avgIntegralization != null
+                ? formatPercentValue(stats.avgIntegralization, 1)
+                : '—'
+            }
             variant="blue"
           />
           <StatsCard

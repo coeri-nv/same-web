@@ -1,12 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { ApiError, ApiResult } from '@/lib/api'
 import type * as ImportUtils from '@/lib/import-utils'
 
 import { apiRoutes } from '@/config/api-routes'
 import { serverApi } from '@/lib/api-server'
 import { validateFileColumns } from '@/lib/import-utils'
 
-import { importFrequenciasAction } from '../frequencias'
+import {
+  fetchFrequenciasAction,
+  fetchFrequenciasByStudentAction,
+  importFrequenciasAction,
+} from '../frequencias'
 
 // ---------------------------------------------------------------------------
 // Mocks
@@ -14,7 +19,10 @@ import { importFrequenciasAction } from '../frequencias'
 
 // The real module imports 'server-only', which throws outside a server context
 vi.mock('@/lib/api-server', () => ({
-  serverApi: { raw: vi.fn() },
+  serverApi: {
+    get: vi.fn(),
+    raw: vi.fn(),
+  },
 }))
 
 // Keep the real parseResponseError; mock only the column validation
@@ -26,6 +34,7 @@ vi.mock('@/lib/import-utils', async (importOriginal) => {
   }
 })
 
+const getMock = vi.mocked(serverApi.get)
 const rawMock = vi.mocked(serverApi.raw)
 const validateColumnsMock = vi.mocked(validateFileColumns)
 
@@ -49,6 +58,18 @@ function createMockResponse(
     status,
     text: () => Promise.resolve(typeof body === 'string' ? body : JSON.stringify(body)),
   } as unknown as Response
+}
+
+function mockErrorResult(
+  status: number,
+  code: ApiError['code'],
+  message: string,
+): ApiResult<never> {
+  return { data: null, error: { code, message, statusCode: status }, ok: false, status }
+}
+
+function mockOkResult<T>(data: T, status = 200): ApiResult<T> {
+  return { data, error: null, ok: true, status }
 }
 
 beforeEach(() => {
@@ -225,5 +246,157 @@ describe('importFrequenciasAction', () => {
     expect(result.error?.statusCode).toBe(422)
     expect(result.error?.message).toBe('Falha no processamento')
     expect(result.errorMessage).toBe('Falha no processamento')
+  })
+})
+
+// =========================================================================
+// fetchFrequenciasAction()
+// =========================================================================
+describe('fetchFrequenciasAction', () => {
+  const frequencia = {
+    aulasPeriodo: 69,
+    classe: 'B',
+    createdAt: '2026-07-31T14:10:42.786Z',
+    cursoId: 'curso-1',
+    emailInstitucional: 'henrique@instituicao.edu',
+    estudante: {
+      celular: '(72) 93925-03602',
+      email: 'henrique_moreira@icloud.com',
+      id: 'est-1',
+      nome: 'HENRIQUE CASTRO MOREIRA',
+      nomeSocial: null,
+    },
+    estudanteId: 'est-1',
+    faltas: 2,
+    id: 'freq-1',
+    matriculaId: 'mat-1',
+    percentualFaltasNoPeriodo: 2.9,
+    percentualFaltasTotal: 2.3,
+    professor: 'PROF. MARCELO SANTOS',
+    quantidadeAulas: 87,
+    situacaoUC: 'Em curso',
+    unidadeCurricular: 'Álgebra Linear',
+    updatedAt: '2026-07-31T14:10:42.786Z',
+  }
+
+  it('should fetch all frequencies on success', async () => {
+    getMock.mockResolvedValue(
+      mockOkResult({ data: [frequencia], message: 'ok', success: true, total: 1 }),
+    )
+
+    const result = await fetchFrequenciasAction()
+
+    expect(result.success).toBe(true)
+    expect(result.error).toBeNull()
+    expect(result.errorMessage).toBeNull()
+    expect(result.data).toEqual([frequencia])
+    expect(getMock).toHaveBeenCalledWith(apiRoutes.frequencias, { cache: 'no-store' })
+  })
+
+  it('should return an error when the API fails', async () => {
+    getMock.mockResolvedValue(mockErrorResult(500, 'INTERNAL_ERROR', 'Erro interno'))
+
+    const result = await fetchFrequenciasAction()
+
+    expect(result.success).toBe(false)
+    expect(result.error?.code).toBe('INTERNAL_ERROR')
+    expect(result.errorMessage).toBe('Erro interno')
+  })
+
+  it('should return a friendly message on network errors', async () => {
+    getMock.mockRejectedValue(new TypeError('Failed to fetch'))
+
+    const result = await fetchFrequenciasAction()
+
+    expect(result.success).toBe(false)
+    expect(result.error?.code).toBe('UNKNOWN')
+    expect(result.error?.statusCode).toBe(0)
+    expect(result.errorMessage).toBe('Erro de conexão com o servidor')
+  })
+})
+
+// =========================================================================
+// fetchFrequenciasByStudentAction()
+// =========================================================================
+describe('fetchFrequenciasByStudentAction', () => {
+  const frequenciaEst1 = {
+    aulasPeriodo: 69,
+    classe: 'B',
+    createdAt: '2026-07-31T14:10:42.786Z',
+    cursoId: 'curso-1',
+    emailInstitucional: 'henrique@instituicao.edu',
+    estudante: {
+      celular: '(72) 93925-03602',
+      email: 'henrique_moreira@icloud.com',
+      id: 'est-1',
+      nome: 'HENRIQUE CASTRO MOREIRA',
+      nomeSocial: null,
+    },
+    estudanteId: 'est-1',
+    faltas: 2,
+    id: 'freq-1',
+    matriculaId: 'mat-1',
+    percentualFaltasNoPeriodo: 2.9,
+    percentualFaltasTotal: 2.3,
+    professor: 'PROF. MARCELO SANTOS',
+    quantidadeAulas: 87,
+    situacaoUC: 'Em curso',
+    unidadeCurricular: 'Álgebra Linear',
+    updatedAt: '2026-07-31T14:10:42.786Z',
+  }
+  const frequenciaEst2 = {
+    ...frequenciaEst1,
+    estudante: { ...frequenciaEst1.estudante, id: 'est-2', nome: 'ANA SOUSA' },
+    estudanteId: 'est-2',
+    id: 'freq-2',
+    unidadeCurricular: 'Programação II',
+  }
+
+  it('should return only the frequencies of the given student', async () => {
+    getMock.mockResolvedValue(
+      mockOkResult({
+        data: [frequenciaEst1, frequenciaEst2],
+        message: 'ok',
+        success: true,
+        total: 2,
+      }),
+    )
+
+    const result = await fetchFrequenciasByStudentAction('est-1')
+
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual([frequenciaEst1])
+    expect(getMock).toHaveBeenCalledWith(apiRoutes.frequencias, { cache: 'no-store' })
+  })
+
+  it('should return an empty list when the student has no frequencies', async () => {
+    getMock.mockResolvedValue(
+      mockOkResult({ data: [frequenciaEst2], message: 'ok', success: true, total: 1 }),
+    )
+
+    const result = await fetchFrequenciasByStudentAction('est-1')
+
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual([])
+  })
+
+  it('should return an error when the API fails', async () => {
+    getMock.mockResolvedValue(mockErrorResult(500, 'INTERNAL_ERROR', 'Erro interno'))
+
+    const result = await fetchFrequenciasByStudentAction('est-1')
+
+    expect(result.success).toBe(false)
+    expect(result.error?.code).toBe('INTERNAL_ERROR')
+    expect(result.errorMessage).toBe('Erro interno')
+  })
+
+  it('should return a friendly message on network errors', async () => {
+    getMock.mockRejectedValue(new TypeError('Failed to fetch'))
+
+    const result = await fetchFrequenciasByStudentAction('est-1')
+
+    expect(result.success).toBe(false)
+    expect(result.error?.code).toBe('UNKNOWN')
+    expect(result.errorMessage).toBe('Erro de conexão com o servidor')
   })
 })

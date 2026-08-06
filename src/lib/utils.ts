@@ -118,19 +118,41 @@ export function formatNumberOrString(value: number | string): string {
  *
  * @param value - The partial value (numerator)
  * @param total - The total value (denominator)
- * @param decimals - Number of decimal places (default: 0)
- * @returns Formatted percentage number as string (without "%" sign), or "0" if total is 0.
+ * @param decimals - Number of decimal places used for rounding (default: 0)
+ * @returns Formatted percentage string in pt-BR with "%" sign, or "0%" if total is 0.
  *
  * @example
- * formatPercent(70, 10000, 1)    // "0.7"
- * formatPercent(350, 1000)       // "35"
- * formatPercent(0, 100)          // "0"
- * formatPercent(50, 0)           // "0"  (divisão por zero safe)
+ * formatPercent(70, 10000, 1)    // "0,7%"
+ * formatPercent(350, 1000)       // "35%"
+ * formatPercent(0, 100)          // "0%"
+ * formatPercent(50, 0)           // "0%"  (divisão por zero safe)
  */
 export function formatPercent(value: number, total: number, decimals = 0): string {
-  if (total <= 0) return '0'
-  const result = ((value / total) * 100).toFixed(decimals)
-  return result.replace(/\.0$/, '')
+  if (total <= 0) return '0%'
+  return formatPercentValue((value / total) * 100, decimals)
+}
+
+/**
+ * Formats a percentage value (0–100) in Brazilian Portuguese locale.
+ * - Decimal separator: `,`
+ * - Appends the `%` sign
+ * - Strips trailing zeros after the decimal separator (e.g. 35,0 → 35)
+ *
+ * @param value - The percentage value (e.g. 45.5 for 45,5%)
+ * @param decimals - Number of decimal places used for rounding (default: 0)
+ *
+ * @example
+ * formatPercentValue(35)       // "35%"
+ * formatPercentValue(45.48, 1) // "45,5%"
+ * formatPercentValue(0.7, 1)   // "0,7%"
+ * formatPercentValue(100)      // "100%"
+ */
+export function formatPercentValue(value: number, decimals = 0): string {
+  const fixed = value.toFixed(decimals)
+  const [intPart, decPart] = fixed.split('.')
+  if (decPart === undefined) return `${intPart}%`
+  const trimmedDec = decPart.replace(/0+$/, '')
+  return trimmedDec ? `${intPart},${trimmedDec}%` : `${intPart}%`
 }
 
 /**

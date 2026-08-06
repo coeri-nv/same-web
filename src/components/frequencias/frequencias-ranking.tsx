@@ -1,0 +1,287 @@
+'use client'
+
+import { AlertTriangle, CheckCircle2, Gauge, ShieldAlert, Trophy } from 'lucide-react'
+import { parseAsString, useQueryState } from 'nuqs'
+import { useMemo } from 'react'
+
+import type { Column } from '@/components/ui/data-table'
+import type {
+  ApiCursoDTO as Curso,
+  ApiFrequenciaDTO as Frequencia,
+  ApiEstudanteDTO as Student,
+} from '@/types/api'
+
+import { FaltasBadge } from '@/components/frequencias/faltas-badge'
+import { UcSituationBadge } from '@/components/frequencias/situacao-uc-badge'
+import { DataTable } from '@/components/ui/data-table'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ExportButton } from '@/components/ui/export-button'
+import { FadeIn } from '@/components/ui/fade-in'
+import { FilterBar } from '@/components/ui/filter-bar'
+import { StatsCard } from '@/components/ui/stats-card'
+import { ViewStudentButton } from '@/components/ui/view-student-button'
+import { useExport } from '@/hooks/use-export'
+import { useFrequenciasFiltrosComuns } from '@/hooks/use-frequencias-filtros-comuns'
+import { columnsToExportColumns } from '@/lib/export/column-helper'
+import { FALTAS_LIMIT_PERCENT, isReprovadoPorFalta } from '@/lib/frequencias'
+import { formatPercent } from '@/lib/utils'
+
+interface FrequenciasRankingProps {
+  cursos: Curso[]
+  frequencias: Frequencia[]
+  onRefresh: () => Promise<void>
+  refreshing: boolean
+  students: Student[]
+}
+
+interface RankingRow {
+  faltas: number
+  percentual: number
+  position: number
+  registro: Frequencia
+}
+
+export function FrequenciasRanking({
+  cursos,
+  frequencias,
+  onRefresh,
+  refreshing,
+  students,
+}: FrequenciasRankingProps) {
+  const {
+    clearFiltrosComuns,
+    cursoFilter,
+    cursoOptions,
+    filteredFrequencias,
+    hasActiveFilters,
+    periodoFilter,
+    periodoOptions,
+    setCursoFilter,
+    setPeriodoFilter,
+  } = useFrequenciasFiltrosComuns({ cursos, frequencias, students })
+
+  const [search, setSearch] = useQueryState('nome', parseAsString.withDefault(''))
+
+  const ranking = useMemo<RankingRow[]>(() => {
+    const term = search.trim().toLowerCase()
+    return [...filteredFrequencias]
+      .filter((f) => !term || f.estudante.nome.toLowerCase().includes(term))
+      .sort((a, b) => b.percentualFaltasTotal - a.percentualFaltasTotal)
+      .map((registro, index) => ({
+        faltas: registro.faltas,
+        percentual: registro.percentualFaltasTotal,
+        position: index + 1,
+        registro,
+      }))
+  }, [filteredFrequencias, search])
+
+  // Stats calculados sobre o ranking filtrado — sempre consistentes com a tabela
+  const stats = useMemo(() => {
+    const acimaLimite = ranking.filter((r) => isReprovadoPorFalta(r.percentual)).length
+    const acima10 = ranking.filter(
+      (r) => r.percentual >= 10 && r.percentual <= FALTAS_LIMIT_PERCENT,
+    ).length
+    const abaixo10 = ranking.filter((r) => r.percentual < 10).length
+    return { abaixo10, acima10, acimaLimite, total: ranking.length }
+  }, [ranking])
+
+  const columns: Column<RankingRow>[] = [
+    {
+      accessorKey: 'position',
+      cell: (row) => (
+        <span
+          className={`inline-flex size-6 items-center justify-center rounded-full text-xs font-bold ${
+            row.position <= 3
+              ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
+              : 'bg-muted text-muted-foreground'
+          }`}
+        >
+          {row.position}
+        </span>
+      ),
+      exportAccessor: (row) => row.position,
+      exportType: 'number',
+      header: '#',
+      tooltip: 'Posição no ranking de faltas',
+    },
+    {
+      accessorKey: 'registro.estudante.nome',
+      cell: (row) => (
+        <div className="min-w-0">
+          <p className="text-xs font-medium">{row.registro.estudante.nome}</p>
+          <p className="text-muted-foreground text-[10px]">{row.registro.unidadeCurricular}</p>
+        </div>
+      ),
+      exportAccessor: (row) => `${row.registro.estudante.nome} (${row.registro.unidadeCurricular})`,
+      header: 'Aluno / Disciplina',
+      sortable: true,
+      sortValue: (row) => row.registro.estudante.nome,
+      tooltip: 'Estudante e unidade curricular do registro',
+    },
+    {
+      accessorKey: 'registro.classe',
+      cell: (row) => (
+        <span className="text-muted-foreground font-mono text-xs">{row.registro.classe}</span>
+      ),
+      className: 'hidden sm:table-cell',
+      exportAccessor: (row) => row.registro.classe,
+      header: 'Turma',
+      tooltip: 'Turma/classe da disciplina',
+    },
+    {
+      accessorKey: 'registro.professor',
+      cell: (row) => (
+        <span className="text-muted-foreground max-w-36 truncate text-xs">
+          {row.registro.professor}
+        </span>
+      ),
+      className: 'hidden md:table-cell',
+      exportAccessor: (row) => row.registro.professor,
+      header: 'Professor',
+      tooltip: 'Professor responsável pela disciplina',
+    },
+    {
+      accessorKey: 'faltas',
+      cell: (row) => (
+        <span className="font-mono text-xs tabular-nums">
+          {row.faltas} / {row.registro.quantidadeAulas}
+        </span>
+      ),
+      className: 'hidden sm:table-cell',
+      exportAccessor: (row) => `${row.faltas} / ${row.registro.quantidadeAulas}`,
+      header: 'Faltas/Aulas',
+      sortable: true,
+      sortValue: (row) => row.faltas,
+      tooltip: 'Total de faltas em relação às aulas do período',
+    },
+    {
+      accessorKey: 'percentual',
+      cell: (row) => <FaltasBadge percent={row.percentual} />,
+      exportAccessor: (row) => row.percentual,
+      exportFormat: 'percentage',
+      exportType: 'number',
+      header: '% Total',
+      sortable: true,
+      sortValue: (row) => row.percentual,
+      tooltip: `Percentual de faltas acumulado no total — acima de ${FALTAS_LIMIT_PERCENT}% indica reprovação por frequência (25% exato não reprova)`,
+    },
+    {
+      accessorKey: 'registro.situacaoUC',
+      cell: (row) => <UcSituationBadge situacao={row.registro.situacaoUC} />,
+      className: 'hidden lg:table-cell',
+      exportAccessor: (row) => row.registro.situacaoUC,
+      header: 'Situação UC',
+      tooltip: 'Situação atual da unidade curricular',
+    },
+    {
+      accessorKey: 'acoes',
+      cell: (row) => <ViewStudentButton studentId={row.registro.estudante.id} />,
+      className: 'w-15',
+      header: 'Ação',
+      headerClassName: 'w-15',
+      tooltip: 'Visualizar perfil completo do estudante',
+    },
+  ]
+
+  const { handleExport, loading: exportLoading } = useExport({
+    columns: columnsToExportColumns(columns),
+    data: ranking,
+    reportKey: 'frequencias-ranking',
+    title: 'Ranking de Faltas',
+  })
+
+  if (frequencias.length === 0) {
+    return (
+      <EmptyState
+        description="Importe um relatório de frequências para visualizar o ranking de faltas."
+        icon={Trophy}
+        title="Nenhum dado disponível"
+      />
+    )
+  }
+
+  return (
+    <div className="space-y-6">
+      <FadeIn delay={50}>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <StatsCard
+            description={`${formatPercent(stats.acimaLimite, stats.total)} dos registros`}
+            icon={ShieldAlert}
+            title={`Acima de ${FALTAS_LIMIT_PERCENT}%`}
+            tooltip={`Registros com mais de ${FALTAS_LIMIT_PERCENT}% de faltas acumuladas — reprovação por frequência (25% exato não reprova)`}
+            value={stats.acimaLimite}
+            variant="red"
+          />
+          <StatsCard
+            description={`Entre 10% e ${FALTAS_LIMIT_PERCENT}%`}
+            icon={AlertTriangle}
+            title="Atenção"
+            tooltip="Registros entre 10% e 25% de faltas acumuladas — ainda não reprovados, mas merecem acompanhamento"
+            value={stats.acima10}
+            variant="amber"
+          />
+          <StatsCard
+            description="Abaixo de 10%"
+            icon={CheckCircle2}
+            title="Dentro do Normal"
+            tooltip="Registros com menos de 10% de faltas acumuladas"
+            value={stats.abaixo10}
+            variant="emerald"
+          />
+        </div>
+      </FadeIn>
+
+      {/* Filters */}
+      <FadeIn delay={100}>
+        <FilterBar
+          courseFilter={{ onChange: setCursoFilter, options: cursoOptions, value: cursoFilter }}
+          hasActiveFilters={hasActiveFilters || search !== ''}
+          nameFilter={{ onChange: setSearch, value: search }}
+          onClear={() => {
+            clearFiltrosComuns()
+            setSearch('')
+          }}
+          periodFilter={{
+            onChange: setPeriodoFilter,
+            options: periodoOptions,
+            value: periodoFilter,
+          }}
+        />
+      </FadeIn>
+
+      <FadeIn delay={150}>
+        <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-300">
+          <Gauge className="size-4 shrink-0" />
+          <p>
+            Ranking ordenado pelo <strong>percentual de faltas acumulado (total)</strong>. Acima de{' '}
+            <strong>{FALTAS_LIMIT_PERCENT}%</strong> o estudante está{' '}
+            <strong>reprovado por falta</strong> — não é apenas um alerta de risco: a reprovação já
+            está configurada.
+          </p>
+        </div>
+      </FadeIn>
+
+      <FadeIn delay={180}>
+        <div className="flex items-center justify-end">
+          <ExportButton
+            fileName="frequencias-ranking"
+            loading={exportLoading}
+            onExport={handleExport}
+            onRefresh={onRefresh}
+            refreshing={refreshing}
+          />
+        </div>
+      </FadeIn>
+
+      <FadeIn delay={200}>
+        <DataTable
+          columns={columns}
+          data={ranking}
+          emptyMessage="Nenhum resultado para os filtros aplicados."
+          keyExtractor={(row) => row.registro.id}
+          pageSize={10}
+        />
+      </FadeIn>
+    </div>
+  )
+}

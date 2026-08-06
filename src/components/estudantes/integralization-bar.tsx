@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils'
+import { cn, formatPercentValue } from '@/lib/utils'
 
 interface IntegralizationBarProps {
   showLabel?: boolean
@@ -33,7 +33,7 @@ export function IntegralizationBar({
       </div>
       {showLabel && (
         <span className="text-muted-foreground min-w-[3ch] text-right text-xs tabular-nums">
-          {value}%
+          {formatPercentValue(value, 1)}
         </span>
       )}
     </div>

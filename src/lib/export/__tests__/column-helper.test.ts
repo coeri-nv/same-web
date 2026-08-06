@@ -58,6 +58,26 @@ describe('columnToExportColumn', () => {
     expect(result?.header).toBe('Rendimento (%)')
   })
 
+  it('should NOT append "(%)" when the header already contains "%"', () => {
+    const col = {
+      accessorKey: 'percentualFaltas',
+      exportFormat: 'percentage' as const,
+      header: '% Total',
+    } as Column<{ percentualFaltas: number }>
+    const result = columnToExportColumn(col)
+    expect(result?.header).toBe('% Total')
+  })
+
+  it('should NOT append "(%)" when the header contains "%" in the middle', () => {
+    const col = {
+      accessorKey: 'mediaPercentual',
+      exportFormat: 'percentage' as const,
+      header: 'Média % Período',
+    } as Column<{ mediaPercentual: number }>
+    const result = columnToExportColumn(col)
+    expect(result?.header).toBe('Média % Período')
+  })
+
   it('should return numeric values as-is', () => {
     const col = {
       accessorKey: 'media',

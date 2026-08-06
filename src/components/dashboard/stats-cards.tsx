@@ -59,7 +59,7 @@ export function StatsCards({ students }: StatsCardsProps) {
         variant: 'violet' as const,
       },
       {
-        description: `${formatPercent(emCurso, total)}% das matrículas`,
+        description: `${formatPercent(emCurso, total)} das matrículas`,
         icon: TrendingUp,
         title: 'Em Curso',
         tooltip: 'Matrículas com situação Em curso atualmente',
@@ -67,7 +67,7 @@ export function StatsCards({ students }: StatsCardsProps) {
         variant: 'emerald' as const,
       },
       {
-        description: `${formatPercent(trancados, total)}% das matrículas`,
+        description: `${formatPercent(trancados, total)} das matrículas`,
         icon: PauseCircle,
         title: 'Trancados',
         tooltip: 'Matrículas com situação Trancado',
@@ -83,7 +83,7 @@ export function StatsCards({ students }: StatsCardsProps) {
         variant: 'blue' as const,
       },
       {
-        description: `${formatPercent(abaixo50, total)}% das matrículas`,
+        description: `${formatPercent(abaixo50, total)} das matrículas`,
         icon: AlertTriangle,
         title: 'Integralização < 50%',
         tooltip: 'Matrículas com menos de 50% das disciplinas integralizadas',
@@ -91,7 +91,7 @@ export function StatsCards({ students }: StatsCardsProps) {
         variant: 'red' as const,
       },
       {
-        description: `${formatPercent(acima75, total)}% das matrículas`,
+        description: `${formatPercent(acima75, total)} das matrículas`,
         icon: UserCheck,
         title: 'Integralização > 75%',
         tooltip: 'Matrículas com mais de 75% das disciplinas integralizadas',

@@ -35,7 +35,7 @@ export default function ConcluintesLoading() {
         ))}
       </div>
 
-      {/* Filters Skeleton — name + curso + período + situação + tcc + estágio + ativ. complementar */}
+      {/* Filters Skeleton — name + curso + período + integralização + situação + tcc + estágio + ativ. complementar */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {/* Nome filter */}
         <div className="flex flex-col gap-1.5">
@@ -60,6 +60,15 @@ export default function ConcluintesLoading() {
           <div className="flex items-center gap-1.5 px-1">
             <Skeleton className="size-3.5 shrink-0 rounded" />
             <Skeleton className="h-3 w-16" />
+          </div>
+          <Skeleton className="h-10 w-full rounded-lg" />
+        </div>
+
+        {/* Integralização filter */}
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-1.5 px-1">
+            <Skeleton className="size-3.5 shrink-0 rounded" />
+            <Skeleton className="h-3 w-24" />
           </div>
           <Skeleton className="h-10 w-full rounded-lg" />
         </div>

@@ -68,6 +68,30 @@ export default function DashboardLoading() {
         ))}
       </div>
 
+      {/* Frequencias Widget Skeleton — 4 stats */}
+      <div className="rounded-xl border">
+        <div className="flex items-center justify-between border-b px-4 py-3">
+          <div className="flex items-center gap-2">
+            <Skeleton className="size-4 rounded" />
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="size-3 rounded-full" />
+          </div>
+          <Skeleton className="h-7 w-24 rounded-md" />
+        </div>
+        <div className="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div className="flex items-center gap-3" key={i}>
+              <Skeleton className="size-10 shrink-0 rounded-lg" />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <Skeleton className="h-3 w-24" />
+                <Skeleton className="h-6 w-16" />
+                <Skeleton className="h-3 w-32" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Recent Students Table Skeleton */}
       <div className="rounded-xl border">
         <div className="flex items-center justify-between border-b px-4 py-3">

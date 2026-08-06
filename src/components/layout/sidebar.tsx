@@ -5,6 +5,7 @@ import {
   BarChart3,
   BookOpen,
   CalendarRange,
+  ClipboardList,
   FileSpreadsheet,
   Gavel,
   GraduationCap,
@@ -46,6 +47,7 @@ const sidebarSections: SidebarSection[] = [
   {
     items: [
       { href: routes.estudantes, icon: Users, label: 'Estudantes' },
+      { href: routes.frequencias, icon: ClipboardList, label: 'Frequências' },
       { href: routes.tempoIntegralizacao, icon: BarChart3, label: 'Tempo Integralização' },
       { href: routes.riscoDePrazo, icon: Gavel, label: 'Risco de Prazo' },
       { href: routes.concluintes, icon: GraduationCap, label: 'Concluintes' },
@@ -210,13 +212,12 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                               <Button
                                 asChild
                                 className={cn(
-                                  'group relative h-10 w-full justify-start rounded-xl px-3 transition-all duration-200',
+                                  'group relative h-auto min-h-10 w-full justify-start rounded-xl px-3 py-2 transition-all duration-200',
                                   isActive
                                     ? 'bg-sidebar-foreground/10 text-sidebar-foreground font-medium'
                                     : 'text-sidebar-foreground/65 hover:bg-sidebar-foreground/5 hover:text-sidebar-foreground',
                                   isImporting && 'pointer-events-none opacity-40',
                                 )}
-                                key={item.href}
                                 onClick={(e) => {
                                   if (isImporting) {
                                     e.preventDefault()
@@ -247,7 +248,9 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                                     )}
                                   />
 
-                                  <span className="transition-all duration-200">{item.label}</span>
+                                  <span className="flex-1 leading-5 wrap-break-word whitespace-normal transition-all duration-200">
+                                    {item.label}
+                                  </span>
                                 </Link>
                               </Button>
                             </motion.div>

@@ -1,0 +1,200 @@
+'use client'
+
+import { BarChart3, BookOpen, GraduationCap, ListChecks, Trophy, Users } from 'lucide-react'
+import { parseAsStringEnum, useQueryState } from 'nuqs'
+import { useEffect } from 'react'
+
+import type {
+  ApiCursoDTO as Curso,
+  ApiFrequenciaDTO as Frequencia,
+  ApiEstudanteDTO as Student,
+} from '@/types/api'
+
+import { FrequenciasDisciplinas } from '@/components/frequencias/frequencias-disciplinas'
+import { FrequenciasFaixas } from '@/components/frequencias/frequencias-faixas'
+import { FrequenciasGeral } from '@/components/frequencias/frequencias-geral'
+import { FrequenciasProfessores } from '@/components/frequencias/frequencias-professores'
+import { FrequenciasRanking } from '@/components/frequencias/frequencias-ranking'
+import { FrequenciasTurmas } from '@/components/frequencias/frequencias-turmas'
+import { ErrorBanner } from '@/components/ui/error-banner'
+import { FadeIn } from '@/components/ui/fade-in'
+import { PageHeader } from '@/components/ui/page-header'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useApiFrequencias } from '@/hooks/use-api-frequencias'
+import { handleApiError } from '@/lib/toast-errors'
+
+interface FrequenciasContentProps {
+  cursos: Curso[]
+  fetchError?: boolean
+  initialFrequencias: Frequencia[]
+  students: Student[]
+}
+
+export function FrequenciasContent({
+  cursos,
+  fetchError,
+  initialFrequencias,
+  students,
+}: FrequenciasContentProps) {
+  const [tab, setTab] = useQueryState(
+    'tab',
+    parseAsStringEnum([
+      'geral',
+      'ranking',
+      'faixas',
+      'disciplinas',
+      'turmas',
+      'professores',
+    ]).withDefault('geral'),
+  )
+
+  const {
+    error,
+    errorDetails,
+    errorMessage,
+    frequencias,
+    loading: refetching,
+    refetch,
+  } = useApiFrequencias({ initialError: fetchError, initialFrequencias })
+
+  // Show validation errors as toasts (avoids double notifications with the ErrorBanner)
+  useEffect(() => {
+    if (errorDetails?.code === 'VALIDATION_ERROR') {
+      handleApiError(errorDetails, {
+        action: {
+          label: 'Tentar novamente',
+          onClick: () => void refetch(),
+        },
+        fallbackMessage: 'Erro de validação nos dados.',
+      })
+    }
+  }, [errorDetails, refetch])
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        description="Acompanhamento de frequências dos estudantes por disciplina, turma e professor"
+        title="Frequências"
+      />
+
+      {error && errorDetails?.code !== 'VALIDATION_ERROR' && (
+        <ErrorBanner
+          error={errorDetails}
+          loading={refetching}
+          message={!errorDetails ? errorMessage : undefined}
+          onRetry={refetch}
+        />
+      )}
+
+      <FadeIn delay={50}>
+        <Tabs
+          onValueChange={(value) =>
+            setTab(
+              value as 'disciplinas' | 'faixas' | 'geral' | 'professores' | 'ranking' | 'turmas',
+            )
+          }
+          value={tab}
+        >
+          <TabsList className="no-scrollbar mb-4 w-full flex-nowrap overflow-x-auto sm:w-fit">
+            <TabsTrigger value="geral">
+              <ListChecks className="size-3.5" />
+              Geral
+            </TabsTrigger>
+            <TabsTrigger value="ranking">
+              <Trophy className="size-3.5" />
+              Ranking de Faltas
+            </TabsTrigger>
+            <TabsTrigger value="faixas">
+              <BarChart3 className="size-3.5" />
+              Faixas
+            </TabsTrigger>
+            <TabsTrigger value="disciplinas">
+              <BookOpen className="size-3.5" />
+              Disciplinas
+            </TabsTrigger>
+            <TabsTrigger value="turmas">
+              <Users className="size-3.5" />
+              Turmas
+            </TabsTrigger>
+            <TabsTrigger value="professores">
+              <GraduationCap className="size-3.5" />
+              Professores
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent className="mt-0 space-y-6" value="geral">
+            <FadeIn delay={15} direction="up" duration={300}>
+              <FrequenciasGeral
+                cursos={cursos}
+                frequencias={frequencias}
+                onRefresh={refetch}
+                refreshing={refetching}
+                students={students}
+              />
+            </FadeIn>
+          </TabsContent>
+
+          <TabsContent className="mt-0" value="ranking">
+            <FadeIn delay={30} direction="up" duration={300}>
+              <FrequenciasRanking
+                cursos={cursos}
+                frequencias={frequencias}
+                onRefresh={refetch}
+                refreshing={refetching}
+                students={students}
+              />
+            </FadeIn>
+          </TabsContent>
+
+          <TabsContent className="mt-0" value="faixas">
+            <FadeIn delay={40} direction="up" duration={300}>
+              <FrequenciasFaixas
+                cursos={cursos}
+                frequencias={frequencias}
+                onRefresh={refetch}
+                refreshing={refetching}
+                students={students}
+              />
+            </FadeIn>
+          </TabsContent>
+
+          <TabsContent className="mt-0" value="disciplinas">
+            <FadeIn delay={45} direction="up" duration={300}>
+              <FrequenciasDisciplinas
+                cursos={cursos}
+                frequencias={frequencias}
+                onRefresh={refetch}
+                refreshing={refetching}
+                students={students}
+              />
+            </FadeIn>
+          </TabsContent>
+
+          <TabsContent className="mt-0" value="turmas">
+            <FadeIn delay={60} direction="up" duration={300}>
+              <FrequenciasTurmas
+                cursos={cursos}
+                frequencias={frequencias}
+                onRefresh={refetch}
+                refreshing={refetching}
+                students={students}
+              />
+            </FadeIn>
+          </TabsContent>
+
+          <TabsContent className="mt-0" value="professores">
+            <FadeIn delay={75} direction="up" duration={300}>
+              <FrequenciasProfessores
+                cursos={cursos}
+                frequencias={frequencias}
+                onRefresh={refetch}
+                refreshing={refetching}
+                students={students}
+              />
+            </FadeIn>
+          </TabsContent>
+        </Tabs>
+      </FadeIn>
+    </div>
+  )
+}

@@ -32,6 +32,32 @@ export interface ApiEstudanteDTO {
   updatedAt: string
 }
 
+export interface ApiFrequenciaDTO {
+  aulasPeriodo: number
+  classe: string
+  createdAt: string
+  cursoId: string
+  emailInstitucional: string
+  estudante: {
+    celular: null | string
+    email: string
+    id: string
+    nome: string
+    nomeSocial: null | string
+  }
+  estudanteId: string
+  faltas: number
+  id: string
+  matriculaId: string
+  percentualFaltasNoPeriodo: number
+  percentualFaltasTotal: number
+  professor: string
+  quantidadeAulas: number
+  situacaoUC: string
+  unidadeCurricular: string
+  updatedAt: string
+}
+
 /**
  * Resumo da importação de frequências.
  * Diferente da importação de matrículas ({@link ApiMatriculasImportSummaryDTO}),

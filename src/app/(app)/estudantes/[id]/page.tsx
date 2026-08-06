@@ -2,6 +2,9 @@ import type { Metadata } from 'next'
 
 import { notFound } from 'next/navigation'
 
+import type { ApiFrequenciaDTO } from '@/types/api'
+
+import { fetchFrequenciasByStudentAction } from '@/lib/actions/frequencias'
 import { fetchStudentByIdAction } from '@/lib/actions/students'
 
 import { StudentProfileContent } from './student-profile-content'
@@ -13,7 +16,10 @@ export default async function EstudanteProfilePage({
 }) {
   const { id } = await params
 
-  const result = await fetchStudentByIdAction(id)
+  const [result, frequenciasResult] = await Promise.all([
+    fetchStudentByIdAction(id),
+    fetchFrequenciasByStudentAction(id),
+  ])
 
   if (!result.success) {
     return <StudentProfileContent fetchError student={null} />
@@ -23,7 +29,11 @@ export default async function EstudanteProfilePage({
     notFound()
   }
 
-  return <StudentProfileContent fetchError={false} student={result.data} />
+  const frequencias: ApiFrequenciaDTO[] = frequenciasResult.success ? frequenciasResult.data : []
+
+  return (
+    <StudentProfileContent fetchError={false} frequencias={frequencias} student={result.data} />
+  )
 }
 
 export async function generateMetadata({

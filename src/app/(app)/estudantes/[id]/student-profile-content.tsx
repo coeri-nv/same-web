@@ -21,10 +21,15 @@ import { notFound, useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
 
-import type { ApiEstudanteDTO as Student, ApiMatriculaDTO as StudentEnrollment } from '@/types/api'
+import type {
+  ApiFrequenciaDTO as Frequencia,
+  ApiEstudanteDTO as Student,
+  ApiMatriculaDTO as StudentEnrollment,
+} from '@/types/api'
 
 import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
 import { SituationBadge } from '@/components/estudantes/situation-badge'
+import { StudentFrequencias } from '@/components/frequencias/student-frequencias'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -34,14 +39,19 @@ import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { routes } from '@/config/routes'
-import { cn, formatNumber } from '@/lib/utils'
+import { cn, formatNumber, formatPercentValue } from '@/lib/utils'
 
 interface StudentProfileContentProps {
   fetchError?: boolean
+  frequencias?: Frequencia[]
   student: null | Student
 }
 
-export function StudentProfileContent({ fetchError, student }: StudentProfileContentProps) {
+export function StudentProfileContent({
+  fetchError,
+  frequencias = [],
+  student,
+}: StudentProfileContentProps) {
   const router = useRouter()
   const [isRetrying, startRetryTransition] = useTransition()
   const [activeMatriculaId, setActiveMatriculaId] = useState<null | string>(null)
@@ -197,6 +207,11 @@ export function StudentProfileContent({ fetchError, student }: StudentProfileCon
         </FadeIn>
       </div>
 
+      {/* Frequências Section */}
+      <FadeIn delay={185}>
+        <StudentFrequencias frequencias={frequencias} />
+      </FadeIn>
+
       {/* Course Enrollments Section */}
       <FadeIn delay={200}>
         <Card>
@@ -246,7 +261,7 @@ export function StudentProfileContent({ fetchError, student }: StudentProfileCon
                 onValueChange={(v) => setActiveMatriculaId(v)}
                 value={activeMatricula?.id}
               >
-                <TabsList className="mb-4 w-full flex-nowrap overflow-x-auto">
+                <TabsList className="no-scrollbar mb-4 w-full flex-nowrap overflow-x-auto">
                   {matriculas.map((m, idx) => (
                     <TabsTrigger
                       className="gap-2 text-xs whitespace-nowrap"
@@ -370,7 +385,7 @@ function EnrollmentDetail({ enrollment }: { enrollment: StudentEnrollment }) {
             )}
             variant="secondary"
           >
-            {pct}% integralizado
+            {formatPercentValue(pct, 1)} integralizado
           </Badge>
         </div>
 

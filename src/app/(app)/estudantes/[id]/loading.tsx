@@ -81,6 +81,54 @@ export default function StudentProfileLoading() {
         </div>
       </div>
 
+      {/* Frequências Section Card */}
+      <div className="rounded-xl border">
+        {/* Card Header */}
+        <div className="flex items-center gap-2 border-b px-6 py-4">
+          <Skeleton className="size-4 rounded" />
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="size-3 rounded-full" />
+        </div>
+
+        {/* Card Content */}
+        <div className="space-y-4 p-6">
+          {/* Summary pills */}
+          <div className="grid gap-2 sm:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div className="bg-muted/30 rounded-lg border px-3 py-2" key={i}>
+                <Skeleton className="h-2.5 w-14" />
+                <Skeleton className="mt-1 h-5 w-10" />
+              </div>
+            ))}
+          </div>
+
+          {/* Records table */}
+          <div className="rounded-lg border">
+            <div className="flex items-center gap-4 border-b px-3 py-2">
+              {Array.from({ length: 7 }).map((_, i) => (
+                <Skeleton className="h-3 w-16 flex-1" key={i} />
+              ))}
+            </div>
+            {Array.from({ length: 3 }).map((_, rowIdx) => (
+              <div
+                className="flex items-center gap-4 border-b px-3 py-2.5 last:border-b-0"
+                key={rowIdx}
+              >
+                <div className="min-w-0 flex-1">
+                  <Skeleton className="h-3 w-32" />
+                </div>
+                <Skeleton className="h-3 w-12 flex-1" />
+                <Skeleton className="hidden h-3 w-20 flex-1 sm:block" />
+                <Skeleton className="h-3 w-12 flex-1" />
+                <Skeleton className="h-3 w-12 flex-1" />
+                <Skeleton className="hidden h-3 w-12 flex-1 sm:block" />
+                <Skeleton className="h-5 w-20 flex-1 rounded-full" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
       {/* Matrículas Section Card */}
       <div className="rounded-xl border">
         {/* Card Header */}

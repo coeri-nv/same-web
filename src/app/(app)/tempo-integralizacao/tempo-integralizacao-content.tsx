@@ -37,7 +37,7 @@ import { useApiStudents } from '@/hooks/use-api-students'
 import { useExport } from '@/hooks/use-export'
 import { advanceSemesters } from '@/lib/calendario-utils'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
-import { cn, flattenStudentVinculos, formatDate, formatDays } from '@/lib/utils'
+import { cn, flattenStudentVinculos, formatDate, formatDays, formatPercentValue } from '@/lib/utils'
 
 interface TempoIntegralizacaoContentProps {
   fetchError?: boolean
@@ -354,7 +354,7 @@ export function TempoIntegralizacaoContent({
               />
             </div>
             <span className="text-muted-foreground min-w-[3ch] text-[11px] tabular-nums">
-              {row.elapsedPercent.toFixed(0)}%
+              {formatPercentValue(row.elapsedPercent, 0)}
             </span>
           </div>
         )
@@ -539,7 +539,7 @@ export function TempoIntegralizacaoContent({
           data={filteredData}
           emptyMessage={
             students.length === 0
-              ? 'Nenhum estudante encontrado.'
+              ? 'Nenhum estudante encontrado. Importe um relatório de matrículas para começar.'
               : 'Nenhum resultado para os filtros aplicados.'
           }
           keyExtractor={(row) => `${row.student.id}-${row.vinculo.id}`}

@@ -1,12 +1,12 @@
 'use server'
 
-import type { ApiFrequenciasImportSummaryDTO } from '@/types/api'
+import type { ApiFrequenciaDTO, ApiFrequenciasImportSummaryDTO, ApiResponse } from '@/types/api'
 
 import { apiRoutes } from '@/config/api-routes'
 import { serverApi } from '@/lib/api-server'
 import { parseResponseError, validateFileColumns } from '@/lib/import-utils'
 
-import { type ActionResult, createCatchErrorResult } from './helpers'
+import { type ActionResult, createCatchErrorResult, createErrorResult } from './helpers'
 
 /** Required column headers in the XLSX import file */
 const REQUIRED_COLUMNS = [
@@ -26,6 +26,56 @@ const REQUIRED_COLUMNS = [
   'email_institucional',
   'professor',
 ] as const
+
+/**
+ * Server Action that fetches attendance/frequencies from the backend API.
+ */
+export async function fetchFrequenciasAction(): Promise<ActionResult<ApiFrequenciaDTO[]>> {
+  try {
+    const result = await serverApi.get<ApiResponse<ApiFrequenciaDTO[]>>(apiRoutes.frequencias, {
+      cache: 'no-store',
+    })
+
+    if (result.ok && result.data) {
+      return {
+        data: result.data.data,
+        error: null,
+        errorMessage: null,
+        success: true,
+      }
+    }
+
+    return createErrorResult(result, 'Erro ao carregar frequências')
+  } catch (err) {
+    return createCatchErrorResult(err, 'Erro de conexão com o servidor')
+  }
+}
+
+/**
+ * Server Action that fetches attendance/frequencies for a single student.
+ * Fetches the full list and filters by `estudanteId` (the API does not
+ * expose a per-student endpoint).
+ */
+export async function fetchFrequenciasByStudentAction(
+  estudanteId: string,
+): Promise<ActionResult<ApiFrequenciaDTO[]>> {
+  try {
+    const result = await fetchFrequenciasAction()
+
+    if (result.success) {
+      return {
+        data: result.data.filter((f) => f.estudanteId === estudanteId),
+        error: null,
+        errorMessage: null,
+        success: true,
+      }
+    }
+
+    return result
+  } catch (err) {
+    return createCatchErrorResult(err, 'Erro de conexão com o servidor')
+  }
+}
 
 /**
  * Server Action that uploads an XLSX file of attendance/frequencies for import.

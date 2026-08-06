@@ -1,6 +1,14 @@
 'use client'
 
-import { Briefcase, FileText, GraduationCap, Sparkles, Trophy, UserCheck } from 'lucide-react'
+import {
+  Briefcase,
+  FileText,
+  GraduationCap,
+  Percent,
+  Sparkles,
+  Trophy,
+  UserCheck,
+} from 'lucide-react'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
@@ -58,6 +66,10 @@ export function ConcluintesContent({
     'situacao',
     parseAsString.withDefault('all'),
   )
+  const [integralizacaoFilter, setIntegralizacaoFilter] = useQueryState(
+    'integralizacao',
+    parseAsString.withDefault('all'),
+  )
 
   /**
    * Pre-computed list of all "concluinte" rows (students in their last period).
@@ -85,6 +97,10 @@ export function ConcluintesContent({
         )
           return false
         if (situacaoFilter !== 'all' && row.vinculo.situacao !== situacaoFilter) return false
+        if (integralizacaoFilter !== 'all') {
+          const pct = row.vinculo.integralizacaoPorcentagemDisciplinas ?? 0
+          if (pct < Number(integralizacaoFilter)) return false
+        }
 
         return true
       })
@@ -98,6 +114,7 @@ export function ConcluintesContent({
     estagioFilter,
     atividadeFilter,
     situacaoFilter,
+    integralizacaoFilter,
   ])
 
   // Compute filter options from the "concluinte" rows only
@@ -351,6 +368,19 @@ export function ConcluintesContent({
           }}
           customFilters={[
             {
+              icon: Percent,
+              label: 'Integralização',
+              onChange: setIntegralizacaoFilter,
+              options: [
+                { label: 'Todas as faixas', value: 'all' },
+                { label: '≥ 70% de integralização', value: '70' },
+                { label: '≥ 80% de integralização', value: '80' },
+                { label: '≥ 90% de integralização', value: '90' },
+              ],
+              placeholder: 'Faixa de integralização',
+              value: integralizacaoFilter,
+            },
+            {
               icon: UserCheck,
               label: 'Situação',
               onChange: setSituacaoFilter,
@@ -405,7 +435,8 @@ export function ConcluintesContent({
             situacaoFilter !== 'all' ||
             tccFilter !== 'all' ||
             estagioFilter !== 'all' ||
-            atividadeFilter !== 'all'
+            atividadeFilter !== 'all' ||
+            integralizacaoFilter !== 'all'
           }
           nameFilter={{ onChange: setNameFilter, value: nameFilter }}
           onClear={() => {
@@ -416,6 +447,7 @@ export function ConcluintesContent({
             setTccFilter('all')
             setEstagioFilter('all')
             setAtividadeFilter('all')
+            setIntegralizacaoFilter('all')
           }}
           periodFilter={{
             onChange: setPeriodFilter,

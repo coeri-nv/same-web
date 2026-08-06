@@ -103,7 +103,7 @@ export function ImportErrorRow({ error }: { error: ApiImportErrorDTO }) {
 }
 
 export function StatCard({
-  animatedValue = 0,
+  animatedValue,
   color,
   delay = 0,
   highlighted,

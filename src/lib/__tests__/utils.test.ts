@@ -9,6 +9,7 @@ import {
   formatDays,
   formatNumber,
   formatPercent,
+  formatPercentValue,
 } from '../utils'
 
 // ---------------------------------------------------------------------------
@@ -110,15 +111,53 @@ describe('formatNumber', () => {
 // ---------------------------------------------------------------------------
 describe('formatPercent', () => {
   it('should calculate percentage correctly', () => {
-    expect(formatPercent(350, 1000)).toBe('35')
+    expect(formatPercent(350, 1000)).toBe('35%')
   })
 
-  it('should return "0" when total is zero (division by zero safe)', () => {
-    expect(formatPercent(50, 0)).toBe('0')
+  it('should return "0%" when total is zero (division by zero safe)', () => {
+    expect(formatPercent(50, 0)).toBe('0%')
   })
 
   it('should handle decimals correctly', () => {
-    expect(formatPercent(70, 10000, 1)).toBe('0.7')
+    expect(formatPercent(70, 10000, 1)).toBe('0,7%')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// formatPercentValue()
+// ---------------------------------------------------------------------------
+describe('formatPercentValue', () => {
+  it('should append the % sign and use comma as decimal separator', () => {
+    expect(formatPercentValue(35)).toBe('35%')
+    expect(formatPercentValue(45.48, 1)).toBe('45,5%')
+    expect(formatPercentValue(0.7, 1)).toBe('0,7%')
+  })
+
+  it('should strip trailing zeros', () => {
+    expect(formatPercentValue(35, 1)).toBe('35%')
+    expect(formatPercentValue(100, 1)).toBe('100%')
+  })
+
+  it('should handle zero', () => {
+    expect(formatPercentValue(0)).toBe('0%')
+  })
+
+  it('should round to the requested number of decimal places', () => {
+    expect(formatPercentValue(33.333, 2)).toBe('33,33%')
+    expect(formatPercentValue(12.3456, 3)).toBe('12,346%')
+    expect(formatPercentValue(0.004, 2)).toBe('0%')
+  })
+
+  it('should round up and strip the zeros when reaching a whole number', () => {
+    expect(formatPercentValue(99.999, 2)).toBe('100%')
+    expect(formatPercentValue(0.999, 1)).toBe('1%')
+    expect(formatPercentValue(1.0001, 3)).toBe('1%')
+  })
+
+  it('should support values above 100 and negative values (no clamping)', () => {
+    expect(formatPercentValue(1000, 0)).toBe('1000%')
+    expect(formatPercentValue(123.456, 1)).toBe('123,5%')
+    expect(formatPercentValue(-5, 0)).toBe('-5%')
   })
 })
 

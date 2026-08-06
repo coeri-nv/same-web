@@ -1,12 +1,17 @@
 'use client'
 
-import type { ApiCursoDTO as Curso, ApiEstudanteDTO as Student } from '@/types/api'
+import type {
+  ApiCursoDTO as Curso,
+  ApiFrequenciaDTO as Frequencia,
+  ApiEstudanteDTO as Student,
+} from '@/types/api'
 
 import { CoursesByDuration } from '@/components/charts/courses-by-duration'
 import { IntegralizationDistribution } from '@/components/charts/integralization-distribution'
 import { StudentsByCourse } from '@/components/charts/students-by-course'
 import { StudentsBySituation } from '@/components/charts/students-by-situation'
 import { CourseStatsCards } from '@/components/dashboard/course-stats-cards'
+import { FrequenciasWidget } from '@/components/dashboard/frequencias-widget'
 import { RecentStudentsTable } from '@/components/dashboard/recent-students-table'
 import { StatsCards } from '@/components/dashboard/stats-cards'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -20,12 +25,14 @@ import { useApiStudents } from '@/hooks/use-api-students'
 interface DashboardContentProps {
   cursos: Curso[]
   fetchError?: boolean
+  frequencias: Frequencia[]
   students: Student[]
 }
 
 export function DashboardContent({
   cursos: initialCursos,
   fetchError,
+  frequencias,
   students: initialStudents,
 }: DashboardContentProps) {
   const {
@@ -163,6 +170,10 @@ export function DashboardContent({
             </CardContent>
           </Card>
         </div>
+      </FadeIn>
+
+      <FadeIn delay={160}>
+        <FrequenciasWidget frequencias={frequencias} />
       </FadeIn>
 
       <FadeIn delay={180}>

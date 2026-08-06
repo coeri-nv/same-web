@@ -3,6 +3,7 @@
 import confetti from 'canvas-confetti'
 import {
   AlertTriangle,
+  CalendarClock,
   CheckCircle2,
   ChevronDown,
   Columns,
@@ -404,14 +405,18 @@ export function MatriculasImportContent() {
 
   // ── Summary modal ──
 
-  function handleSummaryConfirm() {
+  function finishImport(destination: string) {
     setShowSummaryModal(false)
     setImportSummary(null)
     setImportError(null)
     stopProgress()
     stopBlocking()
     clearSelectedFile()
-    router.push(routes.dashboard)
+    router.push(destination)
+  }
+
+  function handleSummaryConfirm() {
+    finishImport(routes.dashboard)
   }
 
   function handleRetry() {
@@ -679,22 +684,31 @@ export function MatriculasImportContent() {
             className="animate-in fade-in duration-500"
             style={{ animationDelay: '620ms', animationFillMode: 'both' }}
           >
-            <DialogClose asChild>
-              <Button className="w-full gap-2" onClick={handleSummaryConfirm}>
-                Ir para Dashboard
-                <svg
-                  className="size-3.5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M5 12h14M12 5l7 7-7 7" />
-                </svg>
+            <div className="flex w-full flex-col gap-2 sm:flex-row">
+              <Button
+                className="flex-1 gap-2"
+                onClick={() => finishImport(`${routes.importacoes}?tab=frequencias`)}
+              >
+                <CalendarClock className="size-3.5" />
+                Importar Frequências
               </Button>
-            </DialogClose>
+              <DialogClose asChild>
+                <Button className="flex-1 gap-2" onClick={handleSummaryConfirm} variant="outline">
+                  Ir para Dashboard
+                  <svg
+                    className="size-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    viewBox="0 0 24 24"
+                  >
+                    <path d="M5 12h14M12 5l7 7-7 7" />
+                  </svg>
+                </Button>
+              </DialogClose>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -720,7 +734,7 @@ export function MatriculasImportContent() {
         </p>
       </ObservationCard>
 
-      <Card>
+      <Card className="mt-6">
         <CardHeader>
           <CardTitle className="text-sm font-medium">Upload de Relatório de Matrículas</CardTitle>
           <CardDescription className="text-xs">

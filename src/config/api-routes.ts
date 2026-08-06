@@ -2,6 +2,7 @@ export const apiRoutes = {
   calendarios: '/calendarios',
   curso: '/cursos',
   estudante: '/estudantes',
+  frequencias: '/frequencias',
   health: '/health',
   importacoesFrequencias: '/importacoes/frequencias',
   importacoesMatriculas: '/importacoes/matriculas',

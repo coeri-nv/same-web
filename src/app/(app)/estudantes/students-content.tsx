@@ -330,7 +330,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
             value={stats.cursosDistintos}
           />
           <StatsCard
-            description={`${formatPercent(stats.emCurso, stats.totalMatriculas)}% das matrículas`}
+            description={`${formatPercent(stats.emCurso, stats.totalMatriculas)} das matrículas`}
             icon={TrendingUp}
             title="Em Curso"
             tooltip="Matrículas com situação ativa (Cursando)"
@@ -338,7 +338,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
             variant="emerald"
           />
           <StatsCard
-            description={`${formatPercent(stats.trancados, stats.totalMatriculas)}% das matrículas`}
+            description={`${formatPercent(stats.trancados, stats.totalMatriculas)} das matrículas`}
             icon={PauseCircle}
             title="Trancados"
             tooltip="Matrículas com situação Trancado"
@@ -354,7 +354,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
             variant="blue"
           />
           <StatsCard
-            description={`${formatPercent(stats.alunoEspecial, stats.totalMatriculas)}% das matrículas`}
+            description={`${formatPercent(stats.alunoEspecial, stats.totalMatriculas)} das matrículas`}
             icon={Star}
             title="Aluno Especial"
             tooltip="Matrículas com situação Aluno especial"
@@ -362,14 +362,14 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
             variant="violet"
           />
           <StatsCard
-            description={`${formatPercent(stats.ouvinte, stats.totalMatriculas)}% das matrículas`}
+            description={`${formatPercent(stats.ouvinte, stats.totalMatriculas)} das matrículas`}
             icon={Ear}
             title="Ouvinte"
             tooltip="Matrículas com situação Ouvinte"
             value={stats.ouvinte}
           />
           <StatsCard
-            description={`${formatPercent(stats.regimeDomiciliar, stats.totalMatriculas)}% das matrículas`}
+            description={`${formatPercent(stats.regimeDomiciliar, stats.totalMatriculas)} das matrículas`}
             icon={Home}
             title="Regime Domiciliar"
             tooltip="Matrículas com situação Regime domiciliar"
@@ -462,7 +462,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
           data={filteredRows}
           emptyMessage={
             students.length === 0
-              ? 'Nenhum estudante encontrado.'
+              ? 'Nenhum estudante encontrado. Importe um relatório de matrículas para começar.'
               : 'Nenhum resultado para os filtros aplicados.'
           }
           keyExtractor={(row) => row.rowKey}
