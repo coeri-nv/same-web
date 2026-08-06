@@ -14,10 +14,10 @@ import type {
 import { FaltasBadge } from '@/components/frequencias/faltas-badge'
 import { UcSituationBadge } from '@/components/frequencias/situacao-uc-badge'
 import { DataTable } from '@/components/ui/data-table'
-import { EmptyState } from '@/components/ui/empty-state'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
+import { ImportEmptyState } from '@/components/ui/import-empty-state'
 import { StatsCard } from '@/components/ui/stats-card'
 import { ViewStudentButton } from '@/components/ui/view-student-button'
 import { useExport } from '@/hooks/use-export'
@@ -192,9 +192,10 @@ export function FrequenciasRanking({
 
   if (frequencias.length === 0) {
     return (
-      <EmptyState
+      <ImportEmptyState
         description="Importe um relatório de frequências para visualizar o ranking de faltas."
         icon={Trophy}
+        tab="frequencias"
         title="Nenhum dado disponível"
       />
     )

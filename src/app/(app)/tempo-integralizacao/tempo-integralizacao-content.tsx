@@ -8,6 +8,7 @@ import {
   Gauge,
   Signal,
   UserCheck,
+  Users,
 } from 'lucide-react'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
@@ -28,6 +29,7 @@ import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FallbackIndicator } from '@/components/ui/fallback-indicator'
 import { FilterBar } from '@/components/ui/filter-bar'
+import { ImportEmptyState } from '@/components/ui/import-empty-state'
 import { getLevelFromPercent, LevelBadge } from '@/components/ui/level-badge'
 import { PageHeader } from '@/components/ui/page-header'
 import { StatsCard } from '@/components/ui/stats-card'
@@ -381,6 +383,23 @@ export function TempoIntegralizacaoContent({
     reportKey: 'tempo-integralizacao',
     title: 'Tempo de Integralização',
   })
+
+  if (students.length === 0 && !combinedError) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          description="Acompanhamento do tempo de curso dos estudantes em relação ao limite máximo de integralização"
+          title="Monitoramento de Tempo Integralização"
+        />
+        <ImportEmptyState
+          description="Importe um relatório de matrículas para começar."
+          icon={Users}
+          tab="matriculas"
+          title="Nenhum estudante encontrado"
+        />
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">

@@ -16,10 +16,10 @@ import type {
 import { FaltasBadge } from '@/components/frequencias/faltas-badge'
 import { ReprovadosCell } from '@/components/frequencias/reprovados-cell'
 import { DataTable } from '@/components/ui/data-table'
-import { EmptyState } from '@/components/ui/empty-state'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
+import { ImportEmptyState } from '@/components/ui/import-empty-state'
 import { StatsCard } from '@/components/ui/stats-card'
 import { useExport } from '@/hooks/use-export'
 import { useFrequenciasFiltrosComuns } from '@/hooks/use-frequencias-filtros-comuns'
@@ -261,10 +261,10 @@ export function FrequenciasDisciplinas({
 
   if (frequencias.length === 0) {
     return (
-      <EmptyState
-        className="h-62.5"
+      <ImportEmptyState
         description="Nenhuma frequência encontrada para exibir o panorama por disciplina."
         icon={BookOpen}
+        tab="frequencias"
         title="Nenhum dado disponível"
       />
     )

@@ -25,6 +25,7 @@ import { ErrorBanner } from '@/components/ui/error-banner'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
+import { ImportEmptyState } from '@/components/ui/import-empty-state'
 import { PageHeader } from '@/components/ui/page-header'
 import {
   Select,
@@ -288,6 +289,20 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
     reportKey: 'estudantes',
     title: 'Estudantes',
   })
+
+  if (students.length === 0 && !error) {
+    return (
+      <div className="space-y-6">
+        <PageHeader description="Listagem completa de estudantes matriculados" title="Estudantes" />
+        <ImportEmptyState
+          description="Importe um relatório de matrículas para começar."
+          icon={Users}
+          tab="matriculas"
+          title="Nenhum estudante encontrado"
+        />
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">

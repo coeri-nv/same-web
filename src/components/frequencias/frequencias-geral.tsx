@@ -17,6 +17,7 @@ import { DataTable } from '@/components/ui/data-table'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
+import { ImportEmptyState } from '@/components/ui/import-empty-state'
 import { StatsCard } from '@/components/ui/stats-card'
 import { ViewStudentButton } from '@/components/ui/view-student-button'
 import { useExport } from '@/hooks/use-export'
@@ -308,6 +309,17 @@ export function FrequenciasGeral({
     title: 'Frequências',
   })
 
+  if (frequencias.length === 0) {
+    return (
+      <ImportEmptyState
+        description="Importe um relatório de frequências para começar."
+        icon={ListChecks}
+        tab="frequencias"
+        title="Nenhuma frequência encontrada"
+      />
+    )
+  }
+
   return (
     <div className="space-y-6">
       {/* Stats */}
@@ -445,11 +457,7 @@ export function FrequenciasGeral({
         <DataTable
           columns={columns}
           data={filteredData}
-          emptyMessage={
-            frequencias.length === 0
-              ? 'Nenhuma frequência encontrada. Importe um relatório de frequências para começar.'
-              : 'Nenhum resultado para os filtros aplicados.'
-          }
+          emptyMessage="Nenhum resultado para os filtros aplicados."
           keyExtractor={(row) => row.id}
           pageSize={10}
         />

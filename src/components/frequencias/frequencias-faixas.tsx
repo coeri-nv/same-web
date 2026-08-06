@@ -14,10 +14,10 @@ import type {
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { DataTable } from '@/components/ui/data-table'
-import { EmptyState } from '@/components/ui/empty-state'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
+import { ImportEmptyState } from '@/components/ui/import-empty-state'
 import { StatsCard } from '@/components/ui/stats-card'
 import { useExport } from '@/hooks/use-export'
 import { useFrequenciasFiltrosComuns } from '@/hooks/use-frequencias-filtros-comuns'
@@ -179,9 +179,10 @@ export function FrequenciasFaixas({
 
   if (frequencias.length === 0) {
     return (
-      <EmptyState
+      <ImportEmptyState
         description="Importe um relatório de frequências para visualizar a distribuição por faixas."
         icon={BarChart3}
+        tab="frequencias"
         title="Nenhum dado disponível"
       />
     )

@@ -8,7 +8,7 @@ import type { ApiFrequenciaDTO as Frequencia } from '@/types/api'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { EmptyState } from '@/components/ui/empty-state'
+import { ImportEmptyState } from '@/components/ui/import-empty-state'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { routes } from '@/config/routes'
 import { countReprovadoPorFalta, FALTAS_LIMIT_PERCENT } from '@/lib/frequencias'
@@ -51,17 +51,18 @@ export function FrequenciasWidget({ frequencias }: FrequenciasWidgetProps) {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <EmptyState
-            action={
-              <Button asChild className="gap-1 text-xs" size="sm" variant="outline">
+          <ImportEmptyState
+            description="Importe um relatório de frequências para acompanhar o panorama no dashboard."
+            icon={ListChecks}
+            secondaryAction={
+              <Button asChild className="gap-1 text-xs" size="sm" variant="ghost">
                 <Link href={routes.frequencias}>
                   Ir para Frequências
                   <ArrowRight className="size-3" />
                 </Link>
               </Button>
             }
-            description="Importe um relatório de frequências para acompanhar o panorama no dashboard."
-            icon={ListChecks}
+            tab="frequencias"
             title="Nenhum dado de frequência"
           />
         </CardContent>

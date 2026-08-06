@@ -15,6 +15,7 @@ import { ErrorBanner } from '@/components/ui/error-banner'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
+import { ImportEmptyState } from '@/components/ui/import-empty-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { Separator } from '@/components/ui/separator'
 import { StatsCard } from '@/components/ui/stats-card'
@@ -185,6 +186,20 @@ export function CursosContent({
     title: 'Cursos',
   })
 
+  if (coursesList.length === 0 && !error) {
+    return (
+      <div className="space-y-6">
+        <PageHeader description="Gerenciamento dos cursos cadastrados no sistema" title="Cursos" />
+        <ImportEmptyState
+          description="Os cursos aparecerão após a importação de um relatório de matrículas."
+          icon={BookOpen}
+          tab="matriculas"
+          title="Nenhum curso cadastrado"
+        />
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader description="Gerenciamento dos cursos cadastrados no sistema" title="Cursos" />
@@ -268,7 +283,7 @@ export function CursosContent({
         <DataTable
           columns={columns}
           data={filteredCourses}
-          emptyMessage="Nenhum curso cadastrado."
+          emptyMessage="Nenhum resultado para os filtros aplicados."
           keyExtractor={(row) => row.id}
         />
       </FadeIn>
