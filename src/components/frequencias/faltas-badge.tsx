@@ -8,8 +8,12 @@ import { cn, formatPercentValue } from '@/lib/utils'
 
 interface FaltasBadgeProps {
   className?: string
-  /** Percentual de faltas acumulado (percentual_faltas_total) */
-  percent: number
+  /**
+   * Percentual de faltas acumulado (percentual_faltas_total).
+   * Aceita `null` — o contrato da API permite campos nulos;
+   * nesse caso um badge neutro "Sem dados" é exibido.
+   */
+  percent: null | number
   showIcon?: boolean
   size?: 'md' | 'sm'
 }
@@ -36,6 +40,22 @@ export function FaltasBadge({
   showIcon = true,
   size = 'sm',
 }: FaltasBadgeProps) {
+  if (percent === null) {
+    return (
+      <Badge
+        className={cn(
+          'font-medium',
+          size === 'sm' ? 'h-5 px-2 text-[11px]' : 'h-6 px-2.5 text-xs',
+          'bg-gray-100 text-gray-700 dark:bg-gray-800/50 dark:text-gray-300',
+          className,
+        )}
+        variant="secondary"
+      >
+        Sem dados
+      </Badge>
+    )
+  }
+
   const config = getFaltasConfig(percent)
   const Icon = config.icon
 

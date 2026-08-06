@@ -99,7 +99,7 @@ export type CampoDistintoPorCurso = 'classe' | 'professor' | 'unidadeCurricular'
  * registro com percentual_faltas_total acima do limite é uma disciplina reprovada.
  */
 export function countReprovadoPorFalta(frequencias: ReadonlyArray<ApiFrequenciaDTO>): number {
-  return frequencias.filter((f) => isReprovadoPorFalta(f.percentualFaltasTotal)).length
+  return frequencias.filter((f) => isReprovadoPorFalta(f.percentualFaltasTotal ?? 0)).length
 }
 
 /**
@@ -114,7 +114,7 @@ export function countReprovadoPorFaltaPorChave<K extends string>(
 ): Map<K, number> {
   const map = new Map<K, number>()
   for (const f of frequencias) {
-    if (isReprovadoPorFalta(f.percentualFaltasTotal)) {
+    if (isReprovadoPorFalta(f.percentualFaltasTotal ?? 0)) {
       const key = getKey(f)
       map.set(key, (map.get(key) ?? 0) + 1)
     }
@@ -169,7 +169,9 @@ export function getValoresDistintosPorCurso(
 ): Set<string> {
   const set = new Set<string>()
   for (const f of frequencias) {
-    if (f.cursoId === cursoId) set.add(f[campo])
+    // `classe` é null-ável no contrato — valores nulos são ignorados
+    const valor = f[campo]
+    if (f.cursoId === cursoId && valor !== null) set.add(valor)
   }
   return set
 }

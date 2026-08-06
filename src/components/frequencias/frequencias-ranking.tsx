@@ -66,10 +66,10 @@ export function FrequenciasRanking({
     const term = search.trim().toLowerCase()
     return [...filteredFrequencias]
       .filter((f) => !term || f.estudante.nome.toLowerCase().includes(term))
-      .sort((a, b) => b.percentualFaltasTotal - a.percentualFaltasTotal)
+      .sort((a, b) => (b.percentualFaltasTotal ?? 0) - (a.percentualFaltasTotal ?? 0))
       .map((registro, index) => ({
         faltas: registro.faltas,
-        percentual: registro.percentualFaltasTotal,
+        percentual: registro.percentualFaltasTotal ?? 0,
         position: index + 1,
         registro,
       }))
@@ -121,7 +121,9 @@ export function FrequenciasRanking({
     {
       accessorKey: 'registro.classe',
       cell: (row) => (
-        <span className="text-muted-foreground font-mono text-xs">{row.registro.classe}</span>
+        <span className="text-muted-foreground font-mono text-xs">
+          {row.registro.classe ?? '—'}
+        </span>
       ),
       className: 'hidden sm:table-cell',
       exportAccessor: (row) => row.registro.classe,
@@ -144,11 +146,11 @@ export function FrequenciasRanking({
       accessorKey: 'faltas',
       cell: (row) => (
         <span className="font-mono text-xs tabular-nums">
-          {row.faltas} / {row.registro.quantidadeAulas}
+          {row.faltas} / {row.registro.quantidadeAulas ?? '—'}
         </span>
       ),
       className: 'hidden sm:table-cell',
-      exportAccessor: (row) => `${row.faltas} / ${row.registro.quantidadeAulas}`,
+      exportAccessor: (row) => `${row.faltas} / ${row.registro.quantidadeAulas ?? '—'}`,
       header: 'Faltas/Aulas',
       sortable: true,
       sortValue: (row) => row.faltas,

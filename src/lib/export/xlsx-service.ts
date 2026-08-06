@@ -76,7 +76,9 @@ export async function exportToXlsx<T>(config: ExportConfig<T>): Promise<void> {
     worksheet.autoFilter = range
   }
 
-  // --- Apply number format for numeric columns ---
+  // --- Apply text format for string columns only ---
+  // Numeric and percentage columns keep the raw value with no display formatting:
+  // fractional values are shown in full (no rounding) and no "%" symbol is added.
   if (data.length > 0) {
     for (let idx = 0; idx < columns.length; idx++) {
       const col = columns[idx]
@@ -87,26 +89,6 @@ export async function exportToXlsx<T>(config: ExportConfig<T>): Promise<void> {
         for (let rowIdx = 2; rowIdx <= data.length + 1; rowIdx++) {
           const cell = worksheet.getCell(rowIdx, colKey)
           cell.numFmt = '@'
-        }
-      }
-
-      // Percentage format: show number with % symbol (e.g., 45.48 displays as 45,48% in Brazilian Excel)
-      if (col.format === 'percentage') {
-        for (let rowIdx = 2; rowIdx <= data.length + 1; rowIdx++) {
-          const cell = worksheet.getCell(rowIdx, colKey)
-          if (typeof cell.value === 'number') {
-            cell.numFmt = '#,##0.00"%"'
-          }
-        }
-      }
-
-      // Number format for numeric columns (integer, no decimal places)
-      if (col.type === 'number') {
-        for (let rowIdx = 2; rowIdx <= data.length + 1; rowIdx++) {
-          const cell = worksheet.getCell(rowIdx, colKey)
-          if (typeof cell.value === 'number') {
-            cell.numFmt = '#,##0'
-          }
         }
       }
     }

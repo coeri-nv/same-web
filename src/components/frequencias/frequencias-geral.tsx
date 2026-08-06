@@ -92,7 +92,7 @@ export function FrequenciasGeral({
     const turmas =
       cursoFilter !== 'all'
         ? getTurmasPorCurso(frequencias, cursoFilter)
-        : new Set(frequencias.map((f) => f.classe))
+        : new Set(frequencias.map((f) => f.classe).filter((c): c is string => c !== null))
     return toOptions(turmas)
   }, [cursoFilter, frequencias])
 
@@ -179,7 +179,7 @@ export function FrequenciasGeral({
     const somaFaltas = filteredData.reduce((acc, f) => acc + f.faltas, 0)
     const mediaFaltas = total > 0 ? somaFaltas / total : null
 
-    const somaPercentual = filteredData.reduce((acc, f) => acc + f.percentualFaltasTotal, 0)
+    const somaPercentual = filteredData.reduce((acc, f) => acc + (f.percentualFaltasTotal ?? 0), 0)
     const mediaPercentual = total > 0 ? formatPercentValue(somaPercentual / total, 1) : null
 
     return { acimaLimite, alunos, disciplinas, mediaFaltas, mediaPercentual, total }
@@ -191,10 +191,10 @@ export function FrequenciasGeral({
       cell: (row) => (
         <div className="min-w-0">
           <p className="text-xs font-medium">{row.estudante.nome}</p>
-          <p className="text-muted-foreground text-[10px]">{row.emailInstitucional}</p>
+          <p className="text-muted-foreground text-[10px]">{row.emailInstitucional ?? ''}</p>
         </div>
       ),
-      exportAccessor: (row) => `${row.estudante.nome} (${row.emailInstitucional})`,
+      exportAccessor: (row) => `${row.estudante.nome} (${row.emailInstitucional ?? ''})`,
       header: 'Aluno',
       sortable: true,
       sortValue: (row) => row.estudante.nome,
@@ -216,12 +216,12 @@ export function FrequenciasGeral({
     },
     {
       accessorKey: 'classe',
-      cell: (row) => <span className="font-mono text-xs font-medium">{row.classe}</span>,
+      cell: (row) => <span className="font-mono text-xs font-medium">{row.classe ?? '—'}</span>,
       className: 'hidden md:table-cell',
       exportAccessor: (row) => row.classe,
       header: 'Turma',
       sortable: true,
-      sortValue: (row) => row.classe,
+      sortValue: (row) => row.classe ?? '',
       tooltip: 'Turma/classe da disciplina',
     },
     {
@@ -239,13 +239,15 @@ export function FrequenciasGeral({
     {
       accessorKey: 'quantidadeAulas',
       cell: (row) => (
-        <span className="font-mono text-xs tabular-nums">{formatNumber(row.quantidadeAulas)}</span>
+        <span className="font-mono text-xs tabular-nums">
+          {row.quantidadeAulas != null ? formatNumber(row.quantidadeAulas) : '—'}
+        </span>
       ),
       className: 'hidden lg:table-cell',
       exportType: 'number',
       header: 'Aulas',
       sortable: true,
-      sortValue: (row) => row.quantidadeAulas,
+      sortValue: (row) => row.quantidadeAulas ?? 0,
       tooltip: 'Quantidade total de aulas da disciplina',
     },
     {
@@ -266,7 +268,7 @@ export function FrequenciasGeral({
       exportType: 'number',
       header: '% Período',
       sortable: true,
-      sortValue: (row) => row.percentualFaltasNoPeriodo,
+      sortValue: (row) => row.percentualFaltasNoPeriodo ?? 0,
       tooltip:
         'Percentual de faltas no período (a reprovação por frequência é avaliada pelo percentual total)',
     },
@@ -279,7 +281,7 @@ export function FrequenciasGeral({
       exportType: 'number',
       header: '% Total',
       sortable: true,
-      sortValue: (row) => row.percentualFaltasTotal,
+      sortValue: (row) => row.percentualFaltasTotal ?? 0,
       tooltip: `Percentual de faltas acumulado — acima de ${FALTAS_LIMIT_PERCENT}% indica reprovação por frequência (25% exato não reprova)`,
     },
     {
@@ -466,8 +468,11 @@ export function FrequenciasGeral({
   )
 }
 
-function FaltasPercentCell({ percent }: { percent: number }) {
+function FaltasPercentCell({ percent }: { percent: null | number }) {
   // Célula apenas informativa — a regra de reprovação (> 25%) é avaliada pelo percentual total
+  if (percent === null) {
+    return <span className="text-muted-foreground text-xs tabular-nums">—</span>
+  }
   return (
     <span className="inline-flex items-center gap-1.5 text-xs font-medium tabular-nums">
       <div className="bg-muted h-1.5 w-full max-w-12 overflow-hidden rounded-full">

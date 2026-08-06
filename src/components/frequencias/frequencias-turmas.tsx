@@ -93,18 +93,22 @@ export function FrequenciasTurmas({
     >()
 
     for (const f of dadosFiltrados) {
-      const entry = map.get(f.classe) ?? {
+      const classe = f.classe ?? 'Sem turma'
+      const entry = map.get(classe) ?? {
         registros: 0,
         somaPercentual: 0,
         somaPercentualTotal: 0,
       }
       entry.registros += 1
-      entry.somaPercentual += f.percentualFaltasNoPeriodo
-      entry.somaPercentualTotal += f.percentualFaltasTotal
-      map.set(f.classe, entry)
+      entry.somaPercentual += f.percentualFaltasNoPeriodo ?? 0
+      entry.somaPercentualTotal += f.percentualFaltasTotal ?? 0
+      map.set(classe, entry)
     }
 
-    const reprovadosPorTurma = countReprovadoPorFaltaPorChave(dadosFiltrados, (f) => f.classe)
+    const reprovadosPorTurma = countReprovadoPorFaltaPorChave(
+      dadosFiltrados,
+      (f) => f.classe ?? 'Sem turma',
+    )
 
     return [...map.entries()]
       .map(([classe, entry]) => ({

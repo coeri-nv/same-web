@@ -34,6 +34,7 @@ const ERROR_CODE_TITLES: Readonly<Record<ApiErrorCode, string>> = {
   ESTUDANTE_NOT_FOUND: 'Estudante Não Encontrado',
   ESTUDANTE_NOT_UPDATED: 'Estudante Não Atualizado',
   FORBIDDEN: 'Acesso Negado',
+  FREQUENCIA_MATRICULA_UC_CONFLICT: 'Conflito de Frequência',
   IMPORTACAO_ARQUIVO_CORROMPIDO: 'Arquivo Corrompido',
   IMPORTACAO_ARQUIVO_INVALIDO: 'Arquivo Inválido',
   IMPORTACAO_COLUNAS_INVALIDAS: 'Colunas Inválidas',

@@ -95,7 +95,7 @@ export function FrequenciasFaixas({
     const total = filteredFrequencias.length
     return FAIXAS_FALTAS.map((faixa) => {
       const registros = filteredFrequencias.filter((f) =>
-        percentualEmFaixaFaltas(f.percentualFaltasTotal, faixa),
+        percentualEmFaixaFaltas(f.percentualFaltasTotal ?? 0, faixa),
       )
       const alunos = new Set(registros.map((f) => f.estudanteId)).size
       return {

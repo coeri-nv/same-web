@@ -25,7 +25,7 @@ export function FrequenciasWidget({ frequencias }: FrequenciasWidgetProps) {
 
     const disciplinasReprovadas = countReprovadoPorFalta(frequencias)
 
-    const somaPercentual = frequencias.reduce((acc, f) => acc + f.percentualFaltasTotal, 0)
+    const somaPercentual = frequencias.reduce((acc, f) => acc + (f.percentualFaltasTotal ?? 0), 0)
     const mediaPercentual = total > 0 ? formatPercentValue(somaPercentual / total, 1) : '0%'
 
     return { alunos, disciplinasReprovadas, mediaPercentual, total }

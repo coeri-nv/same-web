@@ -47,7 +47,7 @@ export function StudentFrequencias({ frequencias }: StudentFrequenciasProps) {
     const total = frequencias.length
     return FAIXAS_FALTAS.map((faixa) => {
       const registros = frequencias.filter((f) =>
-        percentualEmFaixaFaltas(f.percentualFaltasTotal, faixa),
+        percentualEmFaixaFaltas(f.percentualFaltasTotal ?? 0, faixa),
       ).length
       return {
         color: faixa.color,
@@ -217,15 +217,15 @@ export function StudentFrequencias({ frequencias }: StudentFrequenciasProps) {
                 {frequencias.map((f) => (
                   <tr className="border-b last:border-b-0" key={f.id}>
                     <td className="px-3 py-2 font-medium">{f.unidadeCurricular}</td>
-                    <td className="px-3 py-2 font-mono">{f.classe}</td>
+                    <td className="px-3 py-2 font-mono">{f.classe ?? '—'}</td>
                     <td className="text-muted-foreground hidden max-w-40 truncate px-3 py-2 sm:table-cell">
                       {f.professor}
                     </td>
                     <td className="px-3 py-2 tabular-nums">
-                      {f.faltas} / {f.quantidadeAulas}
+                      {f.faltas} / {f.quantidadeAulas ?? '—'}
                     </td>
                     <td className="text-muted-foreground px-3 py-2 tabular-nums">
-                      {formatPercentValue(f.percentualFaltasNoPeriodo, 1)}
+                      {formatPercentValue(f.percentualFaltasNoPeriodo ?? 0, 1)}
                     </td>
                     <td className="hidden px-3 py-2 sm:table-cell">
                       <FaltasBadge percent={f.percentualFaltasTotal} />

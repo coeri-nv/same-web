@@ -9,24 +9,27 @@ export default function FrequenciasLoading() {
         <Skeleton className="h-4 w-96" />
       </div>
 
-      {/* Tabs Skeleton */}
-      <div className="flex items-center gap-2">
+      {/* Tabs Skeleton — 6 tabs with icons, horizontal scroll like the real TabsList */}
+      <div className="no-scrollbar mb-4 flex w-full flex-nowrap items-center gap-2 overflow-x-auto sm:w-fit">
         {Array.from({ length: 6 }).map((_, i) => (
-          <Skeleton className="h-9 w-28 rounded-lg" key={i} />
+          <div className="flex h-9 w-28 items-center gap-1.5 rounded-lg border px-2.5" key={i}>
+            <Skeleton className="size-3.5 shrink-0 rounded-sm" />
+            <Skeleton className="h-3 flex-1" />
+          </div>
         ))}
       </div>
 
-      {/* Stats Cards Skeleton */}
+      {/* Stats Cards Skeleton — 5 cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {Array.from({ length: 5 }).map((_, i) => (
-          <div className="rounded-xl border p-4" key={i}>
-            <div className="flex items-center justify-between pb-2">
-              <Skeleton className="h-3 w-24" />
-              <Skeleton className="size-7 rounded-lg" />
-            </div>
-            <div className="space-y-1.5">
-              <Skeleton className="h-7 w-16" />
-              <Skeleton className="h-3 w-36" />
+          <div className="rounded-xl border p-5" key={i}>
+            <div className="flex items-start justify-between">
+              <div className="space-y-2">
+                <Skeleton className="h-3.5 w-24" />
+                <Skeleton className="h-8 w-10" />
+                <Skeleton className="h-3 w-36" />
+              </div>
+              <Skeleton className="size-9 rounded-lg" />
             </div>
           </div>
         ))}
@@ -103,13 +106,16 @@ export default function FrequenciasLoading() {
         <Skeleton className="h-8 w-32 rounded-lg" />
       </div>
 
-      {/* Table Skeleton — 10 columns */}
+      {/* Table Skeleton — 10 columns (Geral) */}
       <div className="rounded-xl border">
+        {/* Table Header — 10 columns */}
         <div className="flex items-center gap-4 border-b px-4 py-3">
           {Array.from({ length: 10 }).map((_, i) => (
             <Skeleton className="h-4 flex-1" key={i} />
           ))}
         </div>
+
+        {/* Table Rows */}
         {Array.from({ length: 6 }).map((_, rowIdx) => (
           <div
             className="flex items-center gap-4 border-b px-4 py-3.5 last:border-b-0"
@@ -126,7 +132,6 @@ export default function FrequenciasLoading() {
             <Skeleton className="h-3.5 w-16 flex-1" />
             <Skeleton className="h-3.5 w-16 flex-1" />
             <Skeleton className="h-3.5 w-16 flex-1" />
-            <Skeleton className="h-5 w-24 flex-1 rounded-full" />
             <Skeleton className="h-5 w-24 flex-1 rounded-full" />
             <Skeleton className="size-8 flex-1 rounded-lg" />
           </div>

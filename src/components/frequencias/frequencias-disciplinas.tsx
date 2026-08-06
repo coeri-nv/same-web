@@ -116,8 +116,8 @@ export function FrequenciasDisciplinas({
       entry.faltas += f.faltas
       entry.professores.add(f.professor)
       entry.registros += 1
-      entry.somaPercentual += f.percentualFaltasNoPeriodo
-      entry.somaPercentualTotal += f.percentualFaltasTotal
+      entry.somaPercentual += f.percentualFaltasNoPeriodo ?? 0
+      entry.somaPercentualTotal += f.percentualFaltasTotal ?? 0
       map.set(f.unidadeCurricular, entry)
     }
 

@@ -38,13 +38,13 @@ export function CourseStatsCards({ cursos }: CourseStatsCardsProps) {
       <StatsCard
         description={
           stats.mediaPrazoNormal
-            ? `Prazo normal: ${stats.mediaPrazoNormal}s | Limite: ${stats.mediaPrazoLimite}s`
+            ? `Prazo normal: ${stats.mediaPrazoNormal} sem. | Limite: ${stats.mediaPrazoLimite} sem.`
             : '—'
         }
         icon={Clock}
         title="Média de Integralização"
         tooltip="Média do prazo normal e do prazo limite de integralização entre todos os cursos"
-        value={stats.mediaPrazoNormal ? `${stats.mediaPrazoNormal}s` : '—'}
+        value={stats.mediaPrazoNormal ? `${stats.mediaPrazoNormal} sem.` : '—'}
         variant="violet"
       />
     </div>

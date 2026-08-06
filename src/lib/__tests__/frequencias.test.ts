@@ -91,7 +91,8 @@ describe('countReprovadoPorFaltaPorChave', () => {
       { classe: 'B', percentualFaltasTotal: 26 },
     ] as ApiFrequenciaDTO[]
 
-    const result = countReprovadoPorFaltaPorChave(frequencias, (f) => f.classe)
+    // `classe` é null-ável no contrato — coalesce para '' na chave de agrupamento
+    const result = countReprovadoPorFaltaPorChave(frequencias, (f) => f.classe ?? '')
 
     expect(result.get('A')).toBe(2)
     expect(result.get('B')).toBe(1)
@@ -104,7 +105,8 @@ describe('countReprovadoPorFaltaPorChave', () => {
       { classe: 'A', percentualFaltasTotal: 25 },
     ] as ApiFrequenciaDTO[]
 
-    const result = countReprovadoPorFaltaPorChave(frequencias, (f) => f.classe)
+    // `classe` é null-ável no contrato — coalesce para '' na chave de agrupamento
+    const result = countReprovadoPorFaltaPorChave(frequencias, (f) => f.classe ?? '')
 
     expect(result.size).toBe(0)
   })

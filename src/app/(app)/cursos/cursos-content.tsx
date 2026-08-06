@@ -232,7 +232,7 @@ export function CursosContent({
             icon={Clock}
             title="Média Prazo Normal"
             tooltip="Média do prazo normal de integralização entre todos os cursos"
-            value={stats.mediaPrazoNormal ? `${stats.mediaPrazoNormal}s` : '—'}
+            value={stats.mediaPrazoNormal ? `${stats.mediaPrazoNormal} sem.` : '—'}
             variant="violet"
           />
           <StatsCard
@@ -244,7 +244,7 @@ export function CursosContent({
             icon={CalendarClock}
             title="Média Prazo Limite"
             tooltip="Média do prazo máximo de integralização entre todos os cursos"
-            value={stats.mediaPrazoLimite ? `${stats.mediaPrazoLimite}s` : '—'}
+            value={stats.mediaPrazoLimite ? `${stats.mediaPrazoLimite} sem.` : '—'}
             variant="amber"
           />
           <StatsCard

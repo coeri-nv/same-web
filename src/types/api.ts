@@ -34,10 +34,12 @@ export interface ApiEstudanteDTO {
 
 export interface ApiFrequenciaDTO {
   aulasPeriodo: number
-  classe: string
+  /** Nullable conforme o contrato da API — turma pode não existir */
+  classe: null | string
   createdAt: string
   cursoId: string
-  emailInstitucional: string
+  /** Nullable conforme o contrato da API */
+  emailInstitucional: null | string
   estudante: {
     celular: null | string
     email: string
@@ -49,10 +51,13 @@ export interface ApiFrequenciaDTO {
   faltas: number
   id: string
   matriculaId: string
-  percentualFaltasNoPeriodo: number
-  percentualFaltasTotal: number
+  /** Nullable conforme o contrato da API */
+  percentualFaltasNoPeriodo: null | number
+  /** Nullable conforme o contrato da API */
+  percentualFaltasTotal: null | number
   professor: string
-  quantidadeAulas: number
+  /** Nullable conforme o contrato da API */
+  quantidadeAulas: null | number
   situacaoUC: string
   unidadeCurricular: string
   updatedAt: string
