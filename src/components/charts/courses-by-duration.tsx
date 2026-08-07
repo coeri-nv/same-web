@@ -63,7 +63,7 @@ export function CoursesByDuration({ cursos }: CoursesByDurationProps) {
   if (data.length === 0) {
     return (
       <EmptyState
-        className="h-45"
+        className="min-h-45"
         description="Nenhum curso cadastrado para exibir a distribuição por duração."
         icon={Clock}
         title="Nenhum dado disponível"

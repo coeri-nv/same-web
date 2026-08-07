@@ -64,7 +64,7 @@ export function IntegralizationDistribution({ students }: IntegralizationDistrib
   if (!hasData) {
     return (
       <EmptyState
-        className="h-62.5"
+        className="min-h-62.5"
         description="Nenhuma matrícula encontrada para exibir a distribuição de integralização."
         icon={BarChartHorizontal}
         title="Nenhum dado disponível"

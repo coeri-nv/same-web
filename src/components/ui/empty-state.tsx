@@ -37,12 +37,14 @@ export function EmptyState({
         className,
       )}
     >
-      <div className="bg-muted/50 mb-2 flex size-12 items-center justify-center rounded-full">
+      <div className="bg-muted/50 mb-2 flex size-12 shrink-0 items-center justify-center rounded-full">
         <Icon className="text-muted-foreground size-6" />
       </div>
-      <p className="text-sm font-medium">{title}</p>
-      {description && <p className="text-muted-foreground max-w-xs text-xs">{description}</p>}
-      {action && <div className="mt-2">{action}</div>}
+      <p className="shrink-0 text-sm font-medium">{title}</p>
+      {description && (
+        <p className="text-muted-foreground max-w-xs shrink-0 text-xs">{description}</p>
+      )}
+      {action && <div className="mt-2 shrink-0">{action}</div>}
     </div>
   )
 }

@@ -56,7 +56,7 @@ export function StudentsBySituation({ students }: StudentsBySituationProps) {
   if (data.length === 0) {
     return (
       <EmptyState
-        className="h-45"
+        className="min-h-45"
         description="Nenhuma matrícula encontrada para exibir a distribuição por situação."
         icon={Users}
         title="Nenhum dado disponível"

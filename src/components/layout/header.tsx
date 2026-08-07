@@ -1,6 +1,6 @@
 'use client'
 
-import { LogOut, Menu } from 'lucide-react'
+import { LogOut, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 
 import { ModeToggle } from '@/components/mode-toggle'
@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { useSidebarStore } from '@/stores/sidebar-store'
 
 interface HeaderProps {
   onMenuClick: () => void
@@ -24,6 +25,8 @@ const hasUser = false
 
 export function Header({ onMenuClick }: HeaderProps) {
   const router = useRouter()
+  const isCollapsed = useSidebarStore((state) => state.isCollapsed)
+  const toggleCollapsed = useSidebarStore((state) => state.toggleCollapsed)
 
   function handleLogout() {
     router.push('/login')
@@ -42,6 +45,34 @@ export function Header({ onMenuClick }: HeaderProps) {
           </TooltipTrigger>
           <TooltipContent className="text-xs" side="bottom">
             Abrir menu de navegação
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+
+      {/* Desktop sidebar toggle */}
+      <TooltipProvider delayDuration={300}>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              aria-controls="app-sidebar"
+              aria-expanded={!isCollapsed}
+              className="hidden lg:inline-flex"
+              onClick={toggleCollapsed}
+              size="icon"
+              variant="ghost"
+            >
+              {isCollapsed ? (
+                <PanelLeftOpen className="size-5" />
+              ) : (
+                <PanelLeftClose className="size-5" />
+              )}
+              <span className="sr-only">
+                {isCollapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'}
+              </span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent className="text-xs" side="bottom">
+            {isCollapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'} (Ctrl+B)
           </TooltipContent>
         </Tooltip>
       </TooltipProvider>

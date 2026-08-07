@@ -26,7 +26,7 @@ export function CourseStatsCards({ cursos }: CourseStatsCardsProps) {
   }, [cursos])
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-6 sm:grid-cols-2">
       <StatsCard
         description={`${formatNumber(stats.total)} curso${stats.total !== 1 ? 's' : ''} cadastrado${stats.total !== 1 ? 's' : ''}`}
         icon={BookOpen}

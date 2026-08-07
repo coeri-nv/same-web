@@ -81,7 +81,7 @@ export function StudentsByCourse({ maxBars = 8, students }: StudentsByCourseProp
   if (data.length === 0) {
     return (
       <EmptyState
-        className="h-62.5"
+        className="min-h-62.5"
         description="Nenhuma matrícula encontrada para exibir a distribuição por curso."
         icon={BookOpen}
         title="Nenhum dado disponível"
