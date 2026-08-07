@@ -16,6 +16,7 @@ import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
+import type { FiltroCascataCampo } from '@/lib/cascata'
 import type { ApiEstudanteDTO as Student, ApiMatriculaDTO as StudentEnrollment } from '@/types/api'
 
 import { IntegralizationBar } from '@/components/estudantes/integralization-bar'
@@ -39,6 +40,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { ViewStudentButton } from '@/components/ui/view-student-button'
 import { useApiStudents } from '@/hooks/use-api-students'
 import { useExport } from '@/hooks/use-export'
+import { ORDENACAO_PERIODO_DESC, useFiltrosCascata } from '@/hooks/use-filtros-cascata'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { formatNumber, formatPercent } from '@/lib/utils'
 
@@ -75,35 +77,11 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
   const [situacao, setSituacao] = useQueryState('situacao', parseAsString.withDefault('all'))
   const [periodo, setPeriodo] = useQueryState('periodo', parseAsString.withDefault('all'))
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const filters = { curso, nome, periodo, situacao }
-
-  /** Flatten students into one row per matrícula, then filter */
-  const filteredRows = useMemo(() => {
+  /** Flatten students into one row per matrícula (base para opções e filtros) */
+  const allRows = useMemo(() => {
     const rows: StudentMatriculaRow[] = []
-
     for (const student of students) {
       for (const matricula of student.matriculas) {
-        // Name filter applies to the student
-        if (filters.nome && !student.nome.toLowerCase().includes(filters.nome.toLowerCase())) {
-          continue
-        }
-
-        // Course filter applies to the matrícula's course name
-        if (filters.curso !== 'all' && matricula.curso.nome !== filters.curso) {
-          continue
-        }
-
-        // Situation filter applies to the matrícula's situation
-        if (filters.situacao !== 'all' && matricula.situacao !== filters.situacao) {
-          continue
-        }
-
-        // Period filter applies to the matrícula's period
-        if (filters.periodo !== 'all' && matricula.periodoEntrada !== filters.periodo) {
-          continue
-        }
-
         rows.push({
           matricula,
           rowKey: `${student.id}-${matricula.id}`,
@@ -111,11 +89,63 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
         })
       }
     }
-
     rows.sort((a, b) => a.student.nome.localeCompare(b.student.nome, 'pt-BR'))
-
     return rows
-  }, [filters, students])
+  }, [students])
+
+  // Filtros em cascata: o curso é o filtro-mestre (lista completa, nunca
+  // sanitizado); situação e período mostram apenas valores que coexistem com a
+  // combinação atual (curso + um do outro), evitando combinações vazias.
+  const campos = useMemo<Array<FiltroCascataCampo<StudentMatriculaRow>>>(
+    () => [
+      { getValue: (row) => row.matricula.curso.nome, key: 'curso' },
+      { getValue: (row) => row.matricula.periodoEntrada, key: 'periodo' },
+      { getValue: (row) => row.matricula.situacao, key: 'situacao' },
+    ],
+    [],
+  )
+
+  const filtros = useMemo(() => ({ curso, periodo, situacao }), [curso, periodo, situacao])
+
+  const setters = useMemo(
+    () => ({ curso: setCurso, periodo: setPeriodo, situacao: setSituacao }),
+    [setCurso, setPeriodo, setSituacao],
+  )
+
+  const opcoesCascata = useFiltrosCascata({
+    campos,
+    camposImutaveis: ['curso'],
+    filtros,
+    ordenacao: ORDENACAO_PERIODO_DESC,
+    registros: allRows,
+    setters,
+  })
+
+  // Opções do filtro-mestre curso (lista completa, derivada de todas as matrículas)
+  const cursoOptions = useMemo(() => {
+    const cursoSet = new Set(allRows.map((row) => row.matricula.curso.nome))
+    return [
+      { label: 'Todos os cursos', value: 'all' },
+      ...[...cursoSet]
+        .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+        .map((c) => ({ label: c, value: c })),
+    ]
+  }, [allRows])
+
+  /** Aplica os filtros do usuário às linhas (uma por matrícula) */
+  const filteredRows = useMemo(() => {
+    return allRows.filter((row) => {
+      // Name filter applies to the student
+      if (nome && !row.student.nome.toLowerCase().includes(nome.toLowerCase())) return false
+      // Course filter applies to the matrícula's course name
+      if (curso !== 'all' && row.matricula.curso.nome !== curso) return false
+      // Situation filter applies to the matrícula's situation
+      if (situacao !== 'all' && row.matricula.situacao !== situacao) return false
+      // Period filter applies to the matrícula's period
+      if (periodo !== 'all' && row.matricula.periodoEntrada !== periodo) return false
+      return true
+    })
+  }, [allRows, curso, nome, periodo, situacao])
 
   // Compute stats from the filtered (visible) rows only
   const stats = useMemo(() => {
@@ -153,36 +183,6 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
       trancados,
     }
   }, [filteredRows])
-
-  // Derive filter options dynamically from data (no mock imports)
-  const filterOptions = useMemo(() => {
-    const cursoSet = new Set<string>()
-    const periodSet = new Set<string>()
-    const situacaoSet = new Set<string>()
-
-    for (const student of students) {
-      for (const matricula of student.matriculas) {
-        cursoSet.add(matricula.curso.nome)
-        periodSet.add(matricula.periodoEntrada)
-        situacaoSet.add(matricula.situacao)
-      }
-    }
-
-    const cursoOptions = [
-      { label: 'Todos os cursos', value: 'all' },
-      ...[...cursoSet]
-        .sort((a, b) => a.localeCompare(b, 'pt-BR'))
-        .map((c) => ({ label: c, value: c })),
-    ]
-    const situacaoOptions = [...situacaoSet]
-      .sort((a, b) => a.localeCompare(b, 'pt-BR'))
-      .map((s) => ({ label: s, value: s }))
-    const periodOptions = [...periodSet]
-      .sort((a, b) => b.localeCompare(a))
-      .map((p) => ({ label: p, value: p }))
-
-    return { cursoOptions, periodOptions, situacaoOptions }
-  }, [students])
 
   const columns: Column<StudentMatriculaRow>[] = [
     {
@@ -401,9 +401,9 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
               icon: BookOpen,
               label: 'Curso',
               onChange: (v) => setCurso(v),
-              options: filterOptions.cursoOptions,
+              options: cursoOptions,
               placeholder: 'todos os cursos',
-              value: filters.curso,
+              value: curso,
             },
           ]}
           extraFilters={
@@ -423,13 +423,13 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
                   </Tooltip>
                 </TooltipProvider>
               </div>
-              <Select onValueChange={(v) => setSituacao(v)} value={filters.situacao}>
+              <Select onValueChange={(v) => setSituacao(v)} value={situacao}>
                 <SelectTrigger className="h-10 w-full max-w-full min-w-0">
                   <SelectValue className="truncate" placeholder="Situação" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Todas as situações</SelectItem>
-                  {filterOptions.situacaoOptions.map((opt) => (
+                  {opcoesCascata.situacao.map((opt) => (
                     <SelectItem className="truncate" key={opt.value} value={opt.value}>
                       {opt.label}
                     </SelectItem>
@@ -439,12 +439,9 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
             </div>
           }
           hasActiveFilters={
-            filters.nome !== '' ||
-            filters.curso !== 'all' ||
-            filters.periodo !== 'all' ||
-            filters.situacao !== 'all'
+            nome !== '' || curso !== 'all' || periodo !== 'all' || situacao !== 'all'
           }
-          nameFilter={{ onChange: (v) => setNome(v), value: filters.nome }}
+          nameFilter={{ onChange: (v) => setNome(v), value: nome }}
           onClear={() => {
             setCurso('all')
             setNome('')
@@ -453,8 +450,8 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
           }}
           periodFilter={{
             onChange: (v) => setPeriodo(v),
-            options: filterOptions.periodOptions,
-            value: filters.periodo,
+            options: opcoesCascata.periodo,
+            value: periodo,
           }}
         />
       </FadeIn>

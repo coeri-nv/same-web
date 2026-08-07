@@ -2,7 +2,7 @@
 
 import { AlertTriangle, BookOpen, GraduationCap, ListChecks, Percent, Users } from 'lucide-react'
 import { parseAsString, useQueryState } from 'nuqs'
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
 import type {
@@ -21,16 +21,10 @@ import { ImportEmptyState } from '@/components/ui/import-empty-state'
 import { StatsCard } from '@/components/ui/stats-card'
 import { ViewStudentButton } from '@/components/ui/view-student-button'
 import { useExport } from '@/hooks/use-export'
+import { useFrequenciasFiltrosCascata } from '@/hooks/use-frequencias-filtros-cascata'
 import { useFrequenciasFiltrosComuns } from '@/hooks/use-frequencias-filtros-comuns'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
-import {
-  countReprovadoPorFalta,
-  FALTAS_LIMIT_PERCENT,
-  getDisciplinasPorCurso,
-  getProfessoresPorCurso,
-  getSituacoesUC,
-  getTurmasPorCurso,
-} from '@/lib/frequencias'
+import { countReprovadoPorFalta, FALTAS_LIMIT_PERCENT } from '@/lib/frequencias'
 import { formatNumber, formatPercentValue } from '@/lib/utils'
 
 interface FrequenciasGeralProps {
@@ -70,91 +64,31 @@ export function FrequenciasGeral({
     cursoOptions,
     filteredFrequencias,
     hasActiveFilters,
+    matriculaPeriodMap,
     periodoFilter,
-    periodoOptions,
     setCursoFilter,
     setPeriodoFilter,
   } = useFrequenciasFiltrosComuns({ cursos, frequencias, students })
 
-  const situacaoOptions = useMemo(() => toOptions(getSituacoesUC(frequencias)), [frequencias])
-
-  // Disciplinas, turmas e professores considerando o curso selecionado
-  // (cruzamento confiável via f.cursoId, campo direto da API)
-  const disciplinaOptions = useMemo(() => {
-    const disciplinas =
-      cursoFilter !== 'all'
-        ? getDisciplinasPorCurso(frequencias, cursoFilter)
-        : new Set(frequencias.map((f) => f.unidadeCurricular))
-    return toOptions(disciplinas)
-  }, [cursoFilter, frequencias])
-
-  const turmaOptions = useMemo(() => {
-    const turmas =
-      cursoFilter !== 'all'
-        ? getTurmasPorCurso(frequencias, cursoFilter)
-        : new Set(frequencias.map((f) => f.classe).filter((c): c is string => c !== null))
-    return toOptions(turmas)
-  }, [cursoFilter, frequencias])
-
-  const professorOptions = useMemo(() => {
-    const professores =
-      cursoFilter !== 'all'
-        ? getProfessoresPorCurso(frequencias, cursoFilter)
-        : new Set(frequencias.map((f) => f.professor))
-    return toOptions(professores)
-  }, [cursoFilter, frequencias])
-
-  // Troca de curso: reseta os filtros (disciplina/turma/professor) que não
-  // pertencem ao novo curso para evitar listas vazias
-  const handleCourseChange = (value: string) => {
-    setCursoFilter(value)
-    if (value === 'all') return
-    if (
-      disciplinaFilter !== 'all' &&
-      !getDisciplinasPorCurso(frequencias, value).has(disciplinaFilter)
-    ) {
-      setDisciplinaFilter('all')
-    }
-    if (turmaFilter !== 'all' && !getTurmasPorCurso(frequencias, value).has(turmaFilter)) {
-      setTurmaFilter('all')
-    }
-    if (
-      professorFilter !== 'all' &&
-      !getProfessoresPorCurso(frequencias, value).has(professorFilter)
-    ) {
-      setProfessorFilter('all')
-    }
-  }
-
-  // Saneia filtros vindos de deep links (URL): se o curso selecionado não
-  // contém o valor, corrige silenciosamente para "Todas" para que a página
-  // mostre dados úteis em vez de uma lista vazia. Idempotente — após a
-  // correção o filtro é 'all' e nada mais é resetado.
-  useEffect(() => {
-    if (cursoFilter === 'all') return
-    const disciplinas = getDisciplinasPorCurso(frequencias, cursoFilter)
-    const turmas = getTurmasPorCurso(frequencias, cursoFilter)
-    const professores = getProfessoresPorCurso(frequencias, cursoFilter)
-
-    if (disciplinaFilter !== 'all' && !disciplinas.has(disciplinaFilter)) {
-      setDisciplinaFilter('all')
-    }
-    if (turmaFilter !== 'all' && !turmas.has(turmaFilter)) {
-      setTurmaFilter('all')
-    }
-    if (professorFilter !== 'all' && !professores.has(professorFilter)) {
-      setProfessorFilter('all')
-    }
-  }, [
-    cursoFilter,
-    disciplinaFilter,
-    frequencias,
-    professorFilter,
-    setDisciplinaFilter,
-    setProfessorFilter,
-    setTurmaFilter,
-    turmaFilter,
-  ])
+  // Opções em cascata + sanitização automática (ver hook compartilhado): cada
+  // filtro mostra apenas valores que coexistem com a combinação atual de TODOS
+  // os demais filtros, e valores que deixaram de existir voltam para "Todas".
+  const { disciplinaOptions, periodoOptions, professorOptions, situacaoOptions, turmaOptions } =
+    useFrequenciasFiltrosCascata({
+      curso: cursoFilter,
+      disciplina: disciplinaFilter,
+      frequencias,
+      matriculaPeriodMap,
+      periodo: periodoFilter,
+      professor: professorFilter,
+      setDisciplina: setDisciplinaFilter,
+      setPeriodo: setPeriodoFilter,
+      setProfessor: setProfessorFilter,
+      setSituacao: setSituacaoFilter,
+      setTurma: setTurmaFilter,
+      situacao: situacaoFilter,
+      turma: turmaFilter,
+    })
 
   // Curso e período já foram aplicados em filteredFrequencias (hook comum);
   // aqui restam apenas os filtros específicos da aba Geral
@@ -377,11 +311,7 @@ export function FrequenciasGeral({
       {/* Filters */}
       <FadeIn delay={100}>
         <FilterBar
-          courseFilter={{
-            onChange: handleCourseChange,
-            options: cursoOptions,
-            value: cursoFilter,
-          }}
+          courseFilter={{ onChange: setCursoFilter, options: cursoOptions, value: cursoFilter }}
           customFilters={[
             {
               icon: BookOpen,
@@ -484,10 +414,4 @@ function FaltasPercentCell({ percent }: { percent: null | number }) {
       {formatPercentValue(percent, 1)}
     </span>
   )
-}
-
-function toOptions(values: Iterable<string>) {
-  return [...values]
-    .sort((a, b) => a.localeCompare(b, 'pt-BR'))
-    .map((value) => ({ label: value, value }))
 }

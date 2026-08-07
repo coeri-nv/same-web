@@ -21,6 +21,7 @@ import { ImportEmptyState } from '@/components/ui/import-empty-state'
 import { StatsCard } from '@/components/ui/stats-card'
 import { ViewStudentButton } from '@/components/ui/view-student-button'
 import { useExport } from '@/hooks/use-export'
+import { useFrequenciasFiltrosCascata } from '@/hooks/use-frequencias-filtros-cascata'
 import { useFrequenciasFiltrosComuns } from '@/hooks/use-frequencias-filtros-comuns'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { FALTAS_LIMIT_PERCENT, isReprovadoPorFalta } from '@/lib/frequencias'
@@ -54,13 +55,24 @@ export function FrequenciasRanking({
     cursoOptions,
     filteredFrequencias,
     hasActiveFilters,
+    matriculaPeriodMap,
     periodoFilter,
-    periodoOptions,
     setCursoFilter,
     setPeriodoFilter,
   } = useFrequenciasFiltrosComuns({ cursos, frequencias, students })
 
   const [search, setSearch] = useQueryState('nome', parseAsString.withDefault(''))
+
+  // Opções em cascata + sanitização automática (ver hook compartilhado): o
+  // período mostra apenas valores que coexistem com o curso selecionado, e
+  // valores que deixaram de existir voltam para "Todas".
+  const { periodoOptions } = useFrequenciasFiltrosCascata({
+    curso: cursoFilter,
+    frequencias,
+    matriculaPeriodMap,
+    periodo: periodoFilter,
+    setPeriodo: setPeriodoFilter,
+  })
 
   const ranking = useMemo<RankingRow[]>(() => {
     const term = search.trim().toLowerCase()

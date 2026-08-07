@@ -124,15 +124,82 @@ describe('resolveCellValue', () => {
     expect(result.value).toBe(45.5)
   })
 
-  it('should return formatted date string for date type', () => {
+  it('should round percentage values to at most 2 decimal places', () => {
+    const col: ExportColumn<{ pct: number }> = {
+      accessor: (r) => r.pct,
+      format: 'percentage',
+      header: 'Rendimento',
+    }
+    const result = resolveCellValue({ pct: 45.543 }, col)
+    expect(result.type).toBe('number')
+    expect(result.value).toBe(45.54)
+  })
+
+  it('should return a real Excel date (UTC midnight) for date type', () => {
     const col: ExportColumn<{ data: string }> = {
       accessor: (r) => r.data,
       header: 'Data',
       type: 'date',
     }
     const result = resolveCellValue({ data: '2024-02-05' }, col)
+    expect(result.type).toBe('date')
+    expect(result.value).toBeInstanceOf(Date)
+    expect((result.value as Date).toISOString().startsWith('2024-02-05')).toBe(true)
+  })
+
+  it('should handle a Date instance accessor for date type', () => {
+    const col: ExportColumn<{ data: Date }> = {
+      accessor: (r) => r.data,
+      header: 'Data',
+      type: 'date',
+    }
+    const result = resolveCellValue({ data: new Date(Date.UTC(2024, 1, 5)) }, col)
+    expect(result.type).toBe('date')
+    expect((result.value as Date).toISOString().startsWith('2024-02-05')).toBe(true)
+  })
+
+  it('should export ISO datetime as a date-only Excel date', () => {
+    const col: ExportColumn<{ data: string }> = {
+      accessor: (r) => r.data,
+      header: 'Data',
+      type: 'date',
+    }
+    const result = resolveCellValue({ data: '2024-03-10T14:30:00' }, col)
+    expect(result.type).toBe('date')
+    expect((result.value as Date).toISOString().startsWith('2024-03-10')).toBe(true)
+  })
+
+  it('should fall back to the original text for unparseable dates', () => {
+    const col: ExportColumn<{ data: string }> = {
+      accessor: (r) => r.data,
+      header: 'Data',
+      type: 'date',
+    }
+    const result = resolveCellValue({ data: 'não é uma data' }, col)
     expect(result.type).toBe('string')
-    expect(result.value).toBe('05/02/2024')
+    expect(result.value).toBe('não é uma data')
+  })
+
+  it('should keep blank values blank instead of 0 in number columns', () => {
+    const col: ExportColumn<{ v: string }> = {
+      accessor: (r) => r.v,
+      header: 'Valor',
+      type: 'number',
+    }
+    const result = resolveCellValue({ v: '' }, col)
+    expect(result.type).toBe('string')
+    expect(result.value).toBe('')
+  })
+
+  it('should keep blank values blank instead of 0 in percentage columns', () => {
+    const col: ExportColumn<{ pct: string }> = {
+      accessor: (r) => r.pct,
+      format: 'percentage',
+      header: 'Pct',
+    }
+    const result = resolveCellValue({ pct: '' }, col)
+    expect(result.type).toBe('string')
+    expect(result.value).toBe('')
   })
 
   it('should return number for number type', () => {

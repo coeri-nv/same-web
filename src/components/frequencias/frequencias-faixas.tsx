@@ -20,6 +20,7 @@ import { FilterBar } from '@/components/ui/filter-bar'
 import { ImportEmptyState } from '@/components/ui/import-empty-state'
 import { StatsCard } from '@/components/ui/stats-card'
 import { useExport } from '@/hooks/use-export'
+import { useFrequenciasFiltrosCascata } from '@/hooks/use-frequencias-filtros-cascata'
 import { useFrequenciasFiltrosComuns } from '@/hooks/use-frequencias-filtros-comuns'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import {
@@ -85,11 +86,22 @@ export function FrequenciasFaixas({
     cursoOptions,
     filteredFrequencias,
     hasActiveFilters,
+    matriculaPeriodMap,
     periodoFilter,
-    periodoOptions,
     setCursoFilter,
     setPeriodoFilter,
   } = useFrequenciasFiltrosComuns({ cursos, frequencias, students })
+
+  // Opções em cascata + sanitização automática (ver hook compartilhado): o
+  // período mostra apenas valores que coexistem com o curso selecionado, e
+  // valores que deixaram de existir voltam para "Todas".
+  const { periodoOptions } = useFrequenciasFiltrosCascata({
+    curso: cursoFilter,
+    frequencias,
+    matriculaPeriodMap,
+    periodo: periodoFilter,
+    setPeriodo: setPeriodoFilter,
+  })
 
   const faixas = useMemo<FaixaData[]>(() => {
     const total = filteredFrequencias.length

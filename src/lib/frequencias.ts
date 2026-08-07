@@ -1,5 +1,11 @@
 import type { ApiFrequenciaDTO } from '@/types/api'
 
+import {
+  type FiltroCascataCampo,
+  getFiltrosCascataOptions,
+  sanitizeFiltrosCascata,
+} from '@/lib/cascata'
+
 /**
  * Limite de faltas para reprovação por frequência.
  *
@@ -94,6 +100,28 @@ export const FAIXAS_FALTAS: FaixaFaltas[] = [
 export type CampoDistintoPorCurso = 'classe' | 'professor' | 'unidadeCurricular'
 
 /**
+ * Valores atuais dos filtros da página de Frequências usados no cruzamento em
+ * cascata. O valor `'all'` representa "sem filtro" para cada campo.
+ */
+export type FrequenciasFiltrosCascataInput = {
+  curso: string
+  disciplina: string
+  periodo: string
+  professor: string
+  situacao: string
+  turma: string
+}
+
+/** Conjuntos de valores válidos para cada filtro (exceto curso) sob a combinação atual. */
+export type FrequenciasFiltrosCascataOptions = {
+  disciplina: Set<string>
+  periodo: Set<string>
+  professor: Set<string>
+  situacao: Set<string>
+  turma: Set<string>
+}
+
+/**
  * Conta quantas disciplinas estão reprovadas por frequência.
  * Cada registro representa uma disciplina de um estudante — portanto, um
  * registro com percentual_faltas_total acima do limite é uma disciplina reprovada.
@@ -128,6 +156,56 @@ export function getDisciplinasPorCurso(
   cursoId: string,
 ): Set<string> {
   return getValoresDistintosPorCurso(frequencias, cursoId, 'unidadeCurricular')
+}
+
+/**
+ * Campos da página de Frequências para o núcleo genérico de cascata. A ordem
+ * define a precedência de descarte na sanitização: o curso é o filtro-mestre
+ * (imutável) e os demais seguem período → disciplina → turma → professor →
+ * situação. O período de entrada é resolvido via `getPeriodo(matriculaId)`, pois
+ * não faz parte do contrato da frequência.
+ */
+export function getFrequenciasCascataCampos(
+  getPeriodo: (matriculaId: string) => string | undefined,
+): Array<FiltroCascataCampo<ApiFrequenciaDTO>> {
+  return [
+    { getValue: (f) => f.cursoId, key: 'curso' },
+    { getValue: (f) => getPeriodo(f.matriculaId), key: 'periodo' },
+    { getValue: (f) => f.unidadeCurricular, key: 'disciplina' },
+    // `classe` é null-ável no contrato — null não entra nas opções de turma
+    { getValue: (f) => f.classe, key: 'turma' },
+    { getValue: (f) => f.professor, key: 'professor' },
+    { getValue: (f) => f.situacaoUC, key: 'situacao' },
+  ]
+}
+
+/**
+ * Calcula as opções de cada filtro da página de Frequências em cascata: para
+ * cada campo, retorna apenas os valores que coexistem com a combinação atual
+ * dos DEMAIS filtros (o próprio campo é excluído da restrição, para que a
+ * opção selecionada continue aparecendo e a validação "é válido?" funcione
+ * comparando o valor selecionado com o próprio conjunto retornado).
+ *
+ * O curso atua como filtro-mestre: sempre aplicado e nunca restringido — suas
+ * opções vêm da lista de cursos (ex.: `ApiCursoDTO`), não dos registros.
+ */
+export function getFrequenciasFiltrosCascata(
+  frequencias: ReadonlyArray<ApiFrequenciaDTO>,
+  getPeriodo: (matriculaId: string) => string | undefined,
+  filtros: FrequenciasFiltrosCascataInput,
+): FrequenciasFiltrosCascataOptions {
+  const opcoes = getFiltrosCascataOptions(
+    frequencias,
+    getFrequenciasCascataCampos(getPeriodo),
+    filtros,
+  )
+  return {
+    disciplina: opcoes.disciplina,
+    periodo: opcoes.periodo,
+    professor: opcoes.professor,
+    situacao: opcoes.situacao,
+    turma: opcoes.turma,
+  }
 }
 
 /** Professores distintos de um curso. */
@@ -198,4 +276,35 @@ export function percentualEmFaixaFaltas(
     return percentualFaltasTotal > faixa.min && percentualFaltasTotal <= faixa.max
   }
   return percentualFaltasTotal >= faixa.min && percentualFaltasTotal <= faixa.max
+}
+
+/**
+ * Sanitiza os filtros em cascata da página de Frequências: delega ao núcleo
+ * genérico, mantendo o curso como filtro-mestre (nunca sanitizado) e a
+ * precedência de descarte definida pela ordem de `getFrequenciasCascataCampos`.
+ *
+ * A sanitização é ITERATIVA: a cada descarte, as opções são recalculadas com o
+ * estado parcialmente relaxado, então uma seleção só é removida quando
+ * realmente conflita com as que permanecem (ex.: ao trocar o curso, um filtro
+ * que continua válido no novo curso é mantido). Idempotente.
+ */
+export function sanitizeFrequenciasFiltrosCascata(
+  frequencias: ReadonlyArray<ApiFrequenciaDTO>,
+  getPeriodo: (matriculaId: string) => string | undefined,
+  filtros: FrequenciasFiltrosCascataInput,
+): FrequenciasFiltrosCascataInput {
+  const sanitizados = sanitizeFiltrosCascata(
+    frequencias,
+    getFrequenciasCascataCampos(getPeriodo),
+    filtros,
+    ['curso'],
+  )
+  return {
+    curso: sanitizados.curso ?? 'all',
+    disciplina: sanitizados.disciplina ?? 'all',
+    periodo: sanitizados.periodo ?? 'all',
+    professor: sanitizados.professor ?? 'all',
+    situacao: sanitizados.situacao ?? 'all',
+    turma: sanitizados.turma ?? 'all',
+  }
 }

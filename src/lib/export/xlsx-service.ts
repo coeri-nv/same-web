@@ -15,7 +15,8 @@ export function calculateColumnWidths<T>(columns: ExportColumn<T>[], data: T[]):
     const sampleSize = Math.min(data.length, 1000)
     for (let i = 0; i < sampleSize; i++) {
       const { value } = resolveCellValue(data[i], col)
-      const len = String(value).length
+      // Dates are exported as dd/mm/yyyy (10 chars)
+      const len = value instanceof Date ? 10 : String(value).length
       if (len > maxDataLen) maxDataLen = len
     }
 
@@ -64,32 +65,36 @@ export async function exportToXlsx<T>(config: ExportConfig<T>): Promise<void> {
     const rowValues: Record<string, number | string> = {}
     for (let idx = 0; idx < columns.length; idx++) {
       const { value } = resolveCellValue(row, columns[idx])
-      rowValues[`col_${idx}`] = value
+      // Dates are written as Excel serial numbers (see toExcelSerial)
+      rowValues[`col_${idx}`] = value instanceof Date ? toExcelSerial(value) : value
     }
     worksheet.addRow(rowValues)
   }
 
   // --- AutoFilter on the header row ---
   if (columns.length > 0) {
-    const lastColLetter = String.fromCharCode(64 + columns.length)
+    const lastColLetter = columnLetter(columns.length)
     const range = `A1:${lastColLetter}${data.length + 1}`
     worksheet.autoFilter = range
   }
 
-  // --- Apply text format for string columns only ---
-  // Numeric and percentage columns keep the raw value with no display formatting:
-  // fractional values are shown in full (no rounding) and no "%" symbol is added.
+  // --- Apply cell formats ---
+  // 'string': text format ('@') preserves leading zeros (matrículas, códigos).
+  // 'date': dd/mm/yyyy — dates are stored as Excel serial numbers, so Excel
+  // sorts and filters them as real dates.
+  // Numeric and percentage columns keep the raw value with no display
+  // formatting: fractional values are shown in full (no rounding) and no "%"
+  // symbol is added (the header receives the " (%)" suffix via column-helper).
   if (data.length > 0) {
     for (let idx = 0; idx < columns.length; idx++) {
       const col = columns[idx]
-      const colKey = idx + 1 // ExcelJS column index is 1-based
+      const numFmt = col.type === 'date' ? 'dd/mm/yyyy' : col.type === 'string' ? '@' : undefined
+      if (!numFmt) continue
 
-      // Set text format for string columns (preserves leading zeros in matrícula, etc.)
-      if (col.type === 'string') {
-        for (let rowIdx = 2; rowIdx <= data.length + 1; rowIdx++) {
-          const cell = worksheet.getCell(rowIdx, colKey)
-          cell.numFmt = '@'
-        }
+      const colKey = idx + 1 // ExcelJS column index is 1-based
+      for (let rowIdx = 2; rowIdx <= data.length + 1; rowIdx++) {
+        const cell = worksheet.getCell(rowIdx, colKey)
+        cell.numFmt = numFmt
       }
     }
   }
@@ -150,29 +155,104 @@ export function formatDate(value: Date | null | number | string | undefined): st
 
 /**
  * Extracts the plain text value from a cell, resolving accessor.
- * For date columns, formats as Brazilian date (DD/MM/YYYY).
- * For percentage columns, returns the raw number (Excel handles formatting).
+ * - Date columns: converted to a real Excel date (UTC midnight), so the
+ *   dd/mm/yyyy format displays the exact calendar day regardless of timezone.
+ *   Unparseable values fall back to the original text.
+ * - Percentage columns: raw number (no rounding, no "%" symbol; the header
+ *   already carries the " (%)" suffix).
+ * - Number columns: raw number; blank strings stay blank instead of becoming 0.
  */
 export function resolveCellValue<T>(
   row: T,
   col: ExportColumn<T>,
-): { type: 'date' | 'number' | 'string'; value: number | string } {
+): { type: 'date' | 'number' | 'string'; value: Date | number | string } {
   const raw = col.accessor(row)
   const resolvedType = col.type ?? (typeof raw === 'number' ? 'number' : 'string')
 
-  // Percentage format: return the raw number — Excel's custom number format (#,##0.00"%") handles display
-  if (col.format === 'percentage' && raw != null && !isNaN(Number(raw))) {
-    return { type: 'number', value: Number(raw) }
+  // Blanks (null/undefined/vazio) nunca viram 0 em colunas numéricas:
+  // Number('') === 0, então strings vazias são excluídas da coerção.
+  const isNumeric = raw != null && String(raw).trim() !== '' && !isNaN(Number(raw))
+
+  // Percentage: exports the plain number com até 2 casas decimais (ex.:
+  // 45.543 → 45.54), sem símbolo "%" — o cabeçalho recebe o sufixo " (%)".
+  if (col.format === 'percentage' && isNumeric) {
+    return { type: 'number', value: Number(Number(raw).toFixed(2)) }
   }
 
   if (resolvedType === 'date') {
-    return { type: 'string', value: formatDate(raw) }
+    const date = toExcelDateValue(raw)
+    if (date) return { type: 'date', value: date }
+    // Valor não-parseável: preserva o texto original
+    return { type: 'string', value: raw == null ? '' : formatDate(raw) }
   }
 
-  if (resolvedType === 'number' && raw != null && !isNaN(Number(raw))) {
+  if (resolvedType === 'number' && isNumeric) {
     return { type: 'number', value: Number(raw) }
   }
 
   // Preserve as string (important for matrícula, campus names, etc.)
-  return { type: 'string', value: raw ?? '' }
+  return { type: 'string', value: raw == null ? '' : String(raw) }
+}
+
+/**
+ * Converts a 1-based column index to Excel column letters (1 → A, 26 → Z,
+ * 27 → AA, ...). Used for the AutoFilter range — supports more than 26 columns.
+ */
+function columnLetter(index: number): string {
+  let n = index
+  let letters = ''
+  while (n > 0) {
+    const remainder = (n - 1) % 26
+    letters = String.fromCharCode(65 + remainder) + letters
+    n = Math.floor((n - 1) / 26)
+  }
+  return letters
+}
+
+/**
+ * Converts a raw cell value into a real Excel date: a Date at UTC midnight, so
+ * the dd/mm/yyyy format shows exactly the intended calendar day no matter the
+ * machine timezone. Accepts Date instances and ISO strings (date-only or with
+ * time); other formats return null so the original text is preserved.
+ */
+function toExcelDateValue(raw: Date | null | number | string | undefined): Date | null {
+  if (!raw) return null
+
+  if (raw instanceof Date && !isNaN(raw.getTime())) {
+    // Normaliza para meia-noite UTC usando os componentes UTC — preserva o dia
+    // do calendário de datas criadas como meia-noite UTC (ex.: 'YYYY-MM-DD') e
+    // também de meia-noite/meio-dia locais em fusos negativos (ex.: Brasil).
+    return new Date(Date.UTC(raw.getUTCFullYear(), raw.getUTCMonth(), raw.getUTCDate()))
+  }
+
+  const str = String(raw).trim()
+
+  // Data apenas (YYYY-MM-DD)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+    const [year, month, day] = str.split('-').map(Number)
+    return new Date(Date.UTC(year, month - 1, day))
+  }
+
+  // Data com hora (YYYY-MM-DD[T ]HH:mm...) — usa apenas a parte da data
+  if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(str)) {
+    const [datePart] = str.split(/[T ]/)
+    const [year, month, day] = datePart.split('-').map(Number)
+    return new Date(Date.UTC(year, month - 1, day))
+  }
+
+  // Sem parse genérico: formatos não-ISO (ex.: "DD/MM/YYYY") são interpretados
+  // de forma diferente entre engines (Safari lê como MM/DD) — retorna null e o
+  // valor original é preservado como texto (fallback no resolveCellValue).
+  return null
+}
+
+/**
+ * Excel stores dates as serial numbers: days since 1899-12-30. Converting to
+ * serial explicitly keeps the export deterministic (no ExcelJS timezone
+ * handling involved) — dates at UTC midnight become clean integers.
+ */
+function toExcelSerial(date: Date): number {
+  const MS_PER_DAY = 86_400_000
+  const EXCEL_EPOCH_MS = Date.UTC(1899, 11, 30)
+  return (date.getTime() - EXCEL_EPOCH_MS) / MS_PER_DAY
 }

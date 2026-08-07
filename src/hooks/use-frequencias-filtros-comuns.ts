@@ -22,8 +22,9 @@ interface UseFrequenciasFiltrosComunsOptions {
  * Cada registro de frequência traz o próprio `cursoId` direto da API; o
  * período de entrada vem do vínculo (matrícula) do estudante. O hook retorna as
  * frequências já filtradas para alimentar a agregação/visualização de cada aba,
- * além das opções e setters prontos para o `FilterBar` (mesmas chaves de URL
- * usadas na aba Geral, então os filtros persistem entre abas).
+ * o mapa matrícula → período (para os filtros em cascata de cada aba) e os
+ * setters prontos para o `FilterBar` (mesmas chaves de URL usadas na aba Geral,
+ * então os filtros persistem entre abas).
  */
 export function useFrequenciasFiltrosComuns({
   cursos,
@@ -54,15 +55,6 @@ export function useFrequenciasFiltrosComuns({
     return map
   }, [students])
 
-  const periodoOptions = useMemo(() => {
-    const periodoSet = new Set<string>()
-    for (const f of frequencias) {
-      const periodo = matriculaPeriodMap.get(f.matriculaId)
-      if (periodo) periodoSet.add(periodo)
-    }
-    return [...periodoSet].sort((a, b) => b.localeCompare(a)).map((p) => ({ label: p, value: p }))
-  }, [frequencias, matriculaPeriodMap])
-
   const filteredFrequencias = useMemo(() => {
     return frequencias.filter((f) => {
       if (cursoFilter !== 'all' && f.cursoId !== cursoFilter) return false
@@ -85,8 +77,8 @@ export function useFrequenciasFiltrosComuns({
     cursoOptions,
     filteredFrequencias,
     hasActiveFilters,
+    matriculaPeriodMap,
     periodoFilter,
-    periodoOptions,
     setCursoFilter,
     setPeriodoFilter,
   }

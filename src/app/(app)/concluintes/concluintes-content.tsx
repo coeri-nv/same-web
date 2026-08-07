@@ -13,6 +13,7 @@ import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
+import type { FiltroCascataCampo } from '@/lib/cascata'
 import type { StudentVinculoRow } from '@/lib/utils'
 import type { ApiEstudanteDTO as Student } from '@/types/api'
 
@@ -30,6 +31,7 @@ import { StatusBadge } from '@/components/ui/status-badge'
 import { ViewStudentButton } from '@/components/ui/view-student-button'
 import { useApiStudents } from '@/hooks/use-api-students'
 import { useExport } from '@/hooks/use-export'
+import { ORDENACAO_PERIODO_DESC, useFiltrosCascata } from '@/hooks/use-filtros-cascata'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { flattenStudentVinculos, formatNumber } from '@/lib/utils'
 
@@ -117,38 +119,84 @@ export function ConcluintesContent({
     integralizacaoFilter,
   ])
 
-  // Compute filter options from the "concluinte" rows only
-  const filterOptions = useMemo(() => {
-    const tccSet = new Set<string>()
-    const estagioSet = new Set<string>()
-    const atividadeSet = new Set<string>()
-    const situacaoSet = new Set<string>()
-    const periodSet = new Set<string>()
-    const courseSet = new Set<string>()
+  // Filtros em cascata: o curso é o filtro-mestre (lista completa, nunca
+  // sanitizado); período, situação, TCC, estágio e atividades mostram apenas
+  // valores que coexistem com a combinação atual, evitando combinações vazias.
+  // A integralização é um limiar (>=) com opções fixas: participa apenas como
+  // restrição dos demais campos e nunca é sanitizada (não há setter).
+  const campos = useMemo<Array<FiltroCascataCampo<StudentVinculoRow>>>(
+    () => [
+      { getValue: (row) => row.vinculo.curso.nome, key: 'curso' },
+      { getValue: (row) => row.vinculo.periodoEntrada, key: 'periodo' },
+      { getValue: (row) => row.vinculo.situacao, key: 'situacao' },
+      { getValue: (row) => String(row.vinculo.tcc), key: 'tcc' },
+      { getValue: (row) => String(row.vinculo.estagio), key: 'estagio' },
+      { getValue: (row) => String(row.vinculo.atividadeComplementar), key: 'atividade' },
+      {
+        getValue: () => null,
+        key: 'integralizacao',
+        matches: (row, valor) =>
+          (row.vinculo.integralizacaoPorcentagemDisciplinas ?? 0) >= Number(valor),
+      },
+    ],
+    [],
+  )
 
-    for (const row of allConcluintes) {
-      tccSet.add(String(row.vinculo.tcc))
-      estagioSet.add(String(row.vinculo.estagio))
-      atividadeSet.add(String(row.vinculo.atividadeComplementar))
-      situacaoSet.add(row.vinculo.situacao)
-      periodSet.add(row.vinculo.periodoEntrada)
-      courseSet.add(row.vinculo.curso.nome)
-    }
+  const filtros = useMemo(
+    () => ({
+      atividade: atividadeFilter,
+      curso: courseFilter,
+      estagio: estagioFilter,
+      integralizacao: integralizacaoFilter,
+      periodo: periodFilter,
+      situacao: situacaoFilter,
+      tcc: tccFilter,
+    }),
+    [
+      atividadeFilter,
+      courseFilter,
+      estagioFilter,
+      integralizacaoFilter,
+      periodFilter,
+      situacaoFilter,
+      tccFilter,
+    ],
+  )
 
-    return {
-      atividadeOptions: [...atividadeSet].map((v) => ({ label: v, value: v })),
-      courseOptions: [...courseSet]
-        .sort((a, b) => a.localeCompare(b, 'pt-BR'))
-        .map((c) => ({ label: c, value: c })),
-      estagioOptions: [...estagioSet].map((v) => ({ label: v, value: v })),
-      periodOptions: [...periodSet]
-        .sort((a, b) => b.localeCompare(a))
-        .map((p) => ({ label: p, value: p })),
-      situacaoOptions: [...situacaoSet]
-        .sort((a, b) => a.localeCompare(b, 'pt-BR'))
-        .map((s) => ({ label: s, value: s })),
-      tccOptions: [...tccSet].map((v) => ({ label: v, value: v })),
-    }
+  const setters = useMemo(
+    () => ({
+      atividade: setAtividadeFilter,
+      curso: setCourseFilter,
+      estagio: setEstagioFilter,
+      periodo: setPeriodFilter,
+      situacao: setSituacaoFilter,
+      tcc: setTccFilter,
+    }),
+    [
+      setAtividadeFilter,
+      setCourseFilter,
+      setEstagioFilter,
+      setPeriodFilter,
+      setSituacaoFilter,
+      setTccFilter,
+    ],
+  )
+
+  const opcoesCascata = useFiltrosCascata({
+    campos,
+    camposImutaveis: ['curso'],
+    filtros,
+    ordenacao: ORDENACAO_PERIODO_DESC,
+    registros: allConcluintes,
+    setters,
+  })
+
+  // Opções do filtro-mestre curso (lista completa, derivada dos vínculos concluintes)
+  const courseOptions = useMemo(() => {
+    const courseSet = new Set(allConcluintes.map((row) => row.vinculo.curso.nome))
+    return [...courseSet]
+      .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+      .map((c) => ({ label: c, value: c }))
   }, [allConcluintes])
 
   // Stats based on filtered rows (counting matrículas, not students)
@@ -363,7 +411,7 @@ export function ConcluintesContent({
         <FilterBar
           courseFilter={{
             onChange: setCourseFilter,
-            options: filterOptions.courseOptions,
+            options: courseOptions,
             value: courseFilter,
           }}
           customFilters={[
@@ -384,10 +432,7 @@ export function ConcluintesContent({
               icon: UserCheck,
               label: 'Situação',
               onChange: setSituacaoFilter,
-              options: [
-                { label: 'Todas as situações', value: 'all' },
-                ...filterOptions.situacaoOptions,
-              ],
+              options: [{ label: 'Todas as situações', value: 'all' }, ...opcoesCascata.situacao],
               placeholder: 'Situação',
               value: situacaoFilter,
             },
@@ -397,8 +442,10 @@ export function ConcluintesContent({
               onChange: setTccFilter,
               options: [
                 { label: 'Todos', value: 'all' },
-                { label: '✓ Concluído', value: 'true' },
-                { label: 'Pendente', value: 'false' },
+                ...opcoesCascata.tcc.map((opt) => ({
+                  label: opt.value === 'true' ? '✓ Concluído' : 'Pendente',
+                  value: opt.value,
+                })),
               ],
               placeholder: 'TCC',
               value: tccFilter,
@@ -409,8 +456,10 @@ export function ConcluintesContent({
               onChange: setEstagioFilter,
               options: [
                 { label: 'Todos', value: 'all' },
-                { label: '✓ Concluído', value: 'true' },
-                { label: 'Pendente', value: 'false' },
+                ...opcoesCascata.estagio.map((opt) => ({
+                  label: opt.value === 'true' ? '✓ Concluído' : 'Pendente',
+                  value: opt.value,
+                })),
               ],
               placeholder: 'Estágio',
               value: estagioFilter,
@@ -421,8 +470,10 @@ export function ConcluintesContent({
               onChange: setAtividadeFilter,
               options: [
                 { label: 'Todos', value: 'all' },
-                { label: '✓ Concluído', value: 'true' },
-                { label: 'Pendente', value: 'false' },
+                ...opcoesCascata.atividade.map((opt) => ({
+                  label: opt.value === 'true' ? '✓ Concluído' : 'Pendente',
+                  value: opt.value,
+                })),
               ],
               placeholder: 'Ativ. Complementar',
               value: atividadeFilter,
@@ -451,7 +502,7 @@ export function ConcluintesContent({
           }}
           periodFilter={{
             onChange: setPeriodFilter,
-            options: filterOptions.periodOptions,
+            options: opcoesCascata.periodo,
             value: periodFilter,
           }}
         />

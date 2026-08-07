@@ -29,10 +29,11 @@ export interface Column<T> {
   cell?: (row: T) => ReactNode
   className?: string
   /**
-   * Optional function to extract a string value for export.
-   * Falls back to resolving accessorKey via dot-notation if not provided.
+   * Optional function to extract a value for export (Date values become real
+   * Excel dates). Falls back to resolving accessorKey via dot-notation if not
+   * provided.
    */
-  exportAccessor?: (row: T) => null | number | string | undefined
+  exportAccessor?: (row: T) => Date | null | number | string | undefined
   /**
    * Optional display format hint for export.
    * - 'percentage': shows as "35%"

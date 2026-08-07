@@ -21,8 +21,6 @@ interface UseExportOptions<T> {
 }
 
 interface UseExportReturn {
-  /** Error message if the last export failed */
-  error: null | string
   /** Export to XLSX */
   handleExport: () => Promise<void>
   /** Whether an export is currently in progress */
@@ -51,11 +49,9 @@ export function useExport<T>({
   title,
 }: UseExportOptions<T>): UseExportReturn {
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<null | string>(null)
 
   const handleExport = useCallback(async () => {
     setLoading(true)
-    setError(null)
 
     try {
       const config: ExportConfig<T> = {
@@ -74,8 +70,6 @@ export function useExport<T>({
         duration: 5_000,
       })
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Erro ao exportar relatório'
-      setError(message)
       console.error('[Export Error]', err)
 
       handleApiError(toApiError(err), {
@@ -86,5 +80,5 @@ export function useExport<T>({
     }
   }, [columns, data, title, reportKey])
 
-  return { error, handleExport, loading }
+  return { handleExport, loading }
 }

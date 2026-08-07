@@ -8,12 +8,14 @@ import {
   FAIXAS_FALTAS,
   FALTAS_LIMIT_PERCENT,
   getDisciplinasPorCurso,
+  getFrequenciasFiltrosCascata,
   getProfessoresPorCurso,
   getSituacoesUC,
   getTurmasPorCurso,
   getValoresDistintosPorCurso,
   isReprovadoPorFalta,
   percentualEmFaixaFaltas,
+  sanitizeFrequenciasFiltrosCascata,
 } from '../frequencias'
 
 // ---------------------------------------------------------------------------
@@ -256,5 +258,315 @@ describe('percentualEmFaixaFaltas', () => {
       const count = FAIXAS_FALTAS.filter((f) => percentualEmFaixaFaltas(pct, f)).length
       expect(count, `percentual ${pct} deve pertencer a exatamente uma faixa`).toBe(1)
     }
+  })
+})
+
+// ---------------------------------------------------------------------------
+// getFrequenciasFiltrosCascata()
+// ---------------------------------------------------------------------------
+describe('getFrequenciasFiltrosCascata', () => {
+  const frequencias = [
+    {
+      classe: 'A1',
+      cursoId: 'c1',
+      matriculaId: 'm1',
+      professor: 'Prof. Ana',
+      situacaoUC: 'Em curso',
+      unidadeCurricular: 'Matemática',
+    },
+    {
+      classe: 'A1',
+      cursoId: 'c1',
+      matriculaId: 'm2',
+      professor: 'Prof. Ana',
+      situacaoUC: 'Aprovado por Nota',
+      unidadeCurricular: 'Matemática',
+    },
+    {
+      classe: 'B2',
+      cursoId: 'c1',
+      matriculaId: 'm3',
+      professor: 'Prof. Bruno',
+      situacaoUC: 'Reprovado por Frequência',
+      unidadeCurricular: 'Português',
+    },
+    {
+      classe: 'C3',
+      cursoId: 'c2',
+      matriculaId: 'm4',
+      professor: 'Prof. Carla',
+      situacaoUC: 'Em curso',
+      unidadeCurricular: 'Biologia',
+    },
+    {
+      classe: null,
+      cursoId: 'c2',
+      matriculaId: 'm5',
+      professor: 'Prof. Carla',
+      situacaoUC: 'Em curso',
+      unidadeCurricular: 'Biologia',
+    },
+  ] as ApiFrequenciaDTO[]
+
+  const getPeriodo = (matriculaId: string) =>
+    ({ m1: '2024.1', m2: '2024.1', m3: '2023.2', m4: '2023.2', m5: '2022.2' })[matriculaId]
+
+  const all = {
+    curso: 'all',
+    disciplina: 'all',
+    periodo: 'all',
+    professor: 'all',
+    situacao: 'all',
+    turma: 'all',
+  }
+
+  it('should return all distinct values when no filter is active', () => {
+    const result = getFrequenciasFiltrosCascata(frequencias, getPeriodo, all)
+
+    expect([...result.disciplina].sort()).toEqual(['Biologia', 'Matemática', 'Português'])
+    expect([...result.turma].sort()).toEqual(['A1', 'B2', 'C3'])
+    expect([...result.professor].sort()).toEqual(['Prof. Ana', 'Prof. Bruno', 'Prof. Carla'])
+    expect([...result.situacao].sort()).toEqual([
+      'Aprovado por Nota',
+      'Em curso',
+      'Reprovado por Frequência',
+    ])
+    expect([...result.periodo].sort()).toEqual(['2022.2', '2023.2', '2024.1'])
+  })
+
+  it('should constrain disciplina, turma, professor, situação and período by course', () => {
+    const result = getFrequenciasFiltrosCascata(frequencias, getPeriodo, { ...all, curso: 'c1' })
+
+    expect([...result.disciplina].sort()).toEqual(['Matemática', 'Português'])
+    expect([...result.turma].sort()).toEqual(['A1', 'B2'])
+    expect([...result.professor].sort()).toEqual(['Prof. Ana', 'Prof. Bruno'])
+    expect([...result.situacao].sort()).toEqual([
+      'Aprovado por Nota',
+      'Em curso',
+      'Reprovado por Frequência',
+    ])
+    expect([...result.periodo].sort()).toEqual(['2023.2', '2024.1'])
+  })
+
+  it('should cross-constrain filters (disciplina limits turma, professor, período and situação)', () => {
+    const result = getFrequenciasFiltrosCascata(frequencias, getPeriodo, {
+      ...all,
+      curso: 'c1',
+      disciplina: 'Matemática',
+    })
+
+    expect([...result.turma]).toEqual(['A1'])
+    expect([...result.professor]).toEqual(['Prof. Ana'])
+    expect([...result.situacao].sort()).toEqual(['Aprovado por Nota', 'Em curso'])
+    expect([...result.periodo]).toEqual(['2024.1'])
+  })
+
+  it('should constrain disciplina, professor, situação and período by turma', () => {
+    const result = getFrequenciasFiltrosCascata(frequencias, getPeriodo, {
+      ...all,
+      curso: 'c1',
+      turma: 'B2',
+    })
+
+    expect([...result.disciplina]).toEqual(['Português'])
+    expect([...result.professor]).toEqual(['Prof. Bruno'])
+    expect([...result.situacao]).toEqual(['Reprovado por Frequência'])
+    expect([...result.periodo]).toEqual(['2023.2'])
+  })
+
+  it('should keep the selected value in its own option set (exclude-self)', () => {
+    const result = getFrequenciasFiltrosCascata(frequencias, getPeriodo, {
+      ...all,
+      curso: 'c1',
+      disciplina: 'Matemática',
+      turma: 'A1',
+    })
+
+    // Disciplina/turma continuam nas próprias opções, pois o próprio filtro é excluído
+    expect(result.disciplina.has('Matemática')).toBe(true)
+    expect(result.turma.has('A1')).toBe(true)
+  })
+
+  it('should NOT offer values from other filters when the combination is impossible', () => {
+    // Biologia não existe no curso c1 → nenhuma turma/professor compatível
+    const result = getFrequenciasFiltrosCascata(frequencias, getPeriodo, {
+      ...all,
+      curso: 'c1',
+      disciplina: 'Biologia',
+    })
+
+    expect(result.turma.size).toBe(0)
+    expect(result.professor.size).toBe(0)
+    // A disciplina selecionada não consta nas próprias opções → seria resetada (validação)
+    expect(result.disciplina.has('Biologia')).toBe(false)
+  })
+
+  it('should ignore registros sem turma (classe null) nas opções de turma', () => {
+    const result = getFrequenciasFiltrosCascata(frequencias, getPeriodo, { ...all, curso: 'c2' })
+
+    expect([...result.turma]).toEqual(['C3'])
+    // O período do registro sem turma ainda é contabilizado
+    expect(result.periodo.has('2022.2')).toBe(true)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// sanitizeFrequenciasFiltrosCascata()
+// ---------------------------------------------------------------------------
+describe('sanitizeFrequenciasFiltrosCascata', () => {
+  const frequencias = [
+    {
+      classe: 'A1',
+      cursoId: 'c1',
+      matriculaId: 'm1',
+      professor: 'Prof. Ana',
+      situacaoUC: 'Em curso',
+      unidadeCurricular: 'Matemática',
+    },
+    {
+      classe: 'A1',
+      cursoId: 'c1',
+      matriculaId: 'm2',
+      professor: 'Prof. Ana',
+      situacaoUC: 'Aprovado por Nota',
+      unidadeCurricular: 'Matemática',
+    },
+    {
+      classe: 'B2',
+      cursoId: 'c1',
+      matriculaId: 'm3',
+      professor: 'Prof. Bruno',
+      situacaoUC: 'Reprovado por Frequência',
+      unidadeCurricular: 'Português',
+    },
+    {
+      classe: 'C3',
+      cursoId: 'c2',
+      matriculaId: 'm4',
+      professor: 'Prof. Carla',
+      situacaoUC: 'Em curso',
+      unidadeCurricular: 'Biologia',
+    },
+    {
+      classe: null,
+      cursoId: 'c2',
+      matriculaId: 'm5',
+      professor: 'Prof. Carla',
+      situacaoUC: 'Em curso',
+      unidadeCurricular: 'Biologia',
+    },
+  ] as ApiFrequenciaDTO[]
+
+  const getPeriodo = (matriculaId: string) =>
+    ({ m1: '2024.1', m2: '2024.1', m3: '2023.2', m4: '2023.2', m5: '2022.2' })[matriculaId]
+
+  const validos = {
+    curso: 'c1',
+    disciplina: 'Matemática',
+    periodo: '2024.1',
+    professor: 'Prof. Ana',
+    situacao: 'Em curso',
+    turma: 'A1',
+  }
+
+  it('should keep all selections when the combination is valid (no-op)', () => {
+    const result = sanitizeFrequenciasFiltrosCascata(frequencias, getPeriodo, validos)
+    expect(result).toEqual(validos)
+  })
+
+  it('should keep selections that remain valid after a course change (no over-reset)', () => {
+    // Matemática não existe em c2, mas a turma C3 existe — só a disciplina deve cair
+    const result = sanitizeFrequenciasFiltrosCascata(frequencias, getPeriodo, {
+      curso: 'c2',
+      disciplina: 'Matemática',
+      periodo: 'all',
+      professor: 'all',
+      situacao: 'all',
+      turma: 'C3',
+    })
+
+    expect(result.curso).toBe('c2')
+    expect(result.disciplina).toBe('all')
+    expect(result.turma).toBe('C3')
+  })
+
+  it('should drop selections that do not exist in the new course', () => {
+    const result = sanitizeFrequenciasFiltrosCascata(frequencias, getPeriodo, {
+      ...validos,
+      curso: 'c2',
+      turma: 'A1', // A1 existe apenas em c1
+    })
+
+    expect(result.turma).toBe('all')
+  })
+
+  it('should keep a valid período when it survives a course change', () => {
+    // 2023.2 e a turma C3 existem em c2 — ambos devem ser preservados
+    const result = sanitizeFrequenciasFiltrosCascata(frequencias, getPeriodo, {
+      curso: 'c2',
+      disciplina: 'all',
+      periodo: '2023.2',
+      professor: 'all',
+      situacao: 'all',
+      turma: 'C3',
+    })
+
+    expect(result.periodo).toBe('2023.2')
+    expect(result.turma).toBe('C3')
+  })
+
+  it('should drop all selections when they truly conflict with the new course', () => {
+    const result = sanitizeFrequenciasFiltrosCascata(frequencias, getPeriodo, {
+      curso: 'c1',
+      disciplina: 'Biologia', // não existe em c1
+      periodo: 'all',
+      professor: 'all',
+      situacao: 'all',
+      turma: 'C3', // não existe em c1
+    })
+
+    expect(result.disciplina).toBe('all')
+    expect(result.turma).toBe('all')
+  })
+
+  it('should keep a consistent subset when selections are mutually incompatible', () => {
+    // B2 pertence ao Prof. Bruno; com Prof. Ana selecionado, B2 não coexiste —
+    // mas o Prof. Ana continua válido em c1, então ele deve ser preservado.
+    const result = sanitizeFrequenciasFiltrosCascata(frequencias, getPeriodo, {
+      curso: 'c1',
+      disciplina: 'all',
+      periodo: 'all',
+      professor: 'Prof. Ana',
+      situacao: 'all',
+      turma: 'B2',
+    })
+
+    expect(result.professor).toBe('Prof. Ana')
+    expect(result.turma).toBe('all')
+  })
+
+  it('should sanitize deep-link values that do not exist in the data', () => {
+    const result = sanitizeFrequenciasFiltrosCascata(frequencias, getPeriodo, {
+      ...validos,
+      curso: 'c9', // curso sem registros
+    })
+
+    expect(result.disciplina).toBe('all')
+    expect(result.turma).toBe('all')
+    expect(result.professor).toBe('all')
+    expect(result.situacao).toBe('all')
+    expect(result.periodo).toBe('all')
+  })
+
+  it('should reset everything when there are no frequências', () => {
+    const result = sanitizeFrequenciasFiltrosCascata([], getPeriodo, validos)
+    expect(result).toEqual({
+      curso: 'c1',
+      disciplina: 'all',
+      periodo: 'all',
+      professor: 'all',
+      situacao: 'all',
+      turma: 'all',
+    })
   })
 })

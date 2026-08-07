@@ -15,6 +15,7 @@ import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
+import type { FiltroCascataCampo } from '@/lib/cascata'
 import type { CalendarioSemestre } from '@/types'
 import type { ApiEstudanteDTO as Student, ApiMatriculaDTO as StudentEnrollment } from '@/types/api'
 
@@ -27,12 +28,16 @@ import { StatsCardCompact } from '@/components/ui/stats-card'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { ViewStudentButton } from '@/components/ui/view-student-button'
 import { useExport } from '@/hooks/use-export'
+import { ORDENACAO_PERIODO_DESC, useFiltrosCascata } from '@/hooks/use-filtros-cascata'
 import { findSemestreByDate, isSequentialSemestre, toDateOnly } from '@/lib/calendario-utils'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { cn, flattenStudentVinculos, formatDate, formatDays } from '@/lib/utils'
 
 const EXPIRING_SOON_DAYS = 30
 const FALLBACK_TRANCAMENTO_MONTHS = 12 // 2 semestres estimados como fallback
+
+/** Rótulos de exibição do status de trancamento. */
+const STATUS_LABELS = { active: 'Ativo', expired: 'Expirado', expiring: 'Expirando' } as const
 
 interface SuspensionProgressBarProps {
   elapsedDays: number
@@ -102,15 +107,7 @@ export function SuspensionTable({
       })
   }, [semestres, students])
 
-  // Derive period and course options dynamically from all students
-  const periodOptions = useMemo(() => {
-    const periodSet = new Set<string>()
-    for (const row of flattenStudentVinculos(students)) {
-      periodSet.add(row.vinculo.periodoEntrada)
-    }
-    return [...periodSet].sort((a, b) => b.localeCompare(a)).map((p) => ({ label: p, value: p }))
-  }, [students])
-
+  // Opções do filtro-mestre curso (lista completa, derivada de todos os vínculos)
   const courseOptions = useMemo(() => {
     const courseSet = new Set<string>()
     for (const row of flattenStudentVinculos(students)) {
@@ -121,11 +118,52 @@ export function SuspensionTable({
       .map((c) => ({ label: c, value: c }))
   }, [students])
 
-  // Unique semester names for the filter dropdown, sorted reverse chronologically
+  // Filtros em cascata: o curso é o filtro-mestre (sempre listado por completo);
+  // período, semestre inicial e status mostram apenas valores que coexistem com a
+  // combinação atual entre os trancamentos, evitando combinações vazias.
+  const campos = useMemo<Array<FiltroCascataCampo<SuspensionVinculoRow>>>(
+    () => [
+      { getValue: (row) => row.vinculo.curso.nome, key: 'curso' },
+      { getValue: (row) => row.vinculo.periodoEntrada, key: 'periodo' },
+      { getValue: (row) => row.semestreInicio, key: 'semestre' },
+      { getValue: (row) => row.status, key: 'status' },
+    ],
+    [],
+  )
+
+  const filtros = useMemo(
+    () => ({
+      curso: courseFilter,
+      periodo: periodFilter,
+      semestre: semestreFilter,
+      status: statusFilter,
+    }),
+    [courseFilter, periodFilter, semestreFilter, statusFilter],
+  )
+
+  const setters = useMemo(
+    () => ({ periodo: setPeriodFilter, semestre: setSemestreFilter, status: setStatusFilter }),
+    [setPeriodFilter, setSemestreFilter, setStatusFilter],
+  )
+
+  const opcoesCascata = useFiltrosCascata({
+    campos,
+    camposImutaveis: ['curso'],
+    filtros,
+    ordenacao: ORDENACAO_PERIODO_DESC,
+    registros: suspensionData,
+    setters,
+  })
+
+  // Semestres iniciais disponíveis para o filtro, excluindo valores de cálculo
+  // ("—" sem data e "Estimado" do fallback)
   const semestreOptions = useMemo(() => {
-    const nomes = [...new Set(suspensionData.map((s) => s.semestreInicio))]
-    return nomes.filter((n) => n !== '—' && n !== 'Estimado').sort((a, b) => b.localeCompare(a))
-  }, [suspensionData])
+    return opcoesCascata.semestre
+      .map((opt) => opt.value)
+      .filter((v) => v !== '—' && v !== 'Estimado')
+      .sort((a, b) => b.localeCompare(a))
+      .map((s) => ({ label: s, value: s }))
+  }, [opcoesCascata.semestre])
 
   const filteredData = useMemo(() => {
     return suspensionData.filter((info) => {
@@ -199,7 +237,7 @@ export function SuspensionTable({
           expired: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
           expiring: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
         }
-        const labels = { active: 'Ativo', expired: 'Expirado', expiring: 'Expirando' }
+        const labels = STATUS_LABELS
         const icons = { active: CheckCircle2, expired: Ban, expiring: AlertTriangle }
         const Icon = icons[row.status]
 
@@ -215,10 +253,7 @@ export function SuspensionTable({
           </span>
         )
       },
-      exportAccessor: (row) => {
-        const labels = { active: 'Ativo', expired: 'Expirado', expiring: 'Expirando' }
-        return labels[row.status]
-      },
+      exportAccessor: (row) => STATUS_LABELS[row.status],
       header: 'Status',
       tooltip: 'Situação atual do trancamento (Ativo, Expirando ou Expirado)',
     },
@@ -236,10 +271,8 @@ export function SuspensionTable({
         )
       },
       className: 'hidden lg:table-cell',
-      exportAccessor: (row) =>
-        row.vinculo.ultimaModificacaoStatus
-          ? formatDate(new Date(toDateOnly(row.vinculo.ultimaModificacaoStatus) + 'T12:00:00'))
-          : '',
+      exportAccessor: (row) => row.vinculo.ultimaModificacaoStatus,
+      exportType: 'date',
       header: 'Data do Trancamento',
       sortable: true,
       sortValue: (row) => row.vinculo.ultimaModificacaoStatus ?? '',
@@ -354,7 +387,7 @@ export function SuspensionTable({
       tooltip: 'Dias restantes para o fim do período de trancamento',
     },
     {
-      accessorKey: 'progress',
+      accessorKey: 'elapsedDays',
       cell: (row) => {
         if (row.semestreError) {
           return (
@@ -452,10 +485,7 @@ export function SuspensionTable({
               icon: CalendarRange,
               label: 'Início do Trancamento',
               onChange: setSemestreFilter,
-              options: [
-                { label: 'Todos os semestres', value: 'all' },
-                ...semestreOptions.map((s) => ({ label: s, value: s })),
-              ],
+              options: [{ label: 'Todos os semestres', value: 'all' }, ...semestreOptions],
               placeholder: 'Semestre inicial',
               value: semestreFilter,
             },
@@ -465,9 +495,10 @@ export function SuspensionTable({
               onChange: setStatusFilter,
               options: [
                 { label: 'Todos os status', value: 'all' },
-                { label: 'Ativo', value: 'active' },
-                { label: 'Expirando', value: 'expiring' },
-                { label: 'Expirado', value: 'expired' },
+                ...opcoesCascata.status.map((opt) => ({
+                  label: STATUS_LABELS[opt.value as keyof typeof STATUS_LABELS] ?? opt.value,
+                  value: opt.value,
+                })),
               ],
               placeholder: 'Status do trancamento',
               value: statusFilter,
@@ -490,7 +521,7 @@ export function SuspensionTable({
           }}
           periodFilter={{
             onChange: setPeriodFilter,
-            options: periodOptions,
+            options: opcoesCascata.periodo,
             value: periodFilter,
           }}
         />

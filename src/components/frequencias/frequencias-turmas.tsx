@@ -20,12 +20,12 @@ import { FilterBar } from '@/components/ui/filter-bar'
 import { ImportEmptyState } from '@/components/ui/import-empty-state'
 import { StatsCard } from '@/components/ui/stats-card'
 import { useExport } from '@/hooks/use-export'
+import { useFrequenciasFiltrosCascata } from '@/hooks/use-frequencias-filtros-cascata'
 import { useFrequenciasFiltrosComuns } from '@/hooks/use-frequencias-filtros-comuns'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import {
   countReprovadoPorFaltaPorChave,
   FALTAS_LIMIT_PERCENT,
-  getSituacoesUC,
   isReprovadoPorFalta,
 } from '@/lib/frequencias'
 import { formatNumber, formatPercentValue } from '@/lib/utils'
@@ -62,8 +62,8 @@ export function FrequenciasTurmas({
     cursoOptions,
     filteredFrequencias,
     hasActiveFilters,
+    matriculaPeriodMap,
     periodoFilter,
-    periodoOptions,
     setCursoFilter,
     setPeriodoFilter,
   } = useFrequenciasFiltrosComuns({ cursos, frequencias, students })
@@ -73,11 +73,18 @@ export function FrequenciasTurmas({
     parseAsString.withDefault('all'),
   )
 
-  const situacaoOptions = useMemo(() => {
-    return [...getSituacoesUC(frequencias)]
-      .sort((a, b) => a.localeCompare(b, 'pt-BR'))
-      .map((value) => ({ label: value, value }))
-  }, [frequencias])
+  // Opções em cascata + sanitização automática (ver hook compartilhado): situação
+  // e período mostram apenas valores que coexistem com o curso/período/situação
+  // selecionados, e valores que deixaram de existir voltam para "Todas".
+  const { periodoOptions, situacaoOptions } = useFrequenciasFiltrosCascata({
+    curso: cursoFilter,
+    frequencias,
+    matriculaPeriodMap,
+    periodo: periodoFilter,
+    setPeriodo: setPeriodoFilter,
+    setSituacao: setSituacaoFilter,
+    situacao: situacaoFilter,
+  })
 
   // Registros após curso/período (comuns) e situação UC (específico da aba)
   const dadosFiltrados = useMemo(() => {

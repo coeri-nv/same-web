@@ -14,6 +14,7 @@ import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
+import type { FiltroCascataCampo } from '@/lib/cascata'
 import type { CalendarioSemestre } from '@/types'
 import type {
   ApiCursoDTO as Curso,
@@ -30,13 +31,14 @@ import { FadeIn } from '@/components/ui/fade-in'
 import { FallbackIndicator } from '@/components/ui/fallback-indicator'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { ImportEmptyState } from '@/components/ui/import-empty-state'
-import { getLevelFromPercent, LevelBadge } from '@/components/ui/level-badge'
+import { getLevelFromPercent, LEVEL_LABELS, LevelBadge } from '@/components/ui/level-badge'
 import { PageHeader } from '@/components/ui/page-header'
 import { StatsCard } from '@/components/ui/stats-card'
 import { ViewStudentButton } from '@/components/ui/view-student-button'
 import { useApiCalendarios } from '@/hooks/use-api-calendarios'
 import { useApiStudents } from '@/hooks/use-api-students'
 import { useExport } from '@/hooks/use-export'
+import { ORDENACAO_PERIODO_DESC, useFiltrosCascata } from '@/hooks/use-filtros-cascata'
 import { advanceSemesters } from '@/lib/calendario-utils'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { cn, flattenStudentVinculos, formatDate, formatDays, formatPercentValue } from '@/lib/utils'
@@ -97,32 +99,18 @@ export function TempoIntegralizacaoContent({
 
   const combinedError = error || calendariosError
 
-  // Derive filter options dynamically from matrícula data
-  const filterOptions = useMemo(() => {
+  // Opções do filtro-mestre curso (lista completa com a opção "Todos os cursos")
+  const courseOptions = useMemo(() => {
     const courseSet = new Set<string>()
-    const periodSet = new Set<string>()
-    const situacaoSet = new Set<string>()
-
     for (const row of flattenStudentVinculos(students)) {
       courseSet.add(row.vinculo.curso.nome)
-      periodSet.add(row.vinculo.periodoEntrada)
-      situacaoSet.add(row.vinculo.situacao)
     }
-
-    const courseOptions = [
+    return [
       { label: 'Todos os cursos', value: 'all' },
       ...[...courseSet]
         .sort((a, b) => a.localeCompare(b, 'pt-BR'))
         .map((c) => ({ label: c, value: c })),
     ]
-    const periodOptions = [...periodSet]
-      .sort((a, b) => b.localeCompare(a))
-      .map((p) => ({ label: p, value: p }))
-    const situacaoOptions = [...situacaoSet]
-      .sort((a, b) => a.localeCompare(b, 'pt-BR'))
-      .map((s) => ({ label: s, value: s }))
-
-    return { courseOptions, periodOptions, situacaoOptions }
   }, [students])
 
   const monitorData = useMemo(() => {
@@ -214,6 +202,43 @@ export function TempoIntegralizacaoContent({
     return result
   }, [calendarios, students])
 
+  // Filtros em cascata: o curso é o filtro-mestre (sempre listado por completo);
+  // período, situação e nível mostram apenas valores que coexistem com a
+  // combinação atual, evitando combinações vazias.
+  const campos = useMemo<Array<FiltroCascataCampo<TimeMonitorInfo>>>(
+    () => [
+      { getValue: (row) => row.vinculo.curso.nome, key: 'curso' },
+      { getValue: (row) => row.periodoEntrada, key: 'periodo' },
+      { getValue: (row) => row.vinculo.situacao, key: 'situacao' },
+      { getValue: (row) => getLevelFromPercent(row.elapsedPercent), key: 'nivel' },
+    ],
+    [],
+  )
+
+  const filtros = useMemo(
+    () => ({
+      curso: courseFilter,
+      nivel: levelFilter,
+      periodo: periodFilter,
+      situacao: situacaoFilter,
+    }),
+    [courseFilter, levelFilter, periodFilter, situacaoFilter],
+  )
+
+  const setters = useMemo(
+    () => ({ nivel: setLevelFilter, periodo: setPeriodFilter, situacao: setSituacaoFilter }),
+    [setLevelFilter, setPeriodFilter, setSituacaoFilter],
+  )
+
+  const opcoesCascata = useFiltrosCascata({
+    campos,
+    camposImutaveis: ['curso'],
+    filtros,
+    ordenacao: ORDENACAO_PERIODO_DESC,
+    registros: monitorData,
+    setters,
+  })
+
   const filteredData = useMemo(() => {
     return monitorData.filter((info) => {
       if (search && !info.student.nome.toLowerCase().includes(search.toLowerCase())) {
@@ -278,12 +303,15 @@ export function TempoIntegralizacaoContent({
       tooltip: 'Situação atual da matrícula (Em curso, Trancado, Integralizado, etc.)',
     },
     {
+      // accessorKey é a chave única da coluna no DataTable (e o identificador de
+      // ordenação). Como o nível é derivado de elapsedPercent — campo já usado
+      // pela coluna 'Tempo decorrido' — mantém-se a chave 'nivel', sem colidir.
       accessorKey: 'nivel',
       cell: (row) => {
         const level = getLevelFromPercent(row.elapsedPercent)
         return <LevelBadge level={level} size="sm" />
       },
-      exportAccessor: (row) => getLevelFromPercent(row.elapsedPercent),
+      exportAccessor: (row) => LEVEL_LABELS[getLevelFromPercent(row.elapsedPercent)],
       header: 'Nível',
       tooltip: 'Nível de risco baseado no percentual de tempo já decorrido',
     },
@@ -291,7 +319,8 @@ export function TempoIntegralizacaoContent({
       accessorKey: 'ingressDate',
       cell: (row) => formatDate(row.ingressDate),
       className: 'hidden sm:table-cell',
-      exportAccessor: (row) => formatDate(row.ingressDate),
+      exportAccessor: (row) => row.ingressDate,
+      exportType: 'date',
       header: 'Ingresso',
       tooltip: 'Data de ingresso do estudante no curso',
     },
@@ -299,7 +328,8 @@ export function TempoIntegralizacaoContent({
       accessorKey: 'courseEndDate',
       cell: (row) => formatDate(row.courseEndDate),
       className: 'hidden sm:table-cell',
-      exportAccessor: (row) => formatDate(row.courseEndDate),
+      exportAccessor: (row) => row.courseEndDate,
+      exportType: 'date',
       header: 'Prazo Normal',
       tooltip: 'Data do prazo normal de conclusão do curso',
     },
@@ -307,7 +337,8 @@ export function TempoIntegralizacaoContent({
       accessorKey: 'limitEndDate',
       cell: (row) => formatDate(row.limitEndDate),
       className: 'hidden sm:table-cell',
-      exportAccessor: (row) => formatDate(row.limitEndDate),
+      exportAccessor: (row) => row.limitEndDate,
+      exportType: 'date',
       header: 'Limite Máx.',
       tooltip: 'Data limite máxima para integralização do curso',
     },
@@ -485,7 +516,7 @@ export function TempoIntegralizacaoContent({
               icon: BookOpen,
               label: 'Curso',
               onChange: setCourseFilter,
-              options: filterOptions.courseOptions,
+              options: courseOptions,
               placeholder: 'todos os cursos',
               value: courseFilter,
             },
@@ -493,10 +524,7 @@ export function TempoIntegralizacaoContent({
               icon: UserCheck,
               label: 'Situação',
               onChange: setSituacaoFilter,
-              options: [
-                { label: 'Todas as situações', value: 'all' },
-                ...filterOptions.situacaoOptions,
-              ],
+              options: [{ label: 'Todas as situações', value: 'all' }, ...opcoesCascata.situacao],
               placeholder: 'Situação',
               value: situacaoFilter,
             },
@@ -506,9 +534,15 @@ export function TempoIntegralizacaoContent({
               onChange: setLevelFilter,
               options: [
                 { label: 'Todos os níveis', value: 'all' },
-                { label: 'Normal (Abaixo de 50%)', value: 'normal' },
-                { label: 'Atenção (Entre 50% e 75%)', value: 'atencao' },
-                { label: 'Crítico (Acima de 75%)', value: 'critico' },
+                ...opcoesCascata.nivel.map((opt) => ({
+                  label:
+                    opt.value === 'normal'
+                      ? 'Normal (Abaixo de 50%)'
+                      : opt.value === 'atencao'
+                        ? 'Atenção (Entre 50% e 75%)'
+                        : 'Crítico (Acima de 75%)',
+                  value: opt.value,
+                })),
               ],
               placeholder: 'Nível',
               value: levelFilter,
@@ -531,7 +565,7 @@ export function TempoIntegralizacaoContent({
           }}
           periodFilter={{
             onChange: setPeriodFilter,
-            options: filterOptions.periodOptions,
+            options: opcoesCascata.periodo,
             value: periodFilter,
           }}
         />

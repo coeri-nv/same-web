@@ -13,6 +13,7 @@ import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
+import type { FiltroCascataCampo } from '@/lib/cascata'
 import type { CalendarioSemestre } from '@/types'
 import type {
   ApiCursoDTO as Curso,
@@ -36,6 +37,7 @@ import { useApiCalendarios } from '@/hooks/use-api-calendarios'
 import { useApiCursos } from '@/hooks/use-api-cursos'
 import { useApiStudents } from '@/hooks/use-api-students'
 import { useExport } from '@/hooks/use-export'
+import { ORDENACAO_PERIODO_DESC, useFiltrosCascata } from '@/hooks/use-filtros-cascata'
 import { advanceSemesters } from '@/lib/calendario-utils'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import {
@@ -113,27 +115,15 @@ export function RiscoPrazoContent({
     return new Map(cursos.map((c) => [c.id, c]))
   }, [cursos])
 
-  // Derive filter options dynamically from API data
-  const filterOptions = useMemo(() => {
-    const periodSet = new Set<string>()
+  // Opções do filtro-mestre curso (lista completa, derivada de todos os vínculos)
+  const courseOptions = useMemo(() => {
     const courseSet = new Set<string>()
-    const situacaoSet = new Set<string>()
     for (const row of flattenStudentVinculos(students)) {
-      periodSet.add(row.vinculo.periodoEntrada)
       courseSet.add(row.vinculo.curso.nome)
-      situacaoSet.add(row.vinculo.situacao)
     }
-    return {
-      courseOptions: [...courseSet]
-        .sort((a, b) => a.localeCompare(b, 'pt-BR'))
-        .map((c) => ({ label: c, value: c })),
-      periodOptions: [...periodSet]
-        .sort((a, b) => b.localeCompare(a))
-        .map((p) => ({ label: p, value: p })),
-      situacaoOptions: [...situacaoSet]
-        .sort((a, b) => a.localeCompare(b, 'pt-BR'))
-        .map((s) => ({ label: s, value: s })),
-    }
+    return [...courseSet]
+      .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+      .map((c) => ({ label: c, value: c }))
   }, [students])
 
   /**
@@ -222,6 +212,37 @@ export function RiscoPrazoContent({
     return result
   }, [calendarios, cursoMap, students])
 
+  // Filtros em cascata: o curso é o filtro-mestre (sempre listado por completo);
+  // período e situação mostram apenas valores que coexistem com a combinação atual
+  // entre os estudantes em risco, evitando combinações vazias.
+  const campos = useMemo<Array<FiltroCascataCampo<PrazoRiscoInfo>>>(
+    () => [
+      { getValue: (row) => row.vinculo.curso.nome, key: 'curso' },
+      { getValue: (row) => row.periodoEntrada, key: 'periodo' },
+      { getValue: (row) => row.vinculo.situacao, key: 'situacao' },
+    ],
+    [],
+  )
+
+  const filtros = useMemo(
+    () => ({ curso: courseFilter, periodo: periodFilter, situacao: situacaoFilter }),
+    [courseFilter, periodFilter, situacaoFilter],
+  )
+
+  const setters = useMemo(
+    () => ({ periodo: setPeriodFilter, situacao: setSituacaoFilter }),
+    [setPeriodFilter, setSituacaoFilter],
+  )
+
+  const opcoesCascata = useFiltrosCascata({
+    campos,
+    camposImutaveis: ['curso'],
+    filtros,
+    ordenacao: ORDENACAO_PERIODO_DESC,
+    registros: riscoData,
+    setters,
+  })
+
   const filteredData = useMemo(() => {
     return riscoData.filter((info) => {
       if (search && !info.student.nome.toLowerCase().includes(search.toLowerCase())) {
@@ -308,7 +329,8 @@ export function RiscoPrazoContent({
       accessorKey: 'courseEndDate',
       cell: (row) => formatDate(row.courseEndDate),
       className: 'hidden sm:table-cell',
-      exportAccessor: (row) => formatDate(row.courseEndDate),
+      exportAccessor: (row) => row.courseEndDate,
+      exportType: 'date',
       header: 'Fim do Prazo Normal',
       tooltip: 'Data em que o prazo normal de conclusão do curso foi atingido',
     },
@@ -460,7 +482,7 @@ export function RiscoPrazoContent({
         <FilterBar
           courseFilter={{
             onChange: setCourseFilter,
-            options: filterOptions.courseOptions,
+            options: courseOptions,
             value: courseFilter,
           }}
           customFilters={[
@@ -468,10 +490,7 @@ export function RiscoPrazoContent({
               icon: UserCheck,
               label: 'Situação',
               onChange: setSituacaoFilter,
-              options: [
-                { label: 'Todas as situações', value: 'all' },
-                ...filterOptions.situacaoOptions,
-              ],
+              options: [{ label: 'Todas as situações', value: 'all' }, ...opcoesCascata.situacao],
               placeholder: 'Situação',
               value: situacaoFilter,
             },
@@ -491,7 +510,7 @@ export function RiscoPrazoContent({
           }}
           periodFilter={{
             onChange: setPeriodFilter,
-            options: filterOptions.periodOptions,
+            options: opcoesCascata.periodo,
             value: periodFilter,
           }}
         />
