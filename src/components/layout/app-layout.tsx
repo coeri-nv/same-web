@@ -4,12 +4,15 @@ import { useState } from 'react'
 
 import { Header } from '@/components/layout/header'
 import { Sidebar } from '@/components/layout/sidebar'
+import { useImportNavigationGuard } from '@/hooks/use-import-navigation-guard'
 
 interface AppLayoutProps {
   children: React.ReactNode
 }
 
 export function AppLayout({ children }: AppLayoutProps) {
+  useImportNavigationGuard()
+
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   return (

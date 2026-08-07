@@ -344,7 +344,9 @@ export function FrequenciasImportContent() {
           await new Promise((resolve) => setTimeout(resolve, 800))
           stopBlocking()
           clearSelectedFile()
-          router.push(routes.dashboard)
+          // Deferred so the navigation guard's cleanup can remove the sentinel
+          // history entry before the redirect is pushed onto the stack.
+          setTimeout(() => router.push(routes.dashboard), 0)
         }
       } else {
         // Show a persistent error state with retry (no toast — the inline UI
@@ -404,7 +406,9 @@ export function FrequenciasImportContent() {
     stopProgress()
     stopBlocking()
     clearSelectedFile()
-    router.push(routes.dashboard)
+    // Deferred so the navigation guard's cleanup can remove the sentinel
+    // history entry before the redirect is pushed onto the stack.
+    setTimeout(() => router.push(routes.dashboard), 0)
   }
 
   function handleRetry() {
