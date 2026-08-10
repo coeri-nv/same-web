@@ -116,7 +116,6 @@ describe('importMatriculasAction', () => {
       errors: [],
       filename: 'matriculas.xlsx',
       processedRows: 10,
-      reportId: 'report-1',
       status: 'CONCLUIDO',
       successRows: 10,
       totalRows: 10,

@@ -110,7 +110,6 @@ export interface ApiMatriculasImportSummaryDTO {
   errors: ApiImportErrorDTO[]
   filename: string
   processedRows: number
-  reportId: string
   status: string
   successRows: number
   totalRows: number
