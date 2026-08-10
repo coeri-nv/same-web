@@ -28,6 +28,7 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { hasSemestreMinDuration, SEMESTRE_MIN_DURATION_DAYS } from '@/lib/calendario-utils'
 
 const formSchema = z
   .object({
@@ -40,6 +41,10 @@ const formSchema = z
   })
   .refine((data) => data.data_fim > data.data_inicio, {
     message: 'Data de término deve ser posterior à data de início',
+    path: ['data_fim'],
+  })
+  .refine((data) => hasSemestreMinDuration(data.data_inicio, data.data_fim), {
+    message: `Duração mínima do semestre é de ${SEMESTRE_MIN_DURATION_DAYS} dias`,
     path: ['data_fim'],
   })
 

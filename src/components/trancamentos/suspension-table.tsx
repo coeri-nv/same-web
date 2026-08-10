@@ -31,6 +31,10 @@ import { useExport } from '@/hooks/use-export'
 import { ORDENACAO_PERIODO_DESC, useFiltrosCascata } from '@/hooks/use-filtros-cascata'
 import { findSemestreByDate, isSequentialSemestre, toDateOnly } from '@/lib/calendario-utils'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
+import {
+  TOOLTIP_FALLBACK_TRANCAMENTO,
+  TOOLTIP_TOLERANCIA_TRANCAMENTO,
+} from '@/lib/fallback-messages'
 import { cn, flattenStudentVinculos, formatDate, formatDays } from '@/lib/utils'
 
 const EXPIRING_SOON_DAYS = 30
@@ -74,6 +78,7 @@ interface SuspensionVinculoRow {
   student: Student
   totalDays: number
   usedFallback: boolean
+  usedTolerance: boolean
   vinculo: StudentEnrollment
 }
 
@@ -206,8 +211,12 @@ export function SuspensionTable({
             <p className="text-xs font-medium">{row.student.nome}</p>
             <p className="text-muted-foreground text-[10px]">{row.vinculo.codigoMatricula}</p>
           </div>
-          {row.usedFallback && (
-            <FallbackIndicator tooltip="Período estimado de 12 meses (calendário acadêmico não disponível para este trancamento)" />
+          {(row.usedFallback || row.usedTolerance) && (
+            <FallbackIndicator
+              tooltip={
+                row.usedFallback ? TOOLTIP_FALLBACK_TRANCAMENTO : TOOLTIP_TOLERANCIA_TRANCAMENTO
+              }
+            />
           )}
         </div>
       ),
@@ -254,7 +263,7 @@ export function SuspensionTable({
         )
       },
       exportAccessor: (row) => STATUS_LABELS[row.status],
-      header: 'Status',
+      header: 'Situação',
       tooltip: 'Situação atual do trancamento (Ativo, Expirando ou Expirado)',
     },
     {
@@ -491,16 +500,16 @@ export function SuspensionTable({
             },
             {
               icon: ListFilter,
-              label: 'Status',
+              label: 'Situação',
               onChange: setStatusFilter,
               options: [
-                { label: 'Todos os status', value: 'all' },
+                { label: 'Todas as situações', value: 'all' },
                 ...opcoesCascata.status.map((opt) => ({
                   label: STATUS_LABELS[opt.value as keyof typeof STATUS_LABELS] ?? opt.value,
                   value: opt.value,
                 })),
               ],
-              placeholder: 'Status do trancamento',
+              placeholder: 'Situação do trancamento',
               value: statusFilter,
             },
           ]}
@@ -592,6 +601,7 @@ function calculateFallbackInfo(
     status,
     totalDays,
     usedFallback: true,
+    usedTolerance: false,
   }
 }
 
@@ -608,6 +618,7 @@ function getSuspensionInfoFromDate(dateStr: null | string, semestres: Calendario
       status: 'active' as SuspensionStatus,
       totalDays: 0,
       usedFallback: false,
+      usedTolerance: false,
     }
   }
 
@@ -618,12 +629,14 @@ function getSuspensionInfoFromDate(dateStr: null | string, semestres: Calendario
   const sortedSemestres = [...semestres].sort((a, b) => a.nome.localeCompare(b.nome))
 
   // Find the semester that contains the suspension date
-  const matchingSemestre = findSemestreByDate(suspensionDate, sortedSemestres)
+  const match = findSemestreByDate(suspensionDate, sortedSemestres)
 
-  if (!matchingSemestre) {
+  if (!match) {
     // No calendar semester found — fallback: estimativa de 12 meses (~2 semestres)
     return calculateFallbackInfo(suspensionDate)
   }
+
+  const { semestre: matchingSemestre, usedTolerance } = match
 
   const matchingIndex = sortedSemestres.indexOf(matchingSemestre)
   const nextSemestre = sortedSemestres[matchingIndex + 1]
@@ -670,6 +683,7 @@ function getSuspensionInfoFromDate(dateStr: null | string, semestres: Calendario
     status,
     totalDays,
     usedFallback: false,
+    usedTolerance,
   }
 }
 

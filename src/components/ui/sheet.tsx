@@ -42,7 +42,7 @@ function SheetContent({
           <SheetPrimitive.Close asChild data-slot="sheet-close">
             <Button className="absolute top-4 right-4" size="icon-sm" variant="ghost">
               <XIcon />
-              <span className="sr-only">Close</span>
+              <span className="sr-only">Fechar</span>
             </Button>
           </SheetPrimitive.Close>
         )}

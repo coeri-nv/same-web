@@ -129,8 +129,8 @@ export function CalendariosContent({ fetchError, initialCalendarios }: Calendari
         const status = getSemestreStatus(row)
         return status === 'active' ? 'Em andamento' : status === 'upcoming' ? 'Futuro' : 'Encerrado'
       },
-      header: 'Status',
-      tooltip: 'Situação atual do semestre (Em andamento, Futuro ou Encerrado)',
+      header: 'Fase',
+      tooltip: 'Fase atual do semestre (Em andamento, Futuro ou Encerrado)',
     },
     {
       accessorKey: 'data_inicio',
@@ -254,15 +254,15 @@ export function CalendariosContent({ fetchError, initialCalendarios }: Calendari
           customFilters={[
             {
               icon: ListFilter,
-              label: 'Status',
+              label: 'Fase',
               onChange: setStatusFilter,
               options: [
-                { label: 'Todos os status', value: 'all' },
+                { label: 'Todas as fases', value: 'all' },
                 { label: 'Em andamento', value: 'active' },
                 { label: 'Futuro', value: 'upcoming' },
                 { label: 'Encerrado', value: 'past' },
               ],
-              placeholder: 'Status',
+              placeholder: 'Fase',
               value: statusFilter,
             },
           ]}

@@ -13,6 +13,24 @@ export interface SemesterAdvanceResult {
   error: null | string
   /** Name of the target semester (e.g. "2026/2"), or null if failed */
   semestreNome: null | string
+  /**
+   * True when the reference date was matched to a semester via the ~2 month
+   * tolerance (it fell in a gap between semesters) instead of an exact range.
+   */
+  usedTolerance: boolean
+}
+
+/**
+ * Result of a calendar-based semester lookup.
+ */
+export interface SemestreMatchResult {
+  /** The matched semester */
+  semestre: CalendarioSemestre
+  /**
+   * True when the date did not fall inside any semester and was matched to the
+   * nearest semester start within the ~2 month tolerance (school recess gap).
+   */
+  usedTolerance: boolean
 }
 
 /**
@@ -34,22 +52,30 @@ export function advanceSemesters(
   nSemestersAhead: number,
 ): SemesterAdvanceResult {
   if (semestres.length === 0) {
-    return { endDate: null, error: 'Nenhum semestre cadastrado no calendário', semestreNome: null }
+    return {
+      endDate: null,
+      error: 'Nenhum semestre cadastrado no calendário',
+      semestreNome: null,
+      usedTolerance: false,
+    }
   }
 
   // Sort semesters by name (YYYY/P) which is naturally chronological
   const sortedSemestres = [...semestres].sort((a, b) => a.nome.localeCompare(b.nome))
 
   // Find the semester that contains the reference date
-  const matchingSemestre = findSemestreByDate(date, sortedSemestres)
+  const match = findSemestreByDate(date, sortedSemestres)
 
-  if (!matchingSemestre) {
+  if (!match) {
     return {
       endDate: null,
       error: 'Semestre de ingresso não encontrado no calendário',
       semestreNome: null,
+      usedTolerance: false,
     }
   }
+
+  const { semestre: matchingSemestre, usedTolerance } = match
 
   const matchingIndex = sortedSemestres.indexOf(matchingSemestre)
   const targetIndex = matchingIndex + nSemestersAhead - 1 // -1 because we want the Nth semester, not N after
@@ -59,6 +85,7 @@ export function advanceSemesters(
       endDate: null,
       error: 'Calendário não possui semestres suficientes para o prazo do curso',
       semestreNome: null,
+      usedTolerance,
     }
   }
 
@@ -69,6 +96,7 @@ export function advanceSemesters(
         endDate: null,
         error: `Semestre ${sortedSemestres[i].nome} → ${sortedSemestres[i + 1].nome} não é sequencial. Cadastre o semestre faltante no calendário.`,
         semestreNome: null,
+        usedTolerance,
       }
     }
   }
@@ -80,6 +108,7 @@ export function advanceSemesters(
     endDate,
     error: null,
     semestreNome: targetSemestre.nome,
+    usedTolerance,
   }
 }
 
@@ -92,19 +121,22 @@ export function advanceSemesters(
  *    looks for the nearest semester whose start date is within ~2 meses
  *    da data (tolerância para gaps de férias escolares).
  *
+ * Returns a `SemestreMatchResult` where `usedTolerance` is `true` when the
+ * match came from the tolerance path (step 2), `false` for an exact match.
+ *
  * Skips semesters with anomalous durations (< 30 days).
  */
 export function findSemestreByDate(
   date: Date,
   semestres: CalendarioSemestre[],
-): CalendarioSemestre | undefined {
+): SemestreMatchResult | undefined {
   // 1. Exact range match: date falls within a semester's period
   for (const s of semestres) {
     if (!isValidSemestre(s)) continue
     const inicio = new Date(toDateOnly(s.data_inicio) + 'T12:00:00')
     const fim = new Date(toDateOnly(s.data_fim) + 'T12:00:00')
     if (date >= inicio && date <= fim) {
-      return s
+      return { semestre: s, usedTolerance: false }
     }
   }
 
@@ -123,7 +155,9 @@ export function findSemestreByDate(
     }
   }
 
-  return bestMatch
+  if (!bestMatch) return undefined
+
+  return { semestre: bestMatch, usedTolerance: true }
 }
 
 /**
@@ -154,14 +188,28 @@ export function isSequentialSemestre(current: string, next: string): boolean {
   return false
 }
 
+/** Duração mínima de um semestre válido (dias). */
+export const SEMESTRE_MIN_DURATION_DAYS = 30
+
+/**
+ * Check if the period between two dates meets the minimum semester duration.
+ *
+ * @example
+ * hasSemestreMinDuration('2026-03-01', '2026-03-31') // true (exatamente 30 dias)
+ * hasSemestreMinDuration('2026-03-01', '2026-03-15') // false
+ */
+export function hasSemestreMinDuration(dataInicio: string, dataFim: string): boolean {
+  const inicio = new Date(toDateOnly(dataInicio) + 'T12:00:00')
+  const fim = new Date(toDateOnly(dataFim) + 'T12:00:00')
+  const duration = (fim.getTime() - inicio.getTime()) / (1000 * 60 * 60 * 24)
+  return duration >= SEMESTRE_MIN_DURATION_DAYS
+}
+
 /**
  * Check if a semester has a plausible duration (>= 30 days).
  */
 export function isValidSemestre(s: CalendarioSemestre): boolean {
-  const inicio = new Date(toDateOnly(s.data_inicio) + 'T12:00:00')
-  const fim = new Date(toDateOnly(s.data_fim) + 'T12:00:00')
-  const duration = (fim.getTime() - inicio.getTime()) / (1000 * 60 * 60 * 24)
-  return duration >= 30
+  return hasSemestreMinDuration(s.data_inicio, s.data_fim)
 }
 
 /**

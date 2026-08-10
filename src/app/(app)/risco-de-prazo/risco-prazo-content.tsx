@@ -28,7 +28,7 @@ import { DataTable } from '@/components/ui/data-table'
 import { ErrorBanner } from '@/components/ui/error-banner'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
-import { FallbackIndicator } from '@/components/ui/fallback-indicator'
+import { FallbackIndicator, FallbackLegend } from '@/components/ui/fallback-indicator'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { PageHeader } from '@/components/ui/page-header'
 import { StatsCard } from '@/components/ui/stats-card'
@@ -40,6 +40,12 @@ import { useExport } from '@/hooks/use-export'
 import { ORDENACAO_PERIODO_DESC, useFiltrosCascata } from '@/hooks/use-filtros-cascata'
 import { advanceSemesters } from '@/lib/calendario-utils'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
+import {
+  LEGEND_FALLBACK_TEXT_MATRICULA,
+  LEGEND_SUBJECT_MATRICULA,
+  TOOLTIP_FALLBACK_MATRICULA,
+  TOOLTIP_TOLERANCIA_MATRICULA,
+} from '@/lib/fallback-messages'
 import {
   flattenStudentVinculos,
   formatDate,
@@ -57,6 +63,7 @@ interface PrazoRiscoInfo {
   periodoEntrada: string
   student: Student
   usedFallback: boolean
+  usedTolerance: boolean
   vinculo: StudentEnrollment
 }
 
@@ -150,6 +157,7 @@ export function RiscoPrazoContent({
       let courseEndDate: Date | null = null
       let courseLimitDate: Date | null = null
       let usedFallback = false
+      let usedTolerance = false
 
       if (calendarios.length > 0) {
         const prazoResult = advanceSemesters(
@@ -162,6 +170,10 @@ export function RiscoPrazoContent({
           calendarios,
           course.prazoLimiteIntegralizacaoSemestres,
         )
+
+        usedTolerance =
+          (!prazoResult.error && prazoResult.usedTolerance) ||
+          (!limiteResult.error && limiteResult.usedTolerance)
 
         if (!prazoResult.error && prazoResult.endDate) {
           courseEndDate = prazoResult.endDate
@@ -202,6 +214,7 @@ export function RiscoPrazoContent({
           periodoEntrada: row.vinculo.periodoEntrada,
           student: row.student,
           usedFallback,
+          usedTolerance,
           vinculo: row.vinculo,
         })
       }
@@ -293,8 +306,10 @@ export function RiscoPrazoContent({
             <p className="text-xs font-medium">{row.student.nome}</p>
             <p className="text-muted-foreground text-[10px]">{row.vinculo.codigoMatricula}</p>
           </div>{' '}
-          {row.usedFallback && (
-            <FallbackIndicator tooltip="Data estimada pelo cálculo de meses (calendário acadêmico não disponível para esta matrícula)" />
+          {(row.usedFallback || row.usedTolerance) && (
+            <FallbackIndicator
+              tooltip={row.usedFallback ? TOOLTIP_FALLBACK_MATRICULA : TOOLTIP_TOLERANCIA_MATRICULA}
+            />
           )}
         </div>
       ),
@@ -420,8 +435,12 @@ export function RiscoPrazoContent({
             precisão a data de fim do prazo normal e do prazo limite de cada matrícula. Caso o
             calendário não tenha semestres suficientes ou o semestre de ingresso não esteja
             cadastrado, utiliza o cálculo tradicional baseado em{' '}
-            <strong>meses (data de ingresso + N × 6 meses)</strong> como fallback.
+            <strong>meses (data de ingresso + N × 6 meses)</strong> como estimativa.
           </p>
+          <FallbackLegend
+            fallbackText={LEGEND_FALLBACK_TEXT_MATRICULA}
+            subject={LEGEND_SUBJECT_MATRICULA}
+          />
         </ObservationCard>
       </FadeIn>
 

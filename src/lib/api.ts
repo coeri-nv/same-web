@@ -66,8 +66,10 @@ export type ApiErrorCode =
   | 'ESTUDANTE_NOT_UPDATED'
   | 'FORBIDDEN'
   | 'FREQUENCIA_MATRICULA_UC_CONFLICT'
+  | 'FREQUENCIA_NOT_FOUND'
   | 'IMPORTACAO_ARQUIVO_CORROMPIDO'
   | 'IMPORTACAO_ARQUIVO_INVALIDO'
+  | 'IMPORTACAO_ARQUIVO_MUITO_GRANDE'
   | 'IMPORTACAO_COLUNAS_INVALIDAS'
   | 'IMPORTACAO_CONCORRENTE'
   | 'INTERNAL_ERROR'
@@ -165,6 +167,8 @@ export function mapStatusToCode(status: number): ApiErrorCode {
       return 'NOT_FOUND'
     case 409:
       return 'CONFLICT'
+    case 413:
+      return 'IMPORTACAO_ARQUIVO_MUITO_GRANDE'
     case 422:
       return 'VALIDATION_ERROR'
     case 503:
@@ -181,6 +185,7 @@ export function mapStatusToMessage(status: number): string {
     403: 'Acesso proibido',
     404: 'Recurso não encontrado',
     409: 'Conflito ao processar a requisição',
+    413: 'Arquivo excede o tamanho máximo permitido',
     422: 'Erro de validação',
     500: 'Erro interno do servidor',
     503: 'Serviço temporariamente indisponível',

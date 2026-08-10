@@ -13,6 +13,9 @@
     "editor.formatOnSave": false
   },
 
+  // Desativa o realce de caracteres ambíguos (ex.: × U+00D7 em textos de UI)
+  "editor.unicodeHighlight.ambiguousCharacters": false,
+
   // Coverage Gutters — realça linhas cobertas/não cobertas no editor
   "coverage-gutters.coverageFileNames": ["lcov.info"],
   "coverage-gutters.showGutterCoverage": true,

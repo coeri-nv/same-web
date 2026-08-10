@@ -26,6 +26,10 @@ describe('mapStatusToMessage', () => {
     expect(mapStatusToMessage(409)).toBe('Conflito ao processar a requisição')
   })
 
+  it('should return message for 413', () => {
+    expect(mapStatusToMessage(413)).toBe('Arquivo excede o tamanho máximo permitido')
+  })
+
   it('should return message for 422', () => {
     expect(mapStatusToMessage(422)).toBe('Erro de validação')
   })
@@ -69,6 +73,10 @@ describe('mapStatusToCode', () => {
 
   it('should map 409 to CONFLICT', () => {
     expect(mapStatusToCode(409)).toBe('CONFLICT')
+  })
+
+  it('should map 413 to IMPORTACAO_ARQUIVO_MUITO_GRANDE', () => {
+    expect(mapStatusToCode(413)).toBe('IMPORTACAO_ARQUIVO_MUITO_GRANDE')
   })
 
   it('should map 422 to VALIDATION_ERROR', () => {

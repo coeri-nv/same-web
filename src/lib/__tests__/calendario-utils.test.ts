@@ -5,6 +5,7 @@ import type { CalendarioSemestre } from '@/types'
 import {
   advanceSemesters,
   findSemestreByDate,
+  hasSemestreMinDuration,
   isSequentialSemestre,
   isValidSemestre,
   toDateOnly,
@@ -53,6 +54,31 @@ describe('isSequentialSemestre', () => {
 })
 
 // ---------------------------------------------------------------------------
+// hasSemestreMinDuration()
+// ---------------------------------------------------------------------------
+describe('hasSemestreMinDuration', () => {
+  it('should return true for exactly 30 days', () => {
+    expect(hasSemestreMinDuration('2026-03-01', '2026-03-31')).toBe(true)
+  })
+
+  it('should return true for a full semester', () => {
+    expect(hasSemestreMinDuration('2026-02-01', '2026-08-30')).toBe(true)
+  })
+
+  it('should return false for 29 days', () => {
+    expect(hasSemestreMinDuration('2026-03-01', '2026-03-30')).toBe(false)
+  })
+
+  it('should return false for 1 day', () => {
+    expect(hasSemestreMinDuration('2026-03-01', '2026-03-02')).toBe(false)
+  })
+
+  it('should return false for inverted dates', () => {
+    expect(hasSemestreMinDuration('2026-03-31', '2026-03-01')).toBe(false)
+  })
+})
+
+// ---------------------------------------------------------------------------
 // isValidSemestre()
 // ---------------------------------------------------------------------------
 describe('isValidSemestre', () => {
@@ -88,19 +114,29 @@ describe('findSemestreByDate', () => {
   it('should find semester when date is within its range', () => {
     const date = new Date('2026-03-15T12:00:00')
     const result = findSemestreByDate(date, semestres)
-    expect(result?.nome).toBe('2026/1')
+    expect(result?.semestre.nome).toBe('2026/1')
+    expect(result?.usedTolerance).toBe(false)
   })
 
   it('should find semester by exact start date', () => {
     const date = new Date('2026-06-01T12:00:00')
     const result = findSemestreByDate(date, semestres)
-    expect(result?.nome).toBe('2026/2')
+    expect(result?.semestre.nome).toBe('2026/2')
+    expect(result?.usedTolerance).toBe(false)
   })
 
   it('should find semester by exact end date', () => {
     const date = new Date('2026-04-30T12:00:00')
     const result = findSemestreByDate(date, semestres)
-    expect(result?.nome).toBe('2026/1')
+    expect(result?.semestre.nome).toBe('2026/1')
+    expect(result?.usedTolerance).toBe(false)
+  })
+
+  it('should match the nearest semester via tolerance when date is in a gap', () => {
+    const date = new Date('2026-05-15T12:00:00') // vão entre 2026/1 (fim 04-30) e 2026/2 (início 06-01)
+    const result = findSemestreByDate(date, semestres)
+    expect(result?.semestre.nome).toBe('2026/2')
+    expect(result?.usedTolerance).toBe(true)
   })
 
   it('should return undefined when date is not in any semester and no close gap', () => {
@@ -133,6 +169,7 @@ describe('advanceSemesters', () => {
     expect(result.error).toBeNull()
     // 2026/1 (índice 0) + 4 semestres → targetIndex = 0 + 4 - 1 = 3 → 2027/2
     expect(result.semestreNome).toBe('2027/2')
+    expect(result.usedTolerance).toBe(false)
   })
 
   it('should advance 1 semester from 2026/1 to 2026/1', () => {
@@ -140,6 +177,15 @@ describe('advanceSemesters', () => {
     const result = advanceSemesters(date, semestres, 1)
     expect(result.error).toBeNull()
     expect(result.semestreNome).toBe('2026/1')
+    expect(result.usedTolerance).toBe(false)
+  })
+
+  it('should report usedTolerance when ingress date falls in a semester gap', () => {
+    const date = new Date('2026-05-15T12:00:00') // vão entre 2026/1 e 2026/2
+    const result = advanceSemesters(date, semestres, 1)
+    expect(result.error).toBeNull()
+    expect(result.semestreNome).toBe('2026/2')
+    expect(result.usedTolerance).toBe(true)
   })
 
   it('should return error when there are not enough semesters', () => {

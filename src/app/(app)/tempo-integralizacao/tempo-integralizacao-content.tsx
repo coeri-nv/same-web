@@ -28,7 +28,7 @@ import { DataTable } from '@/components/ui/data-table'
 import { ErrorBanner } from '@/components/ui/error-banner'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
-import { FallbackIndicator } from '@/components/ui/fallback-indicator'
+import { FallbackIndicator, FallbackLegend } from '@/components/ui/fallback-indicator'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { ImportEmptyState } from '@/components/ui/import-empty-state'
 import { getLevelFromPercent, LEVEL_LABELS, LevelBadge } from '@/components/ui/level-badge'
@@ -41,6 +41,12 @@ import { useExport } from '@/hooks/use-export'
 import { ORDENACAO_PERIODO_DESC, useFiltrosCascata } from '@/hooks/use-filtros-cascata'
 import { advanceSemesters } from '@/lib/calendario-utils'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
+import {
+  LEGEND_FALLBACK_TEXT_MATRICULA,
+  LEGEND_SUBJECT_MATRICULA,
+  TOOLTIP_FALLBACK_MATRICULA,
+  TOOLTIP_TOLERANCIA_MATRICULA,
+} from '@/lib/fallback-messages'
 import { cn, flattenStudentVinculos, formatDate, formatDays, formatPercentValue } from '@/lib/utils'
 
 interface TempoIntegralizacaoContentProps {
@@ -60,6 +66,7 @@ interface TimeMonitorInfo {
   student: Student
   totalDays: number
   usedFallback: boolean
+  usedTolerance: boolean
   vinculo: StudentEnrollment
 }
 
@@ -127,6 +134,7 @@ export function TempoIntegralizacaoContent({
       let courseEndDate: Date
       let limitEndDate: Date
       let usedFallback = false
+      let usedTolerance = false
 
       if (calendarios.length > 0) {
         const normalResult = advanceSemesters(
@@ -139,6 +147,10 @@ export function TempoIntegralizacaoContent({
           calendarios,
           course.prazoLimiteIntegralizacaoSemestres,
         )
+
+        usedTolerance =
+          (!normalResult.error && normalResult.usedTolerance) ||
+          (!limiteResult.error && limiteResult.usedTolerance)
 
         if (!normalResult.error && normalResult.endDate) {
           courseEndDate = normalResult.endDate
@@ -193,6 +205,7 @@ export function TempoIntegralizacaoContent({
         student: row.student,
         totalDays,
         usedFallback,
+        usedTolerance,
         vinculo: row.vinculo,
       })
     }
@@ -270,8 +283,10 @@ export function TempoIntegralizacaoContent({
             <p className="text-xs font-medium">{row.student.nome}</p>
             <p className="text-muted-foreground text-[10px]">{row.vinculo.codigoMatricula}</p>
           </div>{' '}
-          {row.usedFallback && (
-            <FallbackIndicator tooltip="Data estimada pelo cálculo de meses (calendário acadêmico não disponível para esta matrícula)" />
+          {(row.usedFallback || row.usedTolerance) && (
+            <FallbackIndicator
+              tooltip={row.usedFallback ? TOOLTIP_FALLBACK_MATRICULA : TOOLTIP_TOLERANCIA_MATRICULA}
+            />
           )}
         </div>
       ),
@@ -475,8 +490,12 @@ export function TempoIntegralizacaoContent({
             precisão as datas de prazo normal e limite máximo. Caso o calendário não tenha semestres
             suficientes ou o semestre de ingresso não esteja cadastrado, utiliza o cálculo
             tradicional baseado em <strong>meses (data de ingresso + N × 6 meses)</strong> como
-            fallback.
+            estimativa.
           </p>
+          <FallbackLegend
+            fallbackText={LEGEND_FALLBACK_TEXT_MATRICULA}
+            subject={LEGEND_SUBJECT_MATRICULA}
+          />
         </ObservationCard>
       </FadeIn>
 

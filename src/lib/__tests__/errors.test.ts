@@ -124,6 +124,26 @@ describe('formatApiError', () => {
     expect(result.statusCode).toBe(429)
     expect(result.title).toBe('Muitas Requisições')
   })
+
+  it('should map FREQUENCIA_NOT_FOUND to a localized title', () => {
+    const error: ApiError = {
+      code: 'FREQUENCIA_NOT_FOUND',
+      message: 'Frequência não encontrada',
+      statusCode: 404,
+    }
+    const result = formatApiError(error)
+    expect(result.title).toBe('Frequência Não Encontrada')
+  })
+
+  it('should map IMPORTACAO_ARQUIVO_MUITO_GRANDE to a localized title', () => {
+    const error: ApiError = {
+      code: 'IMPORTACAO_ARQUIVO_MUITO_GRANDE',
+      message: 'Arquivo excede o tamanho máximo permitido',
+      statusCode: 413,
+    }
+    const result = formatApiError(error)
+    expect(result.title).toBe('Arquivo Muito Grande')
+  })
 })
 
 // ---------------------------------------------------------------------------
