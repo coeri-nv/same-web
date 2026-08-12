@@ -8,6 +8,7 @@ import {
   FAIXAS_FALTAS,
   FALTAS_LIMIT_PERCENT,
   getDisciplinasPorCurso,
+  getFrequenciasCascataCampos,
   getFrequenciasFiltrosCascata,
   getProfessoresPorCurso,
   getSituacoesUC,
@@ -196,6 +197,61 @@ describe('getSituacoesUC', () => {
 
   it('should return an empty set for no records', () => {
     expect(getSituacoesUC([]).size).toBe(0)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// getFrequenciasCascataCampos()
+// ---------------------------------------------------------------------------
+describe('getFrequenciasCascataCampos', () => {
+  const getPeriodo = (matriculaId: string) => ({ m1: '2024.1' })[matriculaId]
+  const campos = getFrequenciasCascataCampos(getPeriodo)
+
+  /** Busca um campo pela chave, lançando erro se não existir. */
+  function getCampo(key: string) {
+    const campo = campos.find((c) => c.key === key)
+    if (!campo) throw new Error(`Campo não encontrado para key ${key}`)
+    return campo
+  }
+
+  it('should expose the fields in the expected precedence order', () => {
+    expect(campos.map((c) => c.key)).toEqual([
+      'curso',
+      'periodo',
+      'disciplina',
+      'turma',
+      'professor',
+      'situacao',
+    ])
+  })
+
+  it('should extract the field values from a frequência', () => {
+    const f = {
+      classe: 'A1',
+      cursoId: 'c1',
+      matriculaId: 'm1',
+      professor: 'Prof. Ana',
+      situacaoUC: 'Em curso',
+      unidadeCurricular: 'Matemática',
+    } as ApiFrequenciaDTO
+
+    const get = (key: string) => getCampo(key).getValue(f)
+    expect(get('curso')).toBe('c1')
+    expect(get('periodo')).toBe('2024.1')
+    expect(get('disciplina')).toBe('Matemática')
+    expect(get('turma')).toBe('A1')
+    expect(get('professor')).toBe('Prof. Ana')
+    expect(get('situacao')).toBe('Em curso')
+  })
+
+  it('should return null for classe null (ignored in turma options)', () => {
+    const f = { classe: null, cursoId: 'c1', matriculaId: 'm1' } as ApiFrequenciaDTO
+    expect(getCampo('turma').getValue(f)).toBeNull()
+  })
+
+  it('should return undefined for a matrícula without período', () => {
+    const f = { classe: 'A1', cursoId: 'c1', matriculaId: 'm9' } as ApiFrequenciaDTO
+    expect(getCampo('periodo').getValue(f)).toBeUndefined()
   })
 })
 

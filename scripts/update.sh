@@ -164,10 +164,16 @@ success ".env encontrado"
 
 if ! grep -q "BACKEND_API_URL" .env 2>/dev/null; then
   error "BACKEND_API_URL não configurada"
-  hint "Adicione no .env: BACKEND_API_URL=https://api.seusite.com"
+  hint "Adicione no .env: BACKEND_API_URL=http://localhost:8081"
   exit 1
 fi
 success "BACKEND_API_URL configurada"
+
+# 🛡️ Bloqueio: porta 3001 = desenvolvimento do backend (produção usa 8081)
+if ! bash scripts/guard-backend-url.sh; then
+  error "Deploy bloqueado — corrija a BACKEND_API_URL no .env"
+  exit 1
+fi
 
 # ==============================================================================
 # FASE 4 — Dependências + Build + Restart

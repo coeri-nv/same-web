@@ -76,11 +76,13 @@ if command -v node &>/dev/null; then
   NODE_VER=$(node --version)
   success "Node.js: ${NODE_VER}"
 
-  # Verificar versão mínima (18.17 exigido pelo Next.js 16)
+  # Verificar versão mínima (20.9.0 exigido pelo Next.js 16)
   NODE_MAJOR=$(echo "$NODE_VER" | sed 's/v//' | cut -d. -f1)
-  if [ "$NODE_MAJOR" -lt 18 ]; then
-    warn "Next.js 16 requer Node.js >= 18.17 — versão detectada: ${NODE_VER}"
+  NODE_MINOR=$(echo "$NODE_VER" | sed 's/v//' | cut -d. -f2)
+  if [ "$NODE_MAJOR" -lt 20 ] || { [ "$NODE_MAJOR" -eq 20 ] && [ "$NODE_MINOR" -lt 9 ]; }; then
+    error "Next.js 16 requer Node.js >= 20.9.0 — versão detectada: ${NODE_VER}"
     hint "Atualize: https://nodejs.org/"
+    ALL_OK=false
   fi
 else
   error "Node.js: NÃO ENCONTRADO"
@@ -165,14 +167,25 @@ success "Arquivo .env existe"
 if grep -q "BACKEND_API_URL" .env 2>/dev/null; then
   success "BACKEND_API_URL: configurada"
 
-  # Verificar placeholders
-  if grep -qi "SEU_BACKEND_URL\|your_backend_url\|CHANGE_ME\|localhost:3000" .env 2>/dev/null; then
-    warn "BACKEND_API_URL parece conter valores placeholder ou apontar para localhost"
-    hint "Em produção, aponte para o domínio real da API"
+  # 🛡️ Bloqueio de produção: porta 3001 = desenvolvimento do backend.
+  # O guard-backend-url.sh também protege os scripts npm (pm2:start/restart).
+  if bash scripts/guard-backend-url.sh; then
+    # Avisos informativos (não bloqueiam) — a URL EFETIVA de produção vem do
+    # ecosystem.config.js (padrão 8081, configurável); o .env é só fallback.
+    if grep -qi "SEU_BACKEND_URL\|your_backend_url\|CHANGE_ME" .env 2>/dev/null; then
+      warn "BACKEND_API_URL contém placeholder no .env"
+      hint "Defina a URL real do backend (ex.: https://api.suaempresa.com) ou use o padrão http://localhost:8081"
+    elif grep -qi "localhost:3001" .env 2>/dev/null; then
+      info "BACKEND_API_URL=localhost:3001 no .env é a URL de DEV — produção usará a injetada pelo PM2 (8081)"
+    elif grep -qi "localhost:[0-9]*" .env 2>/dev/null; then
+      info "BACKEND_API_URL local no .env — produção usará a URL injetada pelo PM2 (8081)"
+    fi
+  else
+    ENV_OK=false
   fi
 else
   error "BACKEND_API_URL: NÃO CONFIGURADA"
-  hint "Adicione no .env: BACKEND_API_URL=https://api.seusite.com"
+  hint "Adicione no .env: BACKEND_API_URL=http://localhost:8081"
   ENV_OK=false
 fi
 
@@ -182,14 +195,10 @@ if grep -q "NODE_ENV=development" .env 2>/dev/null; then
   info "O PM2 vai sobrescrever para production automaticamente"
 fi
 
-# Extrair PORT
-PORT=$(grep "^PORT=" .env 2>/dev/null | cut -d= -f2 || echo "3000")
-if [ -n "$PORT" ]; then
-  success "PORT=${PORT}"
-else
-  info "PORT não configurada — usará padrão 3000"
-  PORT=3000
-fi
+# A porta é FIXA e gerenciada pelo PM2 (ecosystem.config.js → 8080).
+# Qualquer PORT no .env é ignorada em produção para evitar conflitos.
+PORT=8080
+success "PORT=${PORT} (fixa — gerenciada pelo PM2)"
 
 echo ""
 
@@ -279,13 +288,13 @@ if pm2 show same-web 2>/dev/null | grep -q "online"; then
   pm2 show same-web 2>/dev/null | grep -E "status|uptime|memory" || true
   echo ""
 
-  PORT="${PORT:-3000}"
   echo ""
   echo -e "${GREEN}${BOLD}╔═══════════════════════════════════════════════════╗${NC}"
   echo -e "${GREEN}${BOLD}║    ✅ SETUP CONCLUÍDO COM SUCESSO!                ║${NC}"
   echo -e "${GREEN}${BOLD}╚═══════════════════════════════════════════════════╝${NC}"
   echo ""
   echo -e "  ${CYAN}URL:${NC}      http://localhost:${PORT}"
+  echo -e "  ${CYAN}API:${NC}      http://localhost:8081 (backend SAME API)"
   echo ""
   echo -e "  ${BOLD}Comandos:${NC}"
   echo "    pm2 status            → Status"

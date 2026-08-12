@@ -8,8 +8,10 @@ import {
   formatDate,
   formatDays,
   formatNumber,
+  formatNumberOrString,
   formatPercent,
   formatPercentValue,
+  studentHasCourse,
 } from '../utils'
 
 // ---------------------------------------------------------------------------
@@ -190,5 +192,51 @@ describe('flattenStudentVinculos', () => {
 
     const result = flattenStudentVinculos(students)
     expect(result).toHaveLength(1)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// formatNumberOrString()
+// ---------------------------------------------------------------------------
+describe('formatNumberOrString', () => {
+  it('should format numbers with pt-BR locale', () => {
+    expect(formatNumberOrString(1500)).toBe('1.500')
+    expect(formatNumberOrString(75.5)).toBe('75,5')
+  })
+
+  it('should return strings unchanged', () => {
+    expect(formatNumberOrString('2024-1')).toBe('2024-1')
+    expect(formatNumberOrString('')).toBe('')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// studentHasCourse()
+// ---------------------------------------------------------------------------
+describe('studentHasCourse', () => {
+  it('should return true when courseName is "all"', () => {
+    const student = { id: '1', matriculas: [] } as unknown as ApiEstudanteDTO
+    expect(studentHasCourse(student, 'all')).toBe(true)
+  })
+
+  it('should return true when a matrícula matches the course name', () => {
+    const student = {
+      id: '1',
+      matriculas: [{ curso: { nome: 'Engenharia de Software' } }],
+    } as unknown as ApiEstudanteDTO
+    expect(studentHasCourse(student, 'Engenharia de Software')).toBe(true)
+  })
+
+  it('should return false when no matrícula matches', () => {
+    const student = {
+      id: '1',
+      matriculas: [{ curso: { nome: 'Direito' } }],
+    } as unknown as ApiEstudanteDTO
+    expect(studentHasCourse(student, 'Engenharia')).toBe(false)
+  })
+
+  it('should return false for a student without matrículas', () => {
+    const student = { id: '1', matriculas: [] } as unknown as ApiEstudanteDTO
+    expect(studentHasCourse(student, 'Direito')).toBe(false)
   })
 })

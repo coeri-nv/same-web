@@ -1,8 +1,24 @@
-import { describe, expect, it } from 'vitest'
+import ExcelJS from 'exceljs'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { ExportColumn } from '../types'
+import type { ExportColumn, ExportConfig } from '../types'
 
-import { calculateColumnWidths, formatDate, resolveCellValue } from '../xlsx-service'
+import { calculateColumnWidths, exportToXlsx, formatDate, resolveCellValue } from '../xlsx-service'
+
+const { saveAs } = vi.hoisted(() => ({ saveAs: vi.fn() }))
+vi.mock('file-saver', () => ({ saveAs }))
+
+beforeEach(() => {
+  saveAs.mockClear()
+})
+
+/** Lê o workbook gerado pelo exportToXlsx a partir do Blob capturado no saveAs. */
+async function readGeneratedWorkbook(): Promise<ExcelJS.Workbook> {
+  const [blob] = saveAs.mock.calls[0] as [Blob, string]
+  const workbook = new ExcelJS.Workbook()
+  await workbook.xlsx.load(await blob.arrayBuffer())
+  return workbook
+}
 
 // ---------------------------------------------------------------------------
 // formatDate()
@@ -241,5 +257,126 @@ describe('resolveCellValue', () => {
     const result = resolveCellValue({} as { nome: string }, col)
     expect(result.type).toBe('string')
     expect(result.value).toBe('')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// exportToXlsx()
+// ---------------------------------------------------------------------------
+describe('exportToXlsx', () => {
+  it('should generate a workbook and trigger download with the correct file name', async () => {
+    const config: ExportConfig<{ nome: string }> = {
+      columns: [{ accessor: (r) => r.nome, header: 'Nome' }],
+      data: [{ nome: 'João' }, { nome: 'Maria' }],
+      reportKey: 'estudantes',
+      title: 'Estudantes',
+    }
+
+    await exportToXlsx(config)
+
+    expect(saveAs).toHaveBeenCalledTimes(1)
+    const [blob, fileName] = saveAs.mock.calls[0] as [Blob, string]
+    expect(blob).toBeInstanceOf(Blob)
+    expect(fileName).toMatch(/^estudantes-\d{4}-\d{2}-\d{2}\.xlsx$/)
+
+    const ws = (await readGeneratedWorkbook()).worksheets[0]
+    expect(ws.getCell('A1').value).toBe('Nome')
+    expect(ws.getCell('A2').value).toBe('João')
+    expect(ws.getCell('A3').value).toBe('Maria')
+    // Cabeçalho congelado
+    expect(ws.views[0]).toMatchObject({ state: 'frozen', ySplit: 1 })
+  })
+
+  it('should cap the worksheet name at 31 characters', async () => {
+    const title = 'Relatório de Estudantes com Nome Muito Longo para Cabeçalho'
+    const config: ExportConfig<{ v: number }> = {
+      columns: [{ accessor: (r) => r.v, header: 'V' }],
+      data: [{ v: 1 }],
+      reportKey: 'relatorio',
+      title,
+    }
+
+    await exportToXlsx(config)
+
+    const ws = (await readGeneratedWorkbook()).worksheets[0]
+    expect(ws.name.length).toBeLessThanOrEqual(31)
+    expect(ws.name).toBe(title.slice(0, 31))
+  })
+
+  it('should write dates as Excel serial numbers with dd/mm/yyyy format and text as "@"', async () => {
+    const config: ExportConfig<{ data: string; matricula: string }> = {
+      columns: [
+        { accessor: (r) => r.data, header: 'Data', type: 'date' },
+        { accessor: (r) => r.matricula, header: 'Matrícula', type: 'string' },
+      ],
+      data: [{ data: '2024-02-05', matricula: '2024-1' }],
+      reportKey: 'frequencias',
+      title: 'Frequências',
+    }
+
+    await exportToXlsx(config)
+
+    const ws = (await readGeneratedWorkbook()).worksheets[0]
+
+    // O ExcelJS converte o serial de volta para Date ao reler — o dia do
+    // calendário deve ser preservado sem deslocamento de fuso horário.
+    const dateValue = ws.getCell('A2').value
+    expect(dateValue).toBeInstanceOf(Date)
+    expect((dateValue as Date).toISOString()).toBe('2024-02-05T00:00:00.000Z')
+    expect(ws.getCell('A2').numFmt).toBe('dd/mm/yyyy')
+    expect(ws.getCell('B2').value).toBe('2024-1')
+    expect(ws.getCell('B2').numFmt).toBe('@')
+  })
+
+  it('should keep numbers raw and round percentages to at most 2 decimals', async () => {
+    const config: ExportConfig<{ media: number; rendimento: number }> = {
+      columns: [
+        { accessor: (r) => r.media, header: 'Média', type: 'number' },
+        { accessor: (r) => r.rendimento, format: 'percentage', header: 'Rendimento' },
+      ],
+      data: [{ media: 8.5, rendimento: 45.543 }],
+      reportKey: 'alunos',
+      title: 'Alunos',
+    }
+
+    await exportToXlsx(config)
+
+    const ws = (await readGeneratedWorkbook()).worksheets[0]
+    expect(ws.getCell('A2').value).toBe(8.5)
+    expect(ws.getCell('B2').value).toBe(45.54)
+    expect(ws.getCell('B2').numFmt).toBeUndefined()
+  })
+
+  it('should set the autoFilter range covering all columns (incl. more than 26 → AA)', async () => {
+    const columns: Array<ExportColumn<{ v: number }>> = Array.from({ length: 30 }, (_, i) => ({
+      accessor: (r) => r.v,
+      header: `Col ${i}`,
+    }))
+    const config: ExportConfig<{ v: number }> = {
+      columns,
+      data: [{ v: 1 }, { v: 2 }],
+      reportKey: 'relatorio',
+      title: 'Relatório',
+    }
+
+    await exportToXlsx(config)
+
+    const ws = (await readGeneratedWorkbook()).worksheets[0]
+    // AD = coluna 30 (A..Z, AA, AB, AC, AD) — cobre a conversão de letras
+    expect(ws.autoFilter).toBe('A1:AD3')
+  })
+
+  it('should not set an autoFilter when there are no columns', async () => {
+    const config: ExportConfig<{ v: number }> = {
+      columns: [],
+      data: [{ v: 1 }],
+      reportKey: 'vazio',
+      title: 'Vazio',
+    }
+
+    await exportToXlsx(config)
+
+    const ws = (await readGeneratedWorkbook()).worksheets[0]
+    expect(ws.autoFilter).toBeUndefined()
   })
 })

@@ -150,6 +150,33 @@ describe('findSemestreByDate', () => {
     const result = findSemestreByDate(date, [])
     expect(result).toBeUndefined()
   })
+
+  it('should match a date before the first semester start via tolerance (backward)', () => {
+    const single = [
+      { data_fim: '2026-04-30', data_inicio: '2026-02-01', id: '1', nome: '2026/1' },
+    ] as CalendarioSemestre[]
+
+    // 15 dias antes do início (dentro da tolerância de ~2 meses)
+    const date = new Date('2026-01-17T12:00:00')
+    const result = findSemestreByDate(date, single)
+
+    expect(result?.semestre.nome).toBe('2026/1')
+    expect(result?.usedTolerance).toBe(true)
+  })
+
+  it('should pick the nearest semester when more than one is within tolerance', () => {
+    const semestresLargos = [
+      { data_fim: '2026-04-30', data_inicio: '2026-02-01', id: '1', nome: '2026/1' },
+      { data_fim: '2026-08-30', data_inicio: '2026-06-01', id: '2', nome: '2026/2' },
+    ] as CalendarioSemestre[]
+
+    // Mais próximo de 2026/1 (25 dias antes) do que de 2026/2
+    const date = new Date('2026-01-07T12:00:00')
+    const result = findSemestreByDate(date, semestresLargos)
+
+    expect(result?.semestre.nome).toBe('2026/1')
+    expect(result?.usedTolerance).toBe(true)
+  })
 })
 
 // ---------------------------------------------------------------------------
@@ -205,5 +232,21 @@ describe('advanceSemesters', () => {
     const date = new Date('2025-01-01T12:00:00')
     const result = advanceSemesters(date, semestres, 4)
     expect(result.error).toBe('Semestre de ingresso não encontrado no calendário')
+  })
+
+  it('should return error when there is a gap between semesters', () => {
+    const withGap = [
+      { data_fim: '2026-04-30', data_inicio: '2026-02-01', id: '1', nome: '2026/1' },
+      { data_fim: '2027-04-30', data_inicio: '2027-02-01', id: '3', nome: '2027/1' },
+    ] as CalendarioSemestre[]
+
+    const date = new Date('2026-02-15T12:00:00')
+    const result = advanceSemesters(date, withGap, 2)
+
+    expect(result.error).toBe(
+      'Semestre 2026/1 → 2027/1 não é sequencial. Cadastre o semestre faltante no calendário.',
+    )
+    expect(result.semestreNome).toBeNull()
+    expect(result.endDate).toBeNull()
   })
 })

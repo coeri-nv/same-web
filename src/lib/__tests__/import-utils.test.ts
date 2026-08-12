@@ -273,6 +273,15 @@ describe('validateFileColumns', () => {
     expect(result.missingColumns).toEqual(['Planilha não encontrada no arquivo'])
     expect(result.totalRows).toBe(0)
   })
+
+  it('should ignore empty header cells', async () => {
+    const file = await createXlsxFile(['Estudante', '', 'Matrícula'], [['João', '', '2024-1']])
+
+    const result = await validateFileColumns(file, ['estudante', 'matricula'])
+
+    expect(result.missingColumns).toEqual([])
+    expect(result.totalRows).toBe(1)
+  })
 })
 
 // =========================================================================

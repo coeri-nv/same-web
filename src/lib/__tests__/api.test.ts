@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { api, buildHeaders, buildUrl, parseApiError } from '../api'
+import {
+  api,
+  buildHeaders,
+  buildRequestInit,
+  buildUrl,
+  mapStatusToCode,
+  mapStatusToMessage,
+  parseApiError,
+} from '../api'
 
 // ---------------------------------------------------------------------------
 // Mock global fetch
@@ -99,6 +107,65 @@ describe('buildHeaders', () => {
 })
 
 // =========================================================================
+// buildRequestInit()
+// =========================================================================
+describe('buildRequestInit', () => {
+  it('should JSON.stringify the body and build headers', () => {
+    const init = buildRequestInit('POST', { body: { a: 1 }, cache: 'no-store' })
+
+    expect(init.method).toBe('POST')
+    expect(init.body).toBe('{"a":1}')
+    expect(init.cache).toBe('no-store')
+    expect(new Headers(init.headers).get('Content-Type')).toBe('application/json')
+  })
+
+  it('should leave body undefined when not provided', () => {
+    const init = buildRequestInit('GET', {})
+
+    expect(init.method).toBe('GET')
+    expect(init.body).toBeUndefined()
+    expect(new Headers(init.headers).get('Content-Type')).toBeNull()
+  })
+})
+
+// =========================================================================
+// mapStatusToCode()
+// =========================================================================
+describe('mapStatusToCode', () => {
+  it('should map known statuses to their codes', () => {
+    expect(mapStatusToCode(400)).toBe('BAD_REQUEST')
+    expect(mapStatusToCode(401)).toBe('UNAUTHORIZED')
+    expect(mapStatusToCode(403)).toBe('FORBIDDEN')
+    expect(mapStatusToCode(404)).toBe('NOT_FOUND')
+    expect(mapStatusToCode(409)).toBe('CONFLICT')
+    expect(mapStatusToCode(413)).toBe('IMPORTACAO_ARQUIVO_MUITO_GRANDE')
+    expect(mapStatusToCode(422)).toBe('VALIDATION_ERROR')
+    expect(mapStatusToCode(503)).toBe('SERVICE_UNAVAILABLE')
+  })
+
+  it('should map 5xx to INTERNAL_ERROR and everything else to UNKNOWN', () => {
+    expect(mapStatusToCode(500)).toBe('INTERNAL_ERROR')
+    expect(mapStatusToCode(502)).toBe('INTERNAL_ERROR')
+    expect(mapStatusToCode(418)).toBe('UNKNOWN')
+    expect(mapStatusToCode(299)).toBe('UNKNOWN')
+  })
+})
+
+// =========================================================================
+// mapStatusToMessage()
+// =========================================================================
+describe('mapStatusToMessage', () => {
+  it('should return the known messages', () => {
+    expect(mapStatusToMessage(404)).toBe('Recurso não encontrado')
+    expect(mapStatusToMessage(503)).toBe('Serviço temporariamente indisponível')
+  })
+
+  it('should fall back to a generic message for unknown statuses', () => {
+    expect(mapStatusToMessage(418)).toBe('Erro desconhecido (418)')
+  })
+})
+
+// =========================================================================
 // parseApiError()
 // =========================================================================
 describe('parseApiError', () => {
@@ -156,6 +223,42 @@ describe('parseApiError', () => {
     const result = parseApiError(400, 'Bad request')
     expect(result.code).toBe('BAD_REQUEST')
     expect(result.message).toBe('Bad request')
+  })
+
+  it('should use the status message when the wrapped error has no message', () => {
+    const body = { error: { code: 'CONFLICT', statusCode: 409 }, success: false }
+    const result = parseApiError(409, body)
+    expect(result.code).toBe('CONFLICT')
+    expect(result.message).toBe('Conflito ao processar a requisição')
+  })
+
+  it('should use the response status when the wrapped error has no statusCode', () => {
+    const body = { error: { code: 'NOT_FOUND', message: 'X' }, success: false }
+    const result = parseApiError(404, body)
+    expect(result.statusCode).toBe(404)
+  })
+
+  it('should skip field details without message when building the flat map', () => {
+    const body = {
+      error: {
+        code: 'VALIDATION_ERROR',
+        details: [
+          { field: 'a', message: 'msg', problem: 'p', value: '' },
+          { field: 'b', message: '', problem: 'p', value: '' },
+        ],
+        message: 'Erro',
+        statusCode: 422,
+      },
+      success: false,
+    }
+    const result = parseApiError(422, body)
+    expect(result.fields).toEqual({ a: 'msg' })
+  })
+
+  it('should JSON.stringify unknown object bodies', () => {
+    const result = parseApiError(500, { foo: 'bar' })
+    expect(result.code).toBe('INTERNAL_ERROR')
+    expect(result.message).toBe('{"foo":"bar"}')
   })
 })
 
@@ -247,6 +350,29 @@ describe('api.get', () => {
 
     expect(result.ok).toBe(false)
     expect(result.error?.message).toBe('Algo deu errado')
+  })
+
+  it('should map unknown statuses to UNKNOWN code', async () => {
+    vi.mocked(fetch).mockResolvedValue(createMockResponse(418, { foo: 'bar' }) as Response)
+
+    const result = await api.get('/api/teapot')
+
+    expect(result.ok).toBe(false)
+    expect(result.error?.code).toBe('UNKNOWN')
+    expect(result.error?.statusCode).toBe(418)
+    expect(result.error?.message).toBe('{"foo":"bar"}')
+  })
+
+  it('should treat an empty non-JSON body as null data', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      createMockResponse(200, '', { contentType: 'text/plain' }) as Response,
+    )
+
+    const result = await api.get<null>('/api/empty')
+
+    expect(result.ok).toBe(true)
+    expect(result.data).toBeNull()
+    expect(result.error).toBeNull()
   })
 })
 

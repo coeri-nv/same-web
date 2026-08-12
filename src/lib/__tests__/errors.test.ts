@@ -65,6 +65,30 @@ describe('toApiError', () => {
     expect(result.message).toBe('Ocorreu um erro inesperado')
     expect(result.statusCode).toBe(0)
   })
+
+  it('should preserve details, fields and rollback from an ApiError', () => {
+    const input: ApiError = {
+      code: 'VALIDATION_ERROR',
+      details: [{ field: 'nome', message: 'obrigatório', problem: 'required', value: '' }],
+      fields: { nome: 'obrigatório' },
+      message: 'Inválido',
+      rollback: true,
+      statusCode: 422,
+    }
+    const result = toApiError(input)
+    expect(result.code).toBe('VALIDATION_ERROR')
+    expect(result.details).toEqual(input.details)
+    expect(result.fields).toEqual({ nome: 'obrigatório' })
+    expect(result.rollback).toBe(true)
+    expect(result.statusCode).toBe(422)
+  })
+
+  it('should fall back to the generic message for an Error without message', () => {
+    const result = toApiError(new Error(''))
+    expect(result.code).toBe('UNKNOWN')
+    expect(result.message).toBe('Ocorreu um erro inesperado')
+    expect(result.statusCode).toBe(0)
+  })
 })
 
 // ---------------------------------------------------------------------------
@@ -194,5 +218,17 @@ describe('createCatchErrorResult', () => {
     expect(result.success).toBe(false)
     expect(result.error.statusCode).toBe(0)
     expect(result.errorMessage).toBe('Falha de rede')
+  })
+
+  it('should keep the API error message when statusCode is not 0', () => {
+    const apiError: ApiError = {
+      code: 'NOT_FOUND',
+      message: 'Curso não encontrado',
+      statusCode: 404,
+    }
+    const result = createCatchErrorResult<unknown[]>(apiError, 'Falha ao carregar')
+    expect(result.success).toBe(false)
+    expect(result.error.statusCode).toBe(404)
+    expect(result.errorMessage).toBe('Curso não encontrado')
   })
 })

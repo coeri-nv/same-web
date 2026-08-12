@@ -78,7 +78,13 @@ export function useFrequenciasFiltrosCascata({
   )
 
   const setters = useMemo(
-    () => ({ setDisciplina, setPeriodo, setProfessor, setSituacao, setTurma }),
+    () => ({
+      disciplina: setDisciplina,
+      periodo: setPeriodo,
+      professor: setProfessor,
+      situacao: setSituacao,
+      turma: setTurma,
+    }),
     [setDisciplina, setPeriodo, setProfessor, setSituacao, setTurma],
   )
 
