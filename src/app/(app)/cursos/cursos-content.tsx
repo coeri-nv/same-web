@@ -260,7 +260,6 @@ export function CursosContent({
 
       <FadeIn delay={100}>
         <FilterBar
-          className="max-w-full xl:max-w-full"
           hasActiveFilters={nameFilter !== ''}
           nameFilter={{ onChange: setNameFilter, value: nameFilter }}
           onClear={() => setNameFilter('')}

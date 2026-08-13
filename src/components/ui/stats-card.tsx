@@ -31,16 +31,6 @@ const iconVariants = {
   violet: 'text-violet-600 dark:text-violet-400',
 } as const
 
-// Compact variant for inline stat cards (like in calendarios)
-interface StatsCardCompactProps {
-  className?: string
-  icon: LucideIcon
-  title: string
-  tooltip?: string
-  value: number | string
-  variant?: keyof typeof colorVariants
-}
-
 interface StatsCardProps {
   className?: string
   description?: string
@@ -95,46 +85,6 @@ export function StatsCard({
         </div>
         {description && <p className="text-muted-foreground text-[11px]">{description}</p>}
       </CardContent>
-    </Card>
-  )
-}
-
-export function StatsCardCompact({
-  className,
-  icon: Icon,
-  title,
-  tooltip,
-  value,
-  variant = 'default',
-}: StatsCardCompactProps) {
-  const iconElement = (
-    <div className={cn('rounded-lg p-2', bgVariants[variant])}>
-      <Icon className={cn('size-5', iconVariants[variant])} />
-    </div>
-  )
-
-  return (
-    <Card className={cn(className)}>
-      <div className="flex items-center gap-3 p-4">
-        {tooltip ? (
-          <TooltipProvider delayDuration={300}>
-            <Tooltip>
-              <TooltipTrigger asChild>{iconElement}</TooltipTrigger>
-              <TooltipContent className="max-w-56 text-xs" side="top">
-                {tooltip}
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        ) : (
-          iconElement
-        )}
-        <div>
-          <p className="text-muted-foreground text-xs font-medium">{title}</p>
-          <p className={cn('text-2xl font-bold', colorVariants[variant])}>
-            {formatNumberOrString(value)}
-          </p>
-        </div>
-      </div>
     </Card>
   )
 }

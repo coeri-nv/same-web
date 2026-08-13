@@ -361,7 +361,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
             variant="amber"
           />
           <StatsCard
-            description={`${formatNumber(stats.integralizados)} matrícula${stats.integralizados !== 1 ? 's' : ''} integralizada${stats.integralizados !== 1 ? 's' : ''}`}
+            description={`${formatPercent(stats.integralizados, stats.totalMatriculas)} das matrículas`}
             icon={GraduationCap}
             title="Integralizados"
             tooltip="Matrículas com situação Integralizado em fase escolar"

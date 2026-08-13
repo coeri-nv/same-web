@@ -31,17 +31,18 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 
 const formSchema = z
   .object({
-    duracao_semestres: z.coerce.number().min(1, 'Prazo normal é obrigatório'),
-    limite_maximo_semestres: z.coerce.number().min(1, 'Prazo limite é obrigatório'),
+    duracao_semestres: z.coerce
+      .number()
+      .min(1, 'Prazo normal é obrigatório')
+      .max(20, 'Prazo normal máximo: 20 semestres'),
+    limite_maximo_semestres: z.coerce
+      .number()
+      .min(1, 'Prazo limite é obrigatório')
+      .max(40, 'Prazo limite máximo: 40 semestres'),
   })
-  .superRefine((data, ctx) => {
-    if (data.limite_maximo_semestres <= data.duracao_semestres) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Prazo limite deve ser maior que o prazo normal',
-        path: ['limite_maximo_semestres'],
-      })
-    }
+  .refine((data) => data.limite_maximo_semestres > data.duracao_semestres, {
+    message: 'Prazo limite deve ser maior que o prazo normal',
+    path: ['limite_maximo_semestres'],
   })
 
 interface EditCursoDialogProps {
@@ -107,7 +108,7 @@ export function EditCursoDialog({ curso, onSave }: EditCursoDialogProps) {
         </DialogHeader>
 
         <Form {...form}>
-          <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
+          <form className="space-y-4" noValidate onSubmit={form.handleSubmit(onSubmit)}>
             {/* Read-only fields */}
             <div className="grid grid-cols-2 gap-4">
               <FormItem>
@@ -144,7 +145,14 @@ export function EditCursoDialog({ curso, onSave }: EditCursoDialogProps) {
                   <FormItem>
                     <FormLabel>Prazo Normal (semestres)</FormLabel>
                     <FormControl>
-                      <Input placeholder="Ex: 6" type="number" {...field} />
+                      <Input
+                        disabled={isPending}
+                        max={20}
+                        min={1}
+                        placeholder="Ex: 6"
+                        type="number"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -158,7 +166,14 @@ export function EditCursoDialog({ curso, onSave }: EditCursoDialogProps) {
                   <FormItem>
                     <FormLabel>Prazo Limite (semestres)</FormLabel>
                     <FormControl>
-                      <Input placeholder="Ex: 12" type="number" {...field} />
+                      <Input
+                        disabled={isPending}
+                        max={40}
+                        min={1}
+                        placeholder="Ex: 12"
+                        type="number"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

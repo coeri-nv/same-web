@@ -83,29 +83,8 @@ export function FilterBar({
     return courseFilter?.options ?? []
   }, [courseFilter?.options])
 
-  // Compute visible filter count for grid layout
-  const filterCount =
-    (nameFilter ? 1 : 0) +
-    (courseFilter ? 1 : 0) +
-    (periodFilter ? 1 : 0) +
-    (customFilters?.length ?? 0) +
-    (extraFilters ? 1 : 0) +
-    (onClear && hasActiveFilters ? 1 : 0)
-
   return (
-    <div
-      className={cn(
-        'grid grid-cols-1 gap-3 sm:grid-cols-2',
-        filterCount >= 3 && 'xl:grid-cols-4',
-        nameFilter &&
-          !courseFilter &&
-          !periodFilter &&
-          (customFilters?.length ?? 0) === 0 &&
-          !extraFilters &&
-          'xl:max-w-sm',
-        className,
-      )}
-    >
+    <div className={cn('grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4', className)}>
       {/* Nome filter */}
       {nameFilter && (
         <div className="flex min-w-0 flex-col gap-1.5">
@@ -125,7 +104,7 @@ export function FilterBar({
             </TooltipProvider>
           </div>
           <Input
-            className="h-9 text-sm"
+            className="h-10 text-sm"
             onChange={(e) => nameFilter.onChange(e.target.value)}
             placeholder="Buscar por nome..."
             value={nameFilter.value}

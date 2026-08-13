@@ -148,7 +148,7 @@ export function EditSemestreDialog({ onSave, semestre }: EditSemestreDialogProps
         </DialogHeader>
 
         <Form {...form}>
-          <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
+          <form className="space-y-4" noValidate onSubmit={form.handleSubmit(onSubmit)}>
             <FormField
               control={form.control}
               name="nome"

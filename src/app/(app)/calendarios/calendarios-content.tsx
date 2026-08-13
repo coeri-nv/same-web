@@ -16,7 +16,7 @@ import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { PageHeader } from '@/components/ui/page-header'
 import { Separator } from '@/components/ui/separator'
-import { StatsCardCompact } from '@/components/ui/stats-card'
+import { StatsCard } from '@/components/ui/stats-card'
 import { useApiCalendarios } from '@/hooks/use-api-calendarios'
 import { useExport } from '@/hooks/use-export'
 import {
@@ -26,7 +26,7 @@ import {
 } from '@/lib/actions/calendarios'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { showApiErrorToast } from '@/lib/toast-errors'
-import { cn } from '@/lib/utils'
+import { cn, formatNumber, formatPercent } from '@/lib/utils'
 
 interface CalendariosContentProps {
   fetchError?: boolean
@@ -219,27 +219,31 @@ export function CalendariosContent({ fetchError, initialCalendarios }: Calendari
       {/* Stats cards */}
       <FadeIn delay={50}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatsCardCompact
+          <StatsCard
+            description={`${formatNumber(total)} semestre${total !== 1 ? 's' : ''} no calendário`}
             icon={CalendarRange}
             title="Total"
             tooltip="Total de semestres no calendário acadêmico"
             value={total}
           />
-          <StatsCardCompact
+          <StatsCard
+            description={`${formatPercent(activeCount, total)} dos semestres`}
             icon={CalendarRange}
             title="Em Andamento"
             tooltip="Semestres em andamento atualmente"
             value={activeCount}
             variant="emerald"
           />
-          <StatsCardCompact
+          <StatsCard
+            description={`${formatPercent(upcomingCount, total)} dos semestres`}
             icon={CalendarRange}
             title="Futuros"
             tooltip="Semestres futuros ainda não iniciados"
             value={upcomingCount}
             variant="blue"
           />
-          <StatsCardCompact
+          <StatsCard
+            description={`${formatPercent(pastCount, total)} dos semestres`}
             icon={CalendarRange}
             title="Encerrados"
             tooltip="Semestres já encerrados"

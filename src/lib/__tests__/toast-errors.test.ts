@@ -19,7 +19,7 @@ function toastArgs(): [string, ToastOptions] {
 
 const validationError: ApiError = {
   code: 'VALIDATION_ERROR',
-  details: [{ field: 'nome', message: 'Nome é obrigatório', problem: 'required', value: '' }],
+  details: [{ field: 'nome', message: 'required', problem: 'Nome é obrigatório', value: '' }],
   message: 'Dados inválidos',
   statusCode: 422,
 }
@@ -57,11 +57,11 @@ describe('handleApiError', () => {
     const error: ApiError = {
       code: 'VALIDATION_ERROR',
       details: [
-        { field: 'a', message: 'A', problem: 'p', value: '' },
-        { field: 'b', message: 'B', problem: 'p', value: '' },
-        { field: 'c', message: 'C', problem: 'p', value: '' },
-        { field: 'd', message: 'D', problem: 'p', value: '' },
-        { field: 'e', message: 'E', problem: 'p', value: '' },
+        { field: 'a', message: 'raw a', problem: 'A', value: '' },
+        { field: 'b', message: 'raw b', problem: 'B', value: '' },
+        { field: 'c', message: 'raw c', problem: 'C', value: '' },
+        { field: 'd', message: 'raw d', problem: 'D', value: '' },
+        { field: 'e', message: 'raw e', problem: 'E', value: '' },
       ],
       message: 'Erro',
       statusCode: 422,

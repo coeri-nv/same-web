@@ -94,7 +94,7 @@ export function handleApiError(
     if (formatted.details.length > 0) {
       const shownDetails = formatted.details.slice(0, 3)
       for (const d of shownDetails) {
-        detailLines.push(`${d.field}: ${d.message || d.problem}`)
+        detailLines.push(`${d.field}: ${d.problem || d.message}`)
       }
       if (formatted.details.length > 3) {
         detailLines.push(`... e mais ${formatted.details.length - 3} erro(s)`)

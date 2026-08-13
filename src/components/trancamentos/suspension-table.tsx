@@ -24,7 +24,7 @@ import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FallbackIndicator } from '@/components/ui/fallback-indicator'
 import { FilterBar } from '@/components/ui/filter-bar'
-import { StatsCardCompact } from '@/components/ui/stats-card'
+import { StatsCard } from '@/components/ui/stats-card'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { ViewStudentButton } from '@/components/ui/view-student-button'
 import { useExport } from '@/hooks/use-export'
@@ -35,7 +35,14 @@ import {
   TOOLTIP_FALLBACK_TRANCAMENTO,
   TOOLTIP_TOLERANCIA_TRANCAMENTO,
 } from '@/lib/fallback-messages'
-import { cn, flattenStudentVinculos, formatDate, formatDays } from '@/lib/utils'
+import {
+  cn,
+  flattenStudentVinculos,
+  formatDate,
+  formatDays,
+  formatNumber,
+  formatPercent,
+} from '@/lib/utils'
 
 const EXPIRING_SOON_DAYS = 30
 const FALLBACK_TRANCAMENTO_MONTHS = 12 // 2 semestres estimados como fallback
@@ -451,27 +458,31 @@ export function SuspensionTable({
       {/* Stats Cards */}
       <FadeIn delay={50}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatsCardCompact
+          <StatsCard
+            description={`${formatNumber(stats.total)} trancamento${stats.total !== 1 ? 's' : ''} no período`}
             icon={Clock}
             title="Total"
             tooltip="Total de trancamentos ativos no período"
             value={stats.total}
           />
-          <StatsCardCompact
+          <StatsCard
+            description={`${formatPercent(stats.active, stats.total)} dos trancamentos`}
             icon={CheckCircle2}
             title="Ativos"
             tooltip="Trancamentos dentro do prazo regular"
             value={stats.active}
             variant="emerald"
           />
-          <StatsCardCompact
+          <StatsCard
+            description={`${formatPercent(stats.expiring, stats.total)} dos trancamentos`}
             icon={AlertTriangle}
             title="Expirando"
             tooltip="Trancamentos próximos do vencimento (até 30 dias restantes)"
             value={stats.expiring}
             variant="amber"
           />
-          <StatsCardCompact
+          <StatsCard
+            description={`${formatPercent(stats.expired, stats.total)} dos trancamentos`}
             icon={Ban}
             title="Expirados"
             tooltip="Trancamentos com prazo já vencido"

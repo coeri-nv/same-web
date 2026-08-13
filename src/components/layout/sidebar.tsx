@@ -22,7 +22,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Kbd, KbdGroup } from '@/components/ui/kbd'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { routes } from '@/config/routes'
@@ -75,12 +74,8 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const [searchQuery, setSearchQuery] = useState('')
   const isImporting = useImportBlockStore((state) => state.isImporting)
   const searchInputRef = useRef<HTMLInputElement>(null)
-  const isMac = useMemo(
-    () => typeof navigator !== 'undefined' && navigator.platform.toLowerCase().includes('mac'),
-    [],
-  )
 
-  // Desktop collapse: stays closed as an icon rail; expand only via toggle/Ctrl+K/search
+  // Desktop collapse: stays closed as an icon rail; expand only via toggle/search
   const isCollapsed = useSidebarStore((state) => state.isCollapsed)
   const isRail = isCollapsed
 
@@ -90,14 +85,6 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
         e.preventDefault()
         useSidebarStore.getState().toggleCollapsed()
-        return
-      }
-
-      // Focus the search input with Ctrl/Cmd+K (expanding the sidebar first if needed)
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        useSidebarStore.getState().setCollapsed(false)
-        requestAnimationFrame(() => searchInputRef.current?.focus())
       }
     }
 
@@ -123,16 +110,17 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
 
   return (
     <>
-      {isOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] lg:hidden"
-          onClick={onClose}
-        />
-      )}
+      <div
+        className={cn(
+          'fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] transition-opacity duration-300 lg:hidden',
+          isOpen ? 'opacity-100' : 'pointer-events-none opacity-0',
+        )}
+        onClick={onClose}
+      />
 
       <aside
         className={cn(
-          'bg-sidebar fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r backdrop-blur-sm transition-[width,transform] duration-300',
+          'bg-sidebar fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r backdrop-blur-sm transition-[width,transform,translate] duration-300',
           'lg:sticky lg:top-0 lg:h-screen',
           isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
           isRail ? 'lg:w-16' : 'lg:w-64',
@@ -167,28 +155,12 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             <div className="relative">
               <Search className="text-sidebar-foreground/40 pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
               <Input
-                className="bg-sidebar-foreground/5 border-sidebar-foreground/10 placeholder:text-sidebar-foreground/40 focus-visible:ring-sidebar-foreground/20 h-9 rounded-xl pr-14 pl-9 text-sm"
+                className="bg-sidebar-foreground/5 border-sidebar-foreground/10 placeholder:text-sidebar-foreground/40 focus-visible:ring-sidebar-foreground/20 h-9 rounded-xl pr-9 pl-9 text-sm"
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar links…"
                 ref={searchInputRef}
                 value={searchQuery}
               />
-              <KbdGroup className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 sm:flex">
-                {isMac ? (
-                  <>
-                    <Kbd className="text-sidebar-foreground/30 bg-transparent text-[10px] leading-none">
-                      ⌘
-                    </Kbd>
-                    <Kbd className="text-sidebar-foreground/30 bg-transparent text-[10px] leading-none">
-                      K
-                    </Kbd>
-                  </>
-                ) : (
-                  <Kbd className="text-sidebar-foreground/30 bg-transparent text-[10px] leading-none">
-                    Ctrl+K
-                  </Kbd>
-                )}
-              </KbdGroup>
             </div>
           </div>
 
