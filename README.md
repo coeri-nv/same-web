@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🖥️ SAME Web
+# 🖥️ SAME WEB
 
 **Sistema de Acompanhamento e Monitoramento Estudantil**
 
@@ -136,7 +136,7 @@ app/(app)/estudantes/
 
 - [Node.js](https://nodejs.org) ≥ 20.9.0
 - [pnpm](https://pnpm.io) (gerenciador de pacotes)
-- [SAME API](../same-api) rodando (backend em `http://localhost:3001` no dev)
+- [SAME API](https://github.com/cerelnv/same-api) rodando (backend em `http://localhost:3001` no dev)
 
 ### 1. Clone e instale
 
@@ -161,11 +161,12 @@ BACKEND_API_URL=http://localhost:3001
 
 #### 📋 Referência das variáveis
 
-| Variável | Obrigatória | Onde é lida | Descrição |
-| :---------------- | :---------- | :------------ | :---------------------------------------------------------------------------- || `BACKEND_API_URL` | ✅ Sim | runtime | URL base da API SAME. Dev: `http://localhost:3001` · Produção: `8081` via PM2 (ou a URL real, se o backend estiver em outra hospedagem) |
-| `PORT` | ❌ Não | `next start` | Porta do frontend (dev: `3000` · produção: `8080` via PM2) |
-| `NODE_ENV` | ❌ Não | build/runtime | `development`, `production` ou `test` |
-| `HOSTNAME` | ❌ Não | `next start` | Interface de escuta (produção: `0.0.0.0`) |
+| Variável          | Obrigatória | Onde é lida   | Descrição                                                                                                                               |
+| :---------------- | :---------- | :------------ | :-------------------------------------------------------------------------------------------------------------------------------------- |
+| `BACKEND_API_URL` | ✅ Sim      | runtime       | URL base da API SAME. Dev: `http://localhost:3001` · Produção: `8081` via PM2 (ou a URL real, se o backend estiver em outra hospedagem) |
+| `PORT`            | ❌ Não      | `next start`  | Porta do frontend (dev: `3000` · produção: `8080` via PM2)                                                                              |
+| `NODE_ENV`        | ❌ Não      | build/runtime | `development`, `production` ou `test`                                                                                                   |
+| `HOSTNAME`        | ❌ Não      | `next start`  | Interface de escuta (produção: `0.0.0.0`)                                                                                               |
 
 > 💡 **Dica:** a única variável usada pelo código é `BACKEND_API_URL` (e `NODE_ENV`). `PORT`/`HOSTNAME` são lidas pelo próprio Next.js. Em produção o PM2 injeta todas elas — **não** defina `BACKEND_API_URL` como variável de ambiente global do sistema.
 

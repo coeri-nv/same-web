@@ -797,132 +797,157 @@ export function FrequenciasImportContent() {
             />
           ) : (
             /* ── Normal / idle state ── */
-            <div
-              className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-12 transition-colors ${dropZoneBorder}`}
-              onClick={!selectedFile ? openFilePicker : undefined}
-              onDragLeave={handleDragLeave}
-              onDragOver={handleDragOver}
-              onDrop={handleDrop}
-              role="button"
-              tabIndex={0}
-            >
-              <div className="bg-primary/10 mb-4 flex h-12 w-12 items-center justify-center rounded-full">
-                <Upload className="text-primary h-6 w-6" />
-              </div>
+            <>
+              <div
+                className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-12 transition-colors ${dropZoneBorder}`}
+                onClick={!selectedFile ? openFilePicker : undefined}
+                onDragLeave={handleDragLeave}
+                onDragOver={handleDragOver}
+                onDrop={handleDrop}
+                role="button"
+                tabIndex={0}
+              >
+                <div className="bg-primary/10 mb-4 flex h-12 w-12 items-center justify-center rounded-full">
+                  <Upload className="text-primary h-6 w-6" />
+                </div>
 
-              {selectedFile ? (
-                /* ── File selected state ── */
-                <>
-                  <div className="mb-3 flex items-center gap-2">
-                    <FileSpreadsheet className="text-primary size-5" />
-                    <span className="text-sm font-medium">{selectedFile.name}</span>
-                    <span className="text-muted-foreground text-xs">
-                      ({formatFileSize(selectedFile.size)})
-                    </span>
-                  </div>
-
-                  <div className="bg-muted/30 mb-4 flex items-center gap-4 rounded-md px-4 py-2">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
-                        Registros
-                      </span>
-                      <span className="text-sm font-semibold tabular-nums">
-                        {totalRows.toLocaleString('pt-BR')}
+                {selectedFile ? (
+                  /* ── File selected state ── */
+                  <>
+                    <div className="mb-3 flex items-center gap-2">
+                      <FileSpreadsheet className="text-primary size-5" />
+                      <span className="text-sm font-medium">{selectedFile.name}</span>
+                      <span className="text-muted-foreground text-xs">
+                        ({formatFileSize(selectedFile.size)})
                       </span>
                     </div>
-                    <div className="bg-muted-foreground/20 h-4 w-px" />
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
-                        Colunas
-                      </span>
-                      <span className="text-sm font-semibold tabular-nums">
-                        {REQUIRED_COLUMNS.length}
-                      </span>
+
+                    <div className="bg-muted/30 mb-4 flex items-center gap-4 rounded-md px-4 py-2">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
+                          Registros
+                        </span>
+                        <span className="text-sm font-semibold tabular-nums">
+                          {totalRows.toLocaleString('pt-BR')}
+                        </span>
+                      </div>
+                      <div className="bg-muted-foreground/20 h-4 w-px" />
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
+                          Colunas
+                        </span>
+                        <span className="text-sm font-semibold tabular-nums">
+                          {REQUIRED_COLUMNS.length}
+                        </span>
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="flex items-center gap-2">
-                    <AlertDialog
-                      onOpenChange={(nextOpen) => {
-                        // Keep the dialog open while the import is running
-                        if (!nextOpen && isUploading) return
-                        setConfirmOpen(nextOpen)
-                      }}
-                      open={confirmOpen}
-                    >
-                      <AlertDialogTrigger asChild>
-                        <Button className="gap-2 text-xs" size="sm">
-                          <Upload className="size-3.5" />
-                          Importar {selectedFile.name}
-                        </Button>
-                      </AlertDialogTrigger>
-
-                      <AlertDialogContent size="sm">
-                        <AlertDialogHeader>
-                          <AlertDialogMedia>
-                            <AlertTriangle className="text-destructive size-8" />
-                          </AlertDialogMedia>
-                          <AlertDialogTitle>Confirmar Importação</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            É recomendado atualizar a importação de <strong>matrículas</strong>{' '}
-                            antes de continuar. Esta ação{' '}
-                            <strong>apagará todas as frequências existentes</strong>. Deseja
-                            realmente continuar?
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel disabled={isUploading} size="sm">
-                            Cancelar
-                          </AlertDialogCancel>
-                          <Button
-                            disabled={isUploading}
-                            onClick={handleConfirmImport}
-                            size="sm"
-                            type="button"
-                            variant="destructive"
-                          >
-                            {isUploading ? (
-                              <>
-                                <Loader2 className="size-3.5 animate-spin" />
-                                Importando…
-                              </>
-                            ) : (
-                              'Iniciar'
-                            )}
+                    <div className="flex items-center gap-2">
+                      <AlertDialog
+                        onOpenChange={(nextOpen) => {
+                          // Keep the dialog open while the import is running
+                          if (!nextOpen && isUploading) return
+                          setConfirmOpen(nextOpen)
+                        }}
+                        open={confirmOpen}
+                      >
+                        <AlertDialogTrigger asChild>
+                          <Button className="gap-2 text-xs" size="sm">
+                            <Upload className="size-3.5" />
+                            Importar {selectedFile.name}
                           </Button>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
+                        </AlertDialogTrigger>
+
+                        <AlertDialogContent size="sm">
+                          <AlertDialogHeader>
+                            <AlertDialogMedia>
+                              <AlertTriangle className="text-destructive size-8" />
+                            </AlertDialogMedia>
+                            <AlertDialogTitle>Confirmar Importação</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              É recomendado atualizar a importação de <strong>matrículas</strong>{' '}
+                              antes de continuar. Esta ação{' '}
+                              <strong>apagará todas as frequências existentes</strong>. Deseja
+                              realmente continuar?
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel disabled={isUploading} size="sm">
+                              Cancelar
+                            </AlertDialogCancel>
+                            <Button
+                              disabled={isUploading}
+                              onClick={handleConfirmImport}
+                              size="sm"
+                              type="button"
+                              variant="destructive"
+                            >
+                              {isUploading ? (
+                                <>
+                                  <Loader2 className="size-3.5 animate-spin" />
+                                  Importando…
+                                </>
+                              ) : (
+                                'Iniciar'
+                              )}
+                            </Button>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+
+                      <Button
+                        className="gap-1.5 text-xs"
+                        onClick={clearSelectedFile}
+                        size="sm"
+                        variant="ghost"
+                      >
+                        <X className="size-3" />
+                        Remover
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  /* ── No file selected state ── */
+                  <>
+                    <p className="mb-1 text-sm font-medium">
+                      Arraste o relatório de frequências aqui
+                    </p>
+                    <p className="text-muted-foreground mb-4 text-xs">ou clique para selecionar</p>
+                    <p className="text-muted-foreground mb-4 text-xs">
+                      Formatos aceitos: .xlsx (máx. {formatFileSize(MAX_FILE_SIZE)})
+                    </p>
 
                     <Button
-                      className="gap-1.5 text-xs"
-                      onClick={clearSelectedFile}
+                      className="pointer-events-none gap-2 text-xs"
                       size="sm"
-                      variant="ghost"
+                      variant="outline"
                     >
-                      <X className="size-3" />
-                      Remover
+                      <FileSpreadsheet className="size-3.5" />
+                      Selecionar Arquivo .xlsx
                     </Button>
-                  </div>
-                </>
-              ) : (
-                /* ── No file selected state ── */
-                <>
-                  <p className="mb-1 text-sm font-medium">
-                    Arraste o relatório de frequências aqui
-                  </p>
-                  <p className="text-muted-foreground mb-4 text-xs">ou clique para selecionar</p>
-                  <p className="text-muted-foreground mb-4 text-xs">
-                    Formatos aceitos: .xlsx (máx. {formatFileSize(MAX_FILE_SIZE)})
-                  </p>
+                  </>
+                )}
+              </div>
 
-                  <Button className="pointer-events-none gap-2 text-xs" size="sm" variant="outline">
-                    <FileSpreadsheet className="size-3.5" />
-                    Selecionar Arquivo .xlsx
-                  </Button>
-                </>
+              {!selectedFile && (
+                <div className="bg-muted/30 mt-4 rounded-lg border p-4">
+                  <p className="text-muted-foreground mb-2 flex items-center gap-1.5 text-[11px] font-medium tracking-wider uppercase">
+                    <Columns className="size-3.5" />
+                    Colunas obrigatórias no relatório ({REQUIRED_COLUMNS.length})
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {REQUIRED_COLUMNS.map((column) => (
+                      <span
+                        className="bg-background text-muted-foreground rounded-md border px-2 py-1 font-mono text-[11px]"
+                        key={column}
+                      >
+                        {column}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               )}
-            </div>
+            </>
           )}
         </CardContent>
       </Card>
