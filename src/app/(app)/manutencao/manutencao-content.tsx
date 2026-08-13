@@ -8,7 +8,6 @@ import { ManutencaoFeedbackDialog } from '@/components/manutencao/manutencao-fee
 import { ObservationCard } from '@/components/observation-card'
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -191,7 +190,14 @@ function ActionCard({ description, icon: Icon, label, loading, onConfirm }: Acti
           </div>
         </div>
 
-        <AlertDialog onOpenChange={setOpen} open={open}>
+        <AlertDialog
+          onOpenChange={(nextOpen) => {
+            // Keep the dialog open while the operation is running
+            if (!nextOpen && loading) return
+            setOpen(nextOpen)
+          }}
+          open={open}
+        >
           <AlertDialogTrigger asChild>
             <Button className="mt-4 w-full" size="sm" variant="destructive">
               <Trash2 className="size-3.5" />
@@ -210,10 +216,11 @@ function ActionCard({ description, icon: Icon, label, loading, onConfirm }: Acti
               <AlertDialogCancel disabled={loading} onClick={() => setOpen(false)} size="sm">
                 Cancelar
               </AlertDialogCancel>
-              <AlertDialogAction
+              <Button
                 disabled={loading}
                 onClick={handleConfirm}
                 size="sm"
+                type="button"
                 variant="destructive"
               >
                 {loading ? (
@@ -224,7 +231,7 @@ function ActionCard({ description, icon: Icon, label, loading, onConfirm }: Acti
                 ) : (
                   'Confirmar'
                 )}
-              </AlertDialogAction>
+              </Button>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
@@ -272,7 +279,14 @@ function ResetActionCard({ description, icon: Icon, label, loading, onConfirm }:
           </div>
         </div>
 
-        <AlertDialog onOpenChange={setOpen} open={open}>
+        <AlertDialog
+          onOpenChange={(nextOpen) => {
+            // Keep the dialog open while the operation is running
+            if (!nextOpen && loading) return
+            setOpen(nextOpen)
+          }}
+          open={open}
+        >
           <AlertDialogTrigger asChild>
             <Button className="mt-4 w-full" size="sm" variant="destructive">
               <Trash2 className="size-3.5" />
@@ -305,10 +319,11 @@ function ResetActionCard({ description, icon: Icon, label, loading, onConfirm }:
               <AlertDialogCancel disabled={loading} onClick={handleCancel} size="sm">
                 Cancelar
               </AlertDialogCancel>
-              <AlertDialogAction
+              <Button
                 disabled={confirmText !== 'CONFIRMAR' || loading}
                 onClick={handleConfirm}
                 size="sm"
+                type="button"
                 variant="destructive"
               >
                 {loading ? (
@@ -319,7 +334,7 @@ function ResetActionCard({ description, icon: Icon, label, loading, onConfirm }:
                 ) : (
                   'Confirmar'
                 )}
-              </AlertDialogAction>
+              </Button>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>

@@ -7,7 +7,6 @@ import type { CalendarioSemestre } from '@/types'
 
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -17,6 +16,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 interface DeleteSemestreDialogProps {
@@ -40,7 +40,14 @@ export function DeleteSemestreDialog({ onConfirm, semestre }: DeleteSemestreDial
   }
 
   return (
-    <AlertDialog onOpenChange={setOpen} open={open}>
+    <AlertDialog
+      onOpenChange={(nextOpen) => {
+        // Keep the dialog open while the deletion is running
+        if (!nextOpen && isPending) return
+        setOpen(nextOpen)
+      }}
+      open={open}
+    >
       <TooltipProvider delayDuration={300}>
         <Tooltip>
           <TooltipTrigger asChild>
@@ -77,15 +84,16 @@ export function DeleteSemestreDialog({ onConfirm, semestre }: DeleteSemestreDial
           <AlertDialogCancel disabled={isPending} size="sm">
             Cancelar
           </AlertDialogCancel>
-          <AlertDialogAction
+          <Button
             disabled={isPending}
             onClick={handleConfirm}
             size="sm"
+            type="button"
             variant="destructive"
           >
             {isPending && <Loader2 className="size-4 animate-spin" />}
             {isPending ? 'Excluindo...' : 'Excluir'}
-          </AlertDialogAction>
+          </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

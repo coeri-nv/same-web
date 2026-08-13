@@ -7,7 +7,6 @@ import type { ApiCursoDTO as Curso } from '@/types/api'
 
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -17,6 +16,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 interface DeleteCursoDialogProps {
@@ -59,7 +59,18 @@ export function DeleteCursoDialog({ curso, onConfirm, studentCount = 0 }: Delete
   )
 
   return (
-    <AlertDialog onOpenChange={hasLinkedStudents ? undefined : setOpen} open={open}>
+    <AlertDialog
+      onOpenChange={
+        hasLinkedStudents
+          ? undefined
+          : (nextOpen) => {
+              // Keep the dialog open while the deletion is running
+              if (!nextOpen && isPending) return
+              setOpen(nextOpen)
+            }
+      }
+      open={open}
+    >
       <TooltipProvider delayDuration={300}>
         <Tooltip>
           <TooltipTrigger asChild>
@@ -90,15 +101,16 @@ export function DeleteCursoDialog({ curso, onConfirm, studentCount = 0 }: Delete
           <AlertDialogCancel disabled={isPending} size="sm">
             Cancelar
           </AlertDialogCancel>
-          <AlertDialogAction
+          <Button
             disabled={isPending}
             onClick={handleConfirm}
             size="sm"
+            type="button"
             variant="destructive"
           >
             {isPending && <Loader2 className="size-4 animate-spin" />}
             {isPending ? 'Excluindo...' : 'Excluir'}
-          </AlertDialogAction>
+          </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

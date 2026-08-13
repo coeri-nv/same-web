@@ -8,6 +8,7 @@ import {
   Columns,
   FileSpreadsheet,
   ListX,
+  Loader2,
   RefreshCw,
   Timer,
   Upload,
@@ -23,7 +24,6 @@ import { ImportErrorRow, StatCard } from '@/components/importacoes/import-ui'
 import { ObservationCard } from '@/components/observation-card'
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -105,6 +105,7 @@ export function FrequenciasImportContent() {
   const [showSummaryModal, setShowSummaryModal] = useState(false)
   const [importError, setImportError] = useState<ImportErrorState | null>(null)
   const [expandedGroups, setExpandedGroups] = useState(() => new Set<string>())
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
   function toggleGroup(key: string) {
     setExpandedGroups((prev) => {
@@ -394,6 +395,9 @@ export function FrequenciasImportContent() {
         message: formatted.message,
         title: formatted.title,
       })
+    } finally {
+      // Close the confirmation dialog once the operation finishes
+      setConfirmOpen(false)
     }
   }
 
@@ -838,7 +842,14 @@ export function FrequenciasImportContent() {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <AlertDialog>
+                    <AlertDialog
+                      onOpenChange={(nextOpen) => {
+                        // Keep the dialog open while the import is running
+                        if (!nextOpen && isUploading) return
+                        setConfirmOpen(nextOpen)
+                      }}
+                      open={confirmOpen}
+                    >
                       <AlertDialogTrigger asChild>
                         <Button className="gap-2 text-xs" size="sm">
                           <Upload className="size-3.5" />
@@ -860,14 +871,25 @@ export function FrequenciasImportContent() {
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                          <AlertDialogCancel size="sm">Cancelar</AlertDialogCancel>
-                          <AlertDialogAction
+                          <AlertDialogCancel disabled={isUploading} size="sm">
+                            Cancelar
+                          </AlertDialogCancel>
+                          <Button
+                            disabled={isUploading}
                             onClick={handleConfirmImport}
                             size="sm"
+                            type="button"
                             variant="destructive"
                           >
-                            Iniciar
-                          </AlertDialogAction>
+                            {isUploading ? (
+                              <>
+                                <Loader2 className="size-3.5 animate-spin" />
+                                Importando…
+                              </>
+                            ) : (
+                              'Iniciar'
+                            )}
+                          </Button>
                         </AlertDialogFooter>
                       </AlertDialogContent>
                     </AlertDialog>
