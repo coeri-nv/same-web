@@ -275,7 +275,9 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
     },
     {
       accessorKey: 'acoes',
-      cell: (row) => <ViewStudentButton studentId={row.student.id} />,
+      cell: (row) => (
+        <ViewStudentButton matriculaId={row.matricula.id} studentId={row.student.id} />
+      ),
       className: 'w-15',
       header: 'Ação',
       headerClassName: 'w-15',

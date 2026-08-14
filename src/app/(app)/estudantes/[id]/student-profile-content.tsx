@@ -18,7 +18,8 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { notFound, useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
+import { parseAsString, useQueryState } from 'nuqs'
+import { useTransition } from 'react'
 import { toast } from 'sonner'
 
 import type {
@@ -54,7 +55,10 @@ export function StudentProfileContent({
 }: StudentProfileContentProps) {
   const router = useRouter()
   const [isRetrying, startRetryTransition] = useTransition()
-  const [activeMatriculaId, setActiveMatriculaId] = useState<null | string>(null)
+  const [matriculaParam, setMatriculaParam] = useQueryState(
+    'matricula',
+    parseAsString.withDefault(''),
+  )
 
   if (fetchError) {
     return (
@@ -71,10 +75,11 @@ export function StudentProfileContent({
 
   const matriculas = student.matriculas || []
 
-  // Sync activeMatriculaId when matriculas are available
-  if (matriculas.length > 0 && activeMatriculaId === null) {
-    setActiveMatriculaId(matriculas[0].id)
-  }
+  // A matrícula ativa vem da URL (?matricula=), com fallback para a primeira
+  const activeMatriculaId =
+    matriculas.length > 0 && matriculas.some((m) => m.id === matriculaParam)
+      ? matriculaParam
+      : (matriculas[0]?.id ?? null)
 
   const activeMatricula = matriculas.find((m) => m.id === activeMatriculaId) || matriculas[0]
   const multipleMatriculas = matriculas.length > 1
@@ -207,13 +212,8 @@ export function StudentProfileContent({
         </FadeIn>
       </div>
 
-      {/* Frequências Section */}
-      <FadeIn delay={185}>
-        <StudentFrequencias frequencias={frequencias} />
-      </FadeIn>
-
       {/* Course Enrollments Section */}
-      <FadeIn delay={200}>
+      <FadeIn delay={185}>
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-sm font-medium">
@@ -258,7 +258,7 @@ export function StudentProfileContent({
             {multipleMatriculas ? (
               <Tabs
                 defaultValue={matriculas[0]?.id}
-                onValueChange={(v) => setActiveMatriculaId(v)}
+                onValueChange={(v) => setMatriculaParam(v)}
                 value={activeMatricula?.id}
               >
                 <TabsList className="no-scrollbar mb-4 w-full flex-nowrap overflow-x-auto">
@@ -305,6 +305,15 @@ export function StudentProfileContent({
             )}
           </CardContent>
         </Card>
+      </FadeIn>
+
+      {/* Frequências Section — segue a matrícula ativa selecionada nas abas acima */}
+      <FadeIn delay={200}>
+        <StudentFrequencias
+          cursoId={activeMatricula?.cursoId}
+          cursoNome={activeMatricula?.curso.nome}
+          frequencias={frequencias}
+        />
       </FadeIn>
     </div>
   )

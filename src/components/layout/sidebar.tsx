@@ -155,7 +155,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             <div className="relative">
               <Search className="text-sidebar-foreground/40 pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
               <Input
-                className="bg-sidebar-foreground/5 border-sidebar-foreground/10 placeholder:text-sidebar-foreground/40 focus-visible:ring-sidebar-foreground/20 h-9 rounded-xl pr-9 pl-9 text-sm"
+                className="bg-sidebar-foreground/5 border-sidebar-foreground/10 placeholder:text-sidebar-foreground/40 focus-visible:ring-sidebar-foreground/20 h-9 rounded-xl pr-4 pl-9 text-sm"
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar links…"
                 ref={searchInputRef}

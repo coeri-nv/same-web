@@ -28,14 +28,20 @@ interface FaixaMiniData {
 }
 
 interface StudentFrequenciasProps {
+  /** Filtra as frequências pelo curso da matrícula ativa (perfil com múltiplas matrículas) */
+  cursoId?: string
+  /** Nome do curso exibido no cabeçalho quando há filtro por curso */
+  cursoNome?: string
   frequencias: Frequencia[]
 }
 
 /**
  * Frequências section shown on the student profile page.
  * Lists the student's attendance per unidade curricular.
+ * When the student has multiple enrollments, only the frequencies of the
+ * active course (synchronized with the Matrículas tabs) are shown.
  */
-export function StudentFrequencias({ frequencias }: StudentFrequenciasProps) {
+export function StudentFrequencias({ cursoId, cursoNome, frequencias }: StudentFrequenciasProps) {
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
@@ -43,10 +49,14 @@ export function StudentFrequencias({ frequencias }: StudentFrequenciasProps) {
     setMounted(true)
   }, [])
 
+  const frequenciasDoCurso = cursoId
+    ? frequencias.filter((f) => f.cursoId === cursoId)
+    : frequencias
+
   const faixaData = useMemo<FaixaMiniData[]>(() => {
-    const total = frequencias.length
+    const total = frequenciasDoCurso.length
     return FAIXAS_FALTAS.map((faixa) => {
-      const registros = frequencias.filter((f) =>
+      const registros = frequenciasDoCurso.filter((f) =>
         percentualEmFaixaFaltas(f.percentualFaltasTotal ?? 0, faixa),
       ).length
       return {
@@ -57,16 +67,16 @@ export function StudentFrequencias({ frequencias }: StudentFrequenciasProps) {
         registros,
       }
     }).filter((item) => item.registros > 0)
-  }, [frequencias])
+  }, [frequenciasDoCurso])
 
   const stats = useMemo(() => {
-    const disciplinas = new Set(frequencias.map((f) => f.unidadeCurricular)).size
-    const reprovados = countReprovadoPorFalta(frequencias)
-    const somaFaltas = frequencias.reduce((acc, f) => acc + f.faltas, 0)
-    return { disciplinas, faltas: somaFaltas, reprovados, total: frequencias.length }
-  }, [frequencias])
+    const disciplinas = new Set(frequenciasDoCurso.map((f) => f.unidadeCurricular)).size
+    const reprovados = countReprovadoPorFalta(frequenciasDoCurso)
+    const somaFaltas = frequenciasDoCurso.reduce((acc, f) => acc + f.faltas, 0)
+    return { disciplinas, faltas: somaFaltas, reprovados, total: frequenciasDoCurso.length }
+  }, [frequenciasDoCurso])
 
-  if (frequencias.length === 0) {
+  if (frequenciasDoCurso.length === 0) {
     return (
       <Card>
         <CardHeader>
@@ -74,10 +84,15 @@ export function StudentFrequencias({ frequencias }: StudentFrequenciasProps) {
             <ListChecks className="size-4" />
             Frequências
           </CardTitle>
+          {cursoNome && <p className="text-muted-foreground text-xs">{cursoNome}</p>}
         </CardHeader>
         <CardContent>
           <EmptyState
-            description="Nenhum registro de frequência encontrado para este estudante."
+            description={
+              cursoNome
+                ? 'Nenhum registro de frequência encontrado para este curso.'
+                : 'Nenhum registro de frequência encontrado para este estudante.'
+            }
             icon={ListChecks}
             title="Sem registros de frequência"
           />
@@ -104,6 +119,7 @@ export function StudentFrequencias({ frequencias }: StudentFrequenciasProps) {
             </Tooltip>
           </TooltipProvider>
         </CardTitle>
+        {cursoNome && <p className="text-muted-foreground text-xs">{cursoNome}</p>}
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Resumo + distribuição por faixa */}
@@ -214,7 +230,7 @@ export function StudentFrequencias({ frequencias }: StudentFrequenciasProps) {
                 </tr>
               </thead>
               <tbody>
-                {frequencias.map((f) => (
+                {frequenciasDoCurso.map((f) => (
                   <tr className="border-b last:border-b-0" key={f.id}>
                     <td className="px-3 py-2 font-medium">{f.unidadeCurricular}</td>
                     <td className="px-3 py-2 font-mono">{f.classe ?? '—'}</td>

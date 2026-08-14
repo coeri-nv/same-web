@@ -103,7 +103,7 @@ export function RecentStudentsTable({ students }: RecentStudentsTableProps) {
                   />
                 </TableCell>
                 <TableCell>
-                  <ViewStudentButton studentId={row.student.id} />
+                  <ViewStudentButton matriculaId={row.vinculo.id} studentId={row.student.id} />
                 </TableCell>
               </TableRow>
             ))}

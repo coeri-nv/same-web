@@ -78,7 +78,16 @@ export function FrequenciasRanking({
     const term = search.trim().toLowerCase()
     return [...filteredFrequencias]
       .filter((f) => !term || f.estudante.nome.toLowerCase().includes(term))
-      .sort((a, b) => (b.percentualFaltasTotal ?? 0) - (a.percentualFaltasTotal ?? 0))
+      .sort((a, b) => {
+        // Critério principal: percentual de faltas acumulado (total) desc
+        const pct = (b.percentualFaltasTotal ?? 0) - (a.percentualFaltasTotal ?? 0)
+        if (pct !== 0) return pct
+        // Desempate 1: maior número de faltas brutas
+        const faltas = b.faltas - a.faltas
+        if (faltas !== 0) return faltas
+        // Desempate 2: nome do estudante (posição determinística)
+        return a.estudante.nome.localeCompare(b.estudante.nome, 'pt-BR')
+      })
       .map((registro, index) => ({
         faltas: registro.faltas,
         percentual: registro.percentualFaltasTotal ?? 0,
@@ -189,7 +198,12 @@ export function FrequenciasRanking({
     },
     {
       accessorKey: 'acoes',
-      cell: (row) => <ViewStudentButton studentId={row.registro.estudante.id} />,
+      cell: (row) => (
+        <ViewStudentButton
+          matriculaId={row.registro.matriculaId}
+          studentId={row.registro.estudante.id}
+        />
+      ),
       className: 'w-15',
       header: 'Ação',
       headerClassName: 'w-15',

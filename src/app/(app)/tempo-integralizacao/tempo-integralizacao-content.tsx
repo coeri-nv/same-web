@@ -415,7 +415,7 @@ export function TempoIntegralizacaoContent({
     },
     {
       accessorKey: 'acoes',
-      cell: (row) => <ViewStudentButton studentId={row.student.id} />,
+      cell: (row) => <ViewStudentButton matriculaId={row.vinculo.id} studentId={row.student.id} />,
       className: 'w-15',
       header: 'Ação',
       headerClassName: 'w-15',

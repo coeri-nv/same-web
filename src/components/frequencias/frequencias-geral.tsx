@@ -230,7 +230,9 @@ export function FrequenciasGeral({
     },
     {
       accessorKey: 'acoes',
-      cell: (row) => <ViewStudentButton studentId={row.estudante.id} />,
+      cell: (row) => (
+        <ViewStudentButton matriculaId={row.matriculaId} studentId={row.estudante.id} />
+      ),
       className: 'w-15',
       header: 'Ação',
       headerClassName: 'w-15',
