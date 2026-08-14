@@ -28,7 +28,7 @@ interface FaltasConfig {
  * Badge padronizado de percentual de faltas (ícone + cor + texto).
  *
  * Faixas (mesmas usadas no Ranking de Faltas):
- * - `> 25%` → "Reprovado por Falta" (vermelho) — 25% exato não reprova
+ * - `> 25%` → "Reprovado por Frequência" (vermelho) — 25% exato não reprova
  * - `10–25%` → "Atenção" (âmbar)
  * - `< 10%` → "Normal" (verde)
  *
@@ -80,7 +80,7 @@ function getFaltasConfig(percent: number): FaltasConfig {
   if (isReprovadoPorFalta(percent)) {
     return {
       icon: AlertTriangle,
-      label: 'Reprovado por Falta',
+      label: 'Reprovado por Frequência',
       style: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
     }
   }

@@ -13,7 +13,6 @@ import type {
   ApiEstudanteDTO as Student,
 } from '@/types/api'
 
-import { FaltasBadge } from '@/components/frequencias/faltas-badge'
 import { ReprovadosCell } from '@/components/frequencias/reprovados-cell'
 import { DataTable } from '@/components/ui/data-table'
 import { ExportButton } from '@/components/ui/export-button'
@@ -209,7 +208,9 @@ export function FrequenciasDisciplinas({
     },
     {
       accessorKey: 'mediaPercentualTotal',
-      cell: (row) => <FaltasBadge percent={row.mediaPercentualTotal} />,
+      cell: (row) => (
+        <span className="tabular-nums">{formatPercentValue(row.mediaPercentualTotal, 1)}</span>
+      ),
       className: 'hidden md:table-cell',
       exportFormat: 'percentage',
       exportType: 'number',
@@ -217,7 +218,7 @@ export function FrequenciasDisciplinas({
       sortable: true,
       sortValue: (row) => row.mediaPercentualTotal,
       tooltip:
-        'Média do percentual de faltas acumulado (total) dos registros da disciplina — média acima de 25% indica reprovação em massa (25% exato não reprova)',
+        'Média do percentual de faltas acumulado (total) dos registros da disciplina — indicador agregado; a reprovação por frequência é avaliada por registro (25% exato não reprova)',
     },
     {
       accessorKey: 'professores',
@@ -295,10 +296,10 @@ export function FrequenciasDisciplinas({
             variant="violet"
           />
           <StatsCard
-            description="Disciplinas reprovadas por falta no total"
+            description="Disciplinas reprovadas por frequência no total"
             icon={AlertTriangle}
-            title="Reprovados por Falta"
-            tooltip="Disciplinas (registros) reprovados por falta — percentual de faltas total acima de 25% (25% exato não reprova)"
+            title="Reprovados por Frequência"
+            tooltip="Disciplinas (registros) reprovados por frequência — percentual de faltas total acima de 25% (25% exato não reprova)"
             value={stats.reprovados}
             variant="red"
           />

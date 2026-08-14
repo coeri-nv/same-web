@@ -161,7 +161,7 @@ export function FilterBar({
                   </span>
                 </TooltipTrigger>
                 <TooltipContent className="text-xs" side="top">
-                  Filtrar pelo período de ingresso do estudante
+                  Filtrar pelo período de entrada do estudante
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>

@@ -4,7 +4,7 @@ export interface ExportColumn<T> {
   accessor: (row: T) => Date | null | number | string | undefined
   /**
    * Optional display format hint.
-   * - 'percentage': column contains percentage values; exported as plain numbers (no "%" symbol, no rounding)
+   * - 'percentage': column contains percentage values; exported as plain numbers (no "%" symbol, rounded to 2 decimals)
    */
   format?: 'percentage'
   /** Column header text */

@@ -41,11 +41,10 @@ export interface ApiFrequenciaDTO {
   /** Nullable conforme o contrato da API */
   emailInstitucional: null | string
   estudante: {
-    celular: null | string
-    email: string
+    /** Código da matrícula do estudante (vindo da matrícula vinculada) */
+    codigoMatricula: string
     id: string
     nome: string
-    nomeSocial: null | string
   }
   estudanteId: string
   faltas: number

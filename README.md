@@ -319,8 +319,6 @@ A aplicação usa **Vitest 4** com cobertura de código:
 | `pnpm test:coverage` | Relatório de cobertura     |
 | `pnpm check:ts`      | Typecheck (`tsc --noEmit`) |
 
-> ✅ Suíte com **415 testes / 26 arquivos** e cobertura de **99,4% linhas / 100% funções**.
-
 ---
 
 ## 🔧 Scripts Disponíveis

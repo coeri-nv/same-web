@@ -122,17 +122,26 @@ export function FrequenciasGeral({
   const columns: Column<Frequencia>[] = [
     {
       accessorKey: 'estudante.nome',
-      cell: (row) => (
-        <div className="min-w-0">
-          <p className="text-xs font-medium">{row.estudante.nome}</p>
-          <p className="text-muted-foreground text-[10px]">{row.emailInstitucional ?? ''}</p>
-        </div>
-      ),
-      exportAccessor: (row) => `${row.estudante.nome} (${row.emailInstitucional ?? ''})`,
+      cell: (row) => <span className="text-xs font-medium">{row.estudante.nome}</span>,
+      exportAccessor: (row) => row.estudante.nome,
       header: 'Aluno',
       sortable: true,
       sortValue: (row) => row.estudante.nome,
-      tooltip: 'Nome do estudante e e-mail institucional',
+      tooltip: 'Nome do estudante',
+    },
+    {
+      accessorKey: 'estudante.codigoMatricula',
+      cell: (row) => (
+        <span className="text-muted-foreground font-mono text-xs">
+          {row.estudante.codigoMatricula}
+        </span>
+      ),
+      className: 'hidden md:table-cell',
+      exportAccessor: (row) => row.estudante.codigoMatricula,
+      header: 'Matrícula',
+      sortable: true,
+      sortValue: (row) => row.estudante.codigoMatricula,
+      tooltip: 'Código da matrícula do estudante',
     },
     {
       accessorKey: 'unidadeCurricular',
@@ -302,7 +311,7 @@ export function FrequenciasGeral({
           <StatsCard
             description={`Disciplina${stats.acimaLimite !== 1 ? 's' : ''} acima de ${FALTAS_LIMIT_PERCENT}% de faltas acumuladas`}
             icon={AlertTriangle}
-            title="Reprovados por Falta"
+            title="Reprovados por Frequência"
             tooltip={`Disciplinas (registros) com mais de ${FALTAS_LIMIT_PERCENT}% de faltas acumuladas — reprovação por frequência (25% exato não reprova)`}
             value={stats.acimaLimite}
             variant="red"

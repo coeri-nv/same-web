@@ -11,7 +11,6 @@ import type {
   ApiEstudanteDTO as Student,
 } from '@/types/api'
 
-import { FaltasBadge } from '@/components/frequencias/faltas-badge'
 import { ReprovadosCell } from '@/components/frequencias/reprovados-cell'
 import { DataTable } from '@/components/ui/data-table'
 import { ExportButton } from '@/components/ui/export-button'
@@ -40,7 +39,7 @@ interface ProfessorData {
   mediaPercentualTotal: number
   nome: string
   registros: number
-  /** Disciplinas reprovadas por falta ministradas pelo professor */
+  /** Disciplinas reprovadas por frequência ministradas pelo professor */
   reprovados: number
 }
 
@@ -196,7 +195,9 @@ export function FrequenciasProfessores({
     },
     {
       accessorKey: 'mediaPercentualTotal',
-      cell: (row) => <FaltasBadge percent={row.mediaPercentualTotal} />,
+      cell: (row) => (
+        <span className="tabular-nums">{formatPercentValue(row.mediaPercentualTotal, 1)}</span>
+      ),
       className: 'hidden md:table-cell',
       exportFormat: 'percentage',
       exportType: 'number',
@@ -204,7 +205,7 @@ export function FrequenciasProfessores({
       sortable: true,
       sortValue: (row) => row.mediaPercentualTotal,
       tooltip:
-        'Média do percentual de faltas acumulado (total) das disciplinas do professor — média acima de 25% indica reprovação em massa (25% exato não reprova)',
+        'Média do percentual de faltas acumulado (total) das disciplinas do professor — indicador agregado; a reprovação por frequência é avaliada por registro (25% exato não reprova)',
     },
   ]
 
@@ -255,10 +256,10 @@ export function FrequenciasProfessores({
             variant="emerald"
           />
           <StatsCard
-            description="Disciplinas reprovadas por falta no total"
+            description="Disciplinas reprovadas por frequência no total"
             icon={AlertTriangle}
-            title="Reprovados por Falta"
-            tooltip="Disciplinas (registros) reprovadas por falta ministradas pelos professores — mais de 25% de faltas acumuladas (25% exato não reprova)"
+            title="Reprovados por Frequência"
+            tooltip="Disciplinas (registros) reprovadas por frequência ministradas pelos professores — mais de 25% de faltas acumuladas (25% exato não reprova)"
             value={stats.reprovados}
             variant="red"
           />

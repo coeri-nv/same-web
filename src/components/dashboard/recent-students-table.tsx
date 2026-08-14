@@ -78,6 +78,7 @@ export function RecentStudentsTable({ students }: RecentStudentsTableProps) {
           <TableHeader>
             <TableRow>
               <TableHead className="text-xs">Aluno</TableHead>
+              <TableHead className="text-xs">Matrícula</TableHead>
               <TableHead className="text-xs">Curso</TableHead>
               <TableHead className="text-xs">Situação</TableHead>
               <TableHead className="text-xs">Integralização</TableHead>
@@ -89,7 +90,11 @@ export function RecentStudentsTable({ students }: RecentStudentsTableProps) {
               <TableRow key={row.rowKey}>
                 <TableCell>
                   <p className="text-xs font-medium">{row.student.nome}</p>
-                  <p className="text-muted-foreground text-[10px]">{row.vinculo.codigoMatricula}</p>
+                </TableCell>
+                <TableCell>
+                  <span className="text-muted-foreground font-mono text-xs">
+                    {row.vinculo.codigoMatricula}
+                  </span>
                 </TableCell>
                 <TableCell className="text-muted-foreground max-w-50 truncate text-xs">
                   {row.vinculo.curso.nome}

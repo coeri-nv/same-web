@@ -94,7 +94,7 @@ export function StatsCards({ students }: StatsCardsProps) {
         description: `${formatPercent(acima75, total)} das matrículas`,
         icon: UserCheck,
         title: 'Integralização > 75%',
-        tooltip: 'Matrículas com mais de 75% das disciplinas integralizadas',
+        tooltip: 'Matrículas com 75% ou mais das disciplinas integralizadas',
         value: acima75,
         variant: 'violet' as const,
       },

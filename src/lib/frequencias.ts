@@ -9,7 +9,7 @@ import {
 /**
  * Limite de faltas para reprovação por frequência.
  *
- * Regra: o estudante é reprovado por falta quando o percentual de faltas
+ * Regra: o estudante é reprovado por frequência quando o percentual de faltas
  * acumulado (percentual_faltas_total) ULTRAPASSA 25% — 25% exato NÃO reprova.
  */
 export const FALTAS_LIMIT_PERCENT = 25
@@ -25,7 +25,7 @@ export interface FaixaFaltas {
   max: number
   /** Limite inferior (exclusivo quando `exclusiveMin` é true) */
   min: number
-  /** Nome curto do nível (ex.: "Ótima", "Reprovado por Falta") */
+  /** Nome curto do nível (ex.: "Ótima", "Reprovado por Frequência") */
   nivel: string
   situacao: FaixaSituacao
 }
@@ -37,7 +37,7 @@ export type FaixaSituacao = 'atencao' | 'normal' | 'reprovado'
  *
  * As faixas são contínuas: cada faixa começa exatamente onde a anterior termina
  * (limite inferior exclusivo), para que nenhum registro fique de fora da
- * distribuição. A faixa "Reprovado por Falta (acima de 25%)" é aberta e estrita
+ * distribuição. A faixa "Reprovado por Frequência (acima de 25%)" é aberta e estrita
  * (apenas valores acima do limite) — 25% exato permanece na faixa "Crítico (21–25%)" e NÃO reprova.
  */
 export const FAIXAS_FALTAS: FaixaFaltas[] = [
@@ -88,10 +88,10 @@ export const FAIXAS_FALTAS: FaixaFaltas[] = [
   {
     color: '#ef4444',
     exclusiveMin: true,
-    label: `Reprovado por Falta (acima de ${FALTAS_LIMIT_PERCENT}%)`,
+    label: `Reprovado por Frequência (acima de ${FALTAS_LIMIT_PERCENT}%)`,
     max: Number.POSITIVE_INFINITY,
     min: FALTAS_LIMIT_PERCENT,
-    nivel: 'Reprovado por Falta',
+    nivel: 'Reprovado por Frequência',
     situacao: 'reprovado',
   },
 ]
@@ -134,7 +134,7 @@ export function countReprovadoPorFalta(frequencias: ReadonlyArray<ApiFrequenciaD
  * Conta disciplinas reprovadas por frequência agrupadas por uma chave
  * (ex.: turma, professor, disciplina), usando a mesma regra de reprovação.
  *
- * @returns Mapa chave → quantidade de disciplinas reprovadas por falta naquele grupo.
+ * @returns Mapa chave → quantidade de disciplinas reprovadas por frequência naquele grupo.
  */
 export function countReprovadoPorFaltaPorChave<K extends string>(
   frequencias: ReadonlyArray<ApiFrequenciaDTO>,

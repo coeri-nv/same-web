@@ -11,7 +11,6 @@ import type {
   ApiEstudanteDTO as Student,
 } from '@/types/api'
 
-import { FaltasBadge } from '@/components/frequencias/faltas-badge'
 import { ReprovadosCell } from '@/components/frequencias/reprovados-cell'
 import { DataTable } from '@/components/ui/data-table'
 import { ExportButton } from '@/components/ui/export-button'
@@ -185,14 +184,16 @@ export function FrequenciasTurmas({
     },
     {
       accessorKey: 'mediaPercentualTotal',
-      cell: (row) => <FaltasBadge percent={row.mediaPercentualTotal} />,
+      cell: (row) => (
+        <span className="tabular-nums">{formatPercentValue(row.mediaPercentualTotal, 1)}</span>
+      ),
       className: 'hidden md:table-cell',
       exportFormat: 'percentage',
       exportType: 'number',
       header: 'Média % Total',
       sortable: true,
       sortValue: (row) => row.mediaPercentualTotal,
-      tooltip: `Média do percentual de faltas acumulado (total) dos registros da turma — média acima de ${FALTAS_LIMIT_PERCENT}% indica reprovação em massa (25% exato não reprova)`,
+      tooltip: `Média do percentual de faltas acumulado (total) dos registros da turma — indicador agregado; a reprovação por frequência é avaliada por registro (${FALTAS_LIMIT_PERCENT}% exato não reprova)`,
     },
   ]
 
@@ -238,15 +239,15 @@ export function FrequenciasTurmas({
             description={`Média de faltas acima de ${FALTAS_LIMIT_PERCENT}%`}
             icon={AlertTriangle}
             title="Turmas em Risco"
-            tooltip={`Turmas cuja média de faltas acumulada (total) ultrapassa ${FALTAS_LIMIT_PERCENT}% — indica que boa parte dos registros já está reprovada por frequência (25% exato não reprova)`}
+            tooltip={`Turmas cuja média de faltas acumulada (total) ultrapassa ${FALTAS_LIMIT_PERCENT}% — indicador agregado; a reprovação por frequência é avaliada por registro (25% exato não reprova)`}
             value={stats.turmasRisco}
             variant="amber"
           />
           <StatsCard
-            description="Disciplinas reprovadas por falta no total"
+            description="Disciplinas reprovadas por frequência no total"
             icon={AlertTriangle}
-            title="Reprovados por Falta"
-            tooltip={`Total de disciplinas (registros) reprovadas por falta em todas as turmas — mais de ${FALTAS_LIMIT_PERCENT}% de faltas acumuladas (25% exato não reprova)`}
+            title="Reprovados por Frequência"
+            tooltip={`Total de disciplinas (registros) reprovadas por frequência em todas as turmas — mais de ${FALTAS_LIMIT_PERCENT}% de faltas acumuladas (25% exato não reprova)`}
             value={stats.reprovados}
             variant="red"
           />

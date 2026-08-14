@@ -302,10 +302,7 @@ export function RiscoPrazoContent({
       accessorKey: 'student.nome',
       cell: (row) => (
         <div className="flex items-center gap-2">
-          <div className="min-w-0">
-            <p className="text-xs font-medium">{row.student.nome}</p>
-            <p className="text-muted-foreground text-[10px]">{row.vinculo.codigoMatricula}</p>
-          </div>{' '}
+          <span className="text-xs font-medium">{row.student.nome}</span>
           {(row.usedFallback || row.usedTolerance) && (
             <FallbackIndicator
               tooltip={row.usedFallback ? TOOLTIP_FALLBACK_MATRICULA : TOOLTIP_TOLERANCIA_MATRICULA}
@@ -313,11 +310,25 @@ export function RiscoPrazoContent({
           )}
         </div>
       ),
-      exportAccessor: (row) => `${row.student.nome} (${row.vinculo.codigoMatricula})`,
+      exportAccessor: (row) => row.student.nome,
       header: 'Aluno',
       sortable: true,
       sortValue: (row) => row.student.nome,
-      tooltip: 'Nome do estudante e código da matrícula',
+      tooltip: 'Nome do estudante',
+    },
+    {
+      accessorKey: 'vinculo.codigoMatricula',
+      cell: (row) => (
+        <span className="text-muted-foreground font-mono text-xs">
+          {row.vinculo.codigoMatricula}
+        </span>
+      ),
+      className: 'hidden md:table-cell',
+      exportAccessor: (row) => row.vinculo.codigoMatricula,
+      header: 'Matrícula',
+      sortable: true,
+      sortValue: (row) => row.vinculo.codigoMatricula,
+      tooltip: 'Código da matrícula do estudante',
     },
     {
       accessorKey: 'vinculo.curso.nome',

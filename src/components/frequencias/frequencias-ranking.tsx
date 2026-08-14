@@ -127,17 +127,40 @@ export function FrequenciasRanking({
     },
     {
       accessorKey: 'registro.estudante.nome',
-      cell: (row) => (
-        <div className="min-w-0">
-          <p className="text-xs font-medium">{row.registro.estudante.nome}</p>
-          <p className="text-muted-foreground text-[10px]">{row.registro.unidadeCurricular}</p>
-        </div>
-      ),
-      exportAccessor: (row) => `${row.registro.estudante.nome} (${row.registro.unidadeCurricular})`,
-      header: 'Aluno / Disciplina',
+      cell: (row) => <span className="text-xs font-medium">{row.registro.estudante.nome}</span>,
+      exportAccessor: (row) => row.registro.estudante.nome,
+      header: 'Aluno',
       sortable: true,
       sortValue: (row) => row.registro.estudante.nome,
-      tooltip: 'Estudante e unidade curricular do registro',
+      tooltip: 'Nome do estudante',
+    },
+    {
+      accessorKey: 'registro.estudante.codigoMatricula',
+      cell: (row) => (
+        <span className="text-muted-foreground font-mono text-xs">
+          {row.registro.estudante.codigoMatricula}
+        </span>
+      ),
+      className: 'hidden md:table-cell',
+      exportAccessor: (row) => row.registro.estudante.codigoMatricula,
+      header: 'Matrícula',
+      sortable: true,
+      sortValue: (row) => row.registro.estudante.codigoMatricula,
+      tooltip: 'Código da matrícula do estudante',
+    },
+    {
+      accessorKey: 'registro.unidadeCurricular',
+      cell: (row) => (
+        <span className="text-muted-foreground max-w-40 truncate text-xs">
+          {row.registro.unidadeCurricular}
+        </span>
+      ),
+      className: 'hidden sm:table-cell',
+      exportAccessor: (row) => row.registro.unidadeCurricular,
+      header: 'Disciplina',
+      sortable: true,
+      sortValue: (row) => row.registro.unidadeCurricular,
+      tooltip: 'Unidade curricular cursada pelo estudante',
     },
     {
       accessorKey: 'registro.classe',
@@ -284,8 +307,8 @@ export function FrequenciasRanking({
           <p>
             Ranking ordenado pelo <strong>percentual de faltas acumulado (total)</strong>. Acima de{' '}
             <strong>{FALTAS_LIMIT_PERCENT}%</strong> o estudante está{' '}
-            <strong>reprovado por falta</strong> — não é apenas um alerta de risco: a reprovação já
-            está configurada.
+            <strong>reprovado por frequência</strong> — não é apenas um alerta de risco: a
+            reprovação já está configurada.
           </p>
         </div>
       </FadeIn>

@@ -187,17 +187,26 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
   const columns: Column<StudentMatriculaRow>[] = [
     {
       accessorKey: 'student.nome',
-      cell: (row) => (
-        <div>
-          <p className="text-xs font-medium">{row.student.nome}</p>
-          <p className="text-muted-foreground text-[10px]">{row.matricula.codigoMatricula}</p>
-        </div>
-      ),
-      exportAccessor: (row) => `${row.student.nome} (${row.matricula.codigoMatricula})`,
+      cell: (row) => <span className="text-xs font-medium">{row.student.nome}</span>,
+      exportAccessor: (row) => row.student.nome,
       header: 'Aluno',
       sortable: true,
       sortValue: (row) => row.student.nome,
-      tooltip: 'Nome do estudante e código da matrícula',
+      tooltip: 'Nome do estudante',
+    },
+    {
+      accessorKey: 'matricula.codigoMatricula',
+      cell: (row) => (
+        <span className="text-muted-foreground font-mono text-xs">
+          {row.matricula.codigoMatricula}
+        </span>
+      ),
+      className: 'hidden md:table-cell',
+      exportAccessor: (row) => row.matricula.codigoMatricula,
+      header: 'Matrícula',
+      sortable: true,
+      sortValue: (row) => row.matricula.codigoMatricula,
+      tooltip: 'Código da matrícula do estudante',
     },
     {
       accessorKey: 'matricula.curso.nome',

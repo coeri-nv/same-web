@@ -112,9 +112,9 @@ export function FrequenciasWidget({ frequencias }: FrequenciasWidgetProps) {
             variant="violet"
           />
           <WidgetStat
-            description={`${formatNumber(stats.disciplinasReprovadas)} disciplina${stats.disciplinasReprovadas !== 1 ? 's' : ''} reprovada${stats.disciplinasReprovadas !== 1 ? 's' : ''} por falta`}
+            description={`${formatNumber(stats.disciplinasReprovadas)} disciplina${stats.disciplinasReprovadas !== 1 ? 's' : ''} reprovada${stats.disciplinasReprovadas !== 1 ? 's' : ''} por frequência`}
             icon={AlertTriangle}
-            label="Reprovados por Falta"
+            label="Reprovados por Frequência"
             value={formatNumber(stats.disciplinasReprovadas)}
             variant="red"
           />

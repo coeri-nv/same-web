@@ -82,9 +82,9 @@ export async function exportToXlsx<T>(config: ExportConfig<T>): Promise<void> {
   // 'string': text format ('@') preserves leading zeros (matrículas, códigos).
   // 'date': dd/mm/yyyy — dates are stored as Excel serial numbers, so Excel
   // sorts and filters them as real dates.
-  // Numeric and percentage columns keep the raw value with no display
-  // formatting: fractional values are shown in full (no rounding) and no "%"
-  // symbol is added (the header receives the " (%)" suffix via column-helper).
+  // Numeric columns keep the raw value with no display formatting. Percentage
+  // columns are rounded to 2 decimals (ex.: 45.543 → 45.54) and no "%" symbol
+  // is added (the header receives the " (%)" suffix via column-helper).
   if (data.length > 0) {
     for (let idx = 0; idx < columns.length; idx++) {
       const col = columns[idx]
@@ -158,8 +158,8 @@ export function formatDate(value: Date | null | number | string | undefined): st
  * - Date columns: converted to a real Excel date (UTC midnight), so the
  *   dd/mm/yyyy format displays the exact calendar day regardless of timezone.
  *   Unparseable values fall back to the original text.
- * - Percentage columns: raw number (no rounding, no "%" symbol; the header
- *   already carries the " (%)" suffix).
+ * - Percentage columns: plain number rounded to 2 decimals (no "%" symbol;
+ *   the header already carries the " (%)" suffix).
  * - Number columns: raw number; blank strings stay blank instead of becoming 0.
  */
 export function resolveCellValue<T>(

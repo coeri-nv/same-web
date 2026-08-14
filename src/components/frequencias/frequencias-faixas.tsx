@@ -61,7 +61,7 @@ const SITUACAO_CONFIG: Record<FaixaSituacao, { label: string; style: string }> =
     style: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400',
   },
   reprovado: {
-    label: 'Reprovado por Falta',
+    label: 'Reprovado por Frequência',
     style: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
   },
 }
@@ -178,7 +178,7 @@ export function FrequenciasFaixas({
       header: 'Situação',
       sortable: true,
       sortValue: (row) => row.situacao,
-      tooltip: `Faixas acima de ${FALTAS_LIMIT_PERCENT}% configuram reprovação por falta (25% exato não reprova)`,
+      tooltip: `Situação da faixa de faltas — percentuais acima de ${FALTAS_LIMIT_PERCENT}% indicam reprovação por frequência (25% exato não reprova)`,
     },
   ]
 
@@ -231,7 +231,7 @@ export function FrequenciasFaixas({
           <StatsCard
             description={`Disciplina${stats.reprovados !== 1 ? 's' : ''} acima de ${FALTAS_LIMIT_PERCENT}% de faltas acumuladas`}
             icon={AlertTriangle}
-            title="Reprovados por Falta"
+            title="Reprovados por Frequência"
             tooltip={`Disciplinas (registros) com mais de ${FALTAS_LIMIT_PERCENT}% de faltas acumuladas — reprovação por frequência (25% exato não reprova)`}
             value={stats.reprovados}
             variant="red"
