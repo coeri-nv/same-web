@@ -6,12 +6,12 @@ import { cn } from '@/lib/utils'
 
 function Table({ className, ...props }: React.ComponentProps<'table'>) {
   return (
-    <div className="relative max-h-[65vh] w-full overflow-auto" data-slot="table-container">
+    <div
+      className="bg-table dark:bg-table/60 relative max-h-[65vh] w-full overflow-auto rounded-lg"
+      data-slot="table-container"
+    >
       <table
-        className={cn(
-          'bg-table dark:bg-table/60 w-full caption-bottom overflow-hidden rounded-lg text-sm',
-          className,
-        )}
+        className={cn('w-full caption-bottom text-sm', className)}
         data-slot="table"
         {...props}
       />
@@ -75,7 +75,10 @@ function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
 function TableHeader({ className, ...props }: React.ComponentProps<'thead'>) {
   return (
     <thead
-      className={cn('bg-table dark:bg-table/60 sticky top-0 z-10 [&_tr]:border-b', className)}
+      className={cn(
+        'bg-table dark:bg-table/60 sticky top-0 z-10 rounded-t-lg [&_tr]:border-b',
+        className,
+      )}
       data-slot="table-header"
       {...props}
     />

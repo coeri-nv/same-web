@@ -11,27 +11,26 @@ export const metadata: Metadata = {
 }
 
 export default async function CursosPage() {
-  let cursos: ApiCursoDTO[] = []
-  let fetchError = false
   let studentCountMap: Record<string, number> = {}
 
   const cursosResult = await fetchCursosAction()
-
-  if (cursosResult.success) {
-    cursos = cursosResult.data
-  } else {
-    fetchError = true
-  }
+  const cursos: ApiCursoDTO[] = cursosResult.success ? cursosResult.data : []
 
   // Count how many students are linked to each course (non-critical — if it fails, delete button stays active)
-  if (!fetchError) {
+  if (cursosResult.success) {
     const enrollmentResult = await fetchEnrollmentCountsAction()
     if (enrollmentResult.success) {
       studentCountMap = enrollmentResult.data
     }
   }
 
-  return <CursosContent cursos={cursos} fetchError={fetchError} studentCountMap={studentCountMap} />
+  return (
+    <CursosContent
+      cursos={cursos}
+      initialError={cursosResult.success ? null : cursosResult.error}
+      studentCountMap={studentCountMap}
+    />
+  )
 }
 
 export const dynamic = 'force-dynamic'

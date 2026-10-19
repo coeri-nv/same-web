@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 
+import { Home, LayoutDashboard } from 'lucide-react'
 import Link from 'next/link'
 
 import { Button } from '@/components/ui/button'
@@ -41,10 +42,16 @@ export default function NotFound() {
         {/* Actions */}
         <div className="flex items-center gap-3">
           <Button asChild>
-            <Link href={routes.dashboard}>Ir para o Dashboard</Link>
+            <Link href={routes.dashboard}>
+              <LayoutDashboard className="size-4" />
+              Ir para o Dashboard
+            </Link>
           </Button>
           <Button asChild variant="outline">
-            <Link href={routes.home}>Página Inicial</Link>
+            <Link href={routes.home}>
+              <Home className="size-4" />
+              Página Inicial
+            </Link>
           </Button>
         </div>
       </div>

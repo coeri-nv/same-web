@@ -22,7 +22,7 @@ export default async function EstudanteProfilePage({
   ])
 
   if (!result.success) {
-    return <StudentProfileContent fetchError student={null} />
+    return <StudentProfileContent error={result.error} student={null} />
   }
 
   if (!result.data) {
@@ -31,9 +31,7 @@ export default async function EstudanteProfilePage({
 
   const frequencias: ApiFrequenciaDTO[] = frequenciasResult.success ? frequenciasResult.data : []
 
-  return (
-    <StudentProfileContent fetchError={false} frequencias={frequencias} student={result.data} />
-  )
+  return <StudentProfileContent error={null} frequencias={frequencias} student={result.data} />
 }
 
 export async function generateMetadata({

@@ -41,14 +41,18 @@ describe('useApiCalendarios', () => {
   })
 
   it('should reflect an initial fetch error', () => {
+    const apiError = {
+      code: 'UNAUTHORIZED' as const,
+      message: 'Não autorizado',
+      statusCode: 401,
+    }
     const { result } = renderHook(() =>
-      useApiCalendarios({ initialCalendarios: [], initialError: true }),
+      useApiCalendarios({ initialCalendarios: [], initialError: apiError }),
     )
 
     expect(result.current.error).toBe(true)
-    expect(result.current.errorMessage).toBe(
-      'Não foi possível carregar os calendários inicialmente.',
-    )
+    expect(result.current.errorDetails).toEqual(apiError)
+    expect(result.current.errorMessage).toBe('Não autorizado')
   })
 
   it('should update the data on a successful refetch', async () => {

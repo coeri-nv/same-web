@@ -1,7 +1,7 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2, Lock, Pencil } from 'lucide-react'
+import { Loader2, Lock, Pencil, Save } from 'lucide-react'
 import * as React from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -191,7 +191,11 @@ export function EditCursoDialog({ curso, onSave }: EditCursoDialogProps) {
                 Cancelar
               </Button>
               <Button disabled={isPending} type="submit">
-                {isPending && <Loader2 className="size-4 animate-spin" />}
+                {isPending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Save className="size-4" />
+                )}
                 {isPending ? 'Salvando...' : 'Salvar Alterações'}
               </Button>
             </DialogFooter>

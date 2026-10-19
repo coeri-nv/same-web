@@ -1,6 +1,6 @@
 'use client'
 
-import { RefreshCw } from 'lucide-react'
+import { LayoutDashboard, RefreshCw } from 'lucide-react'
 import Link from 'next/link'
 import { useTransition } from 'react'
 
@@ -56,7 +56,10 @@ export default function Error({
             {isPending ? 'Recarregando...' : 'Tentar novamente'}
           </Button>
           <Button asChild variant="outline">
-            <Link href={routes.dashboard}>Ir para o Dashboard</Link>
+            <Link href={routes.dashboard}>
+              <LayoutDashboard className="size-4" />
+              Ir para o Dashboard
+            </Link>
           </Button>
         </div>
       </div>

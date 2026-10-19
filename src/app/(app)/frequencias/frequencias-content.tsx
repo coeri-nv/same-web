@@ -4,6 +4,7 @@ import { BarChart3, BookOpen, GraduationCap, ListChecks, Trophy, Users } from 'l
 import { parseAsStringEnum, useQueryState } from 'nuqs'
 import { useEffect } from 'react'
 
+import type { ApiError } from '@/lib/api'
 import type {
   ApiCursoDTO as Curso,
   ApiFrequenciaDTO as Frequencia,
@@ -25,14 +26,15 @@ import { handleApiError } from '@/lib/toast-errors'
 
 interface FrequenciasContentProps {
   cursos: Curso[]
-  fetchError?: boolean
+  /** Structured API error from the initial fetch */
+  initialError?: ApiError | null
   initialFrequencias: Frequencia[]
   students: Student[]
 }
 
 export function FrequenciasContent({
   cursos,
-  fetchError,
+  initialError,
   initialFrequencias,
   students,
 }: FrequenciasContentProps) {
@@ -55,7 +57,7 @@ export function FrequenciasContent({
     frequencias,
     loading: refetching,
     refetch,
-  } = useApiFrequencias({ initialError: fetchError, initialFrequencias })
+  } = useApiFrequencias({ initialError, initialFrequencias })
 
   // Show validation errors as toasts (avoids double notifications with the ErrorBanner)
   useEffect(() => {

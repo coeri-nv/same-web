@@ -1,6 +1,6 @@
 'use client'
 
-import { BookOpen, CalendarRange, CheckCircle, Database, Hash, ListIcon } from 'lucide-react'
+import { BookOpen, CalendarRange, CheckCircle, Database, Hash, ListIcon, X } from 'lucide-react'
 
 import type { ManutencaoFeedback } from '@/lib/actions/manutencao'
 
@@ -123,6 +123,7 @@ export function ManutencaoFeedbackDialog({ data, onClose }: ManutencaoFeedbackDi
 
         <DialogFooter>
           <Button onClick={onClose} size="sm" variant="outline">
+            <X className="size-4" />
             Fechar
           </Button>
         </DialogFooter>

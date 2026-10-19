@@ -909,7 +909,10 @@ export function MatriculasImportContent() {
                                   Importando…
                                 </>
                               ) : (
-                                'Iniciar'
+                                <>
+                                  <Upload className="size-3.5" />
+                                  Iniciar
+                                </>
                               )}
                             </Button>
                           </AlertDialogFooter>

@@ -13,6 +13,7 @@ import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
+import type { ApiError } from '@/lib/api'
 import type { FiltroCascataCampo } from '@/lib/cascata'
 import type { StudentVinculoRow } from '@/lib/utils'
 import type { ApiEstudanteDTO as Student } from '@/types/api'
@@ -36,12 +37,13 @@ import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { flattenStudentVinculos, formatNumber } from '@/lib/utils'
 
 interface ConcluintesContentProps {
-  fetchError?: boolean
+  /** Structured API error from the initial fetch */
+  initialError?: ApiError | null
   students: Student[]
 }
 
 export function ConcluintesContent({
-  fetchError,
+  initialError,
   students: initialStudents,
 }: ConcluintesContentProps) {
   const {
@@ -51,7 +53,7 @@ export function ConcluintesContent({
     loading: refetching,
     refetch,
     students,
-  } = useApiStudents({ initialError: fetchError, initialStudents })
+  } = useApiStudents({ initialError, initialStudents })
   const [nameFilter, setNameFilter] = useQueryState('nome', parseAsString.withDefault(''))
   const [courseFilter, setCourseFilter] = useQueryState('curso', parseAsString.withDefault('all'))
   const [periodFilter, setPeriodFilter] = useQueryState('periodo', parseAsString.withDefault('all'))

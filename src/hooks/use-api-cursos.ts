@@ -10,8 +10,8 @@ import { fetchCursosAction } from '@/lib/actions/cursos'
 interface UseApiCursosOptions {
   /** Initial courses data (used for SSR) */
   initialCursos: Curso[]
-  /** Whether the initial fetch already had an error */
-  initialError?: boolean
+  /** Structured API error from the initial fetch (null/undefined when it succeeded) */
+  initialError?: ApiError | null
 }
 
 interface UseApiCursosReturn {
@@ -39,7 +39,7 @@ interface UseApiCursosReturn {
  * ```tsx
  * const { cursos, loading, error, refetch } = useApiCursos({
  *   initialCursos: serverData,
- *   initialError: hasError,
+ *   initialError: fetchResult.error,
  * })
  *
  * // Show error banner with refetch button
@@ -52,11 +52,9 @@ export function useApiCursos({
 }: UseApiCursosOptions): UseApiCursosReturn {
   const [cursos, setCursos] = useState<Curso[]>(initialCursos)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(initialError ?? false)
-  const [errorDetails, setErrorDetails] = useState<ApiError | null>(null)
-  const [errorMessage, setErrorMessage] = useState<null | string>(
-    initialError ? 'Não foi possível carregar os cursos inicialmente.' : null,
-  )
+  const [error, setError] = useState(initialError != null)
+  const [errorDetails, setErrorDetails] = useState<ApiError | null>(initialError ?? null)
+  const [errorMessage, setErrorMessage] = useState<null | string>(initialError?.message ?? null)
 
   const refetch = useCallback(async () => {
     setLoading(true)

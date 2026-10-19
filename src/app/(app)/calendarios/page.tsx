@@ -13,8 +13,8 @@ export default async function CalendariosPage() {
 
   return (
     <CalendariosContent
-      fetchError={!result.success}
       initialCalendarios={result.success ? result.data : []}
+      initialError={result.success ? null : result.error}
     />
   )
 }

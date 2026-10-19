@@ -34,10 +34,18 @@ describe('useApiStudents', () => {
   })
 
   it('should reflect an initial fetch error', () => {
-    const { result } = renderHook(() => useApiStudents({ initialError: true, initialStudents: [] }))
+    const apiError = {
+      code: 'UNAUTHORIZED' as const,
+      message: 'Não autorizado',
+      statusCode: 401,
+    }
+    const { result } = renderHook(() =>
+      useApiStudents({ initialError: apiError, initialStudents: [] }),
+    )
 
     expect(result.current.error).toBe(true)
-    expect(result.current.errorMessage).toBe('Não foi possível carregar os dados inicialmente.')
+    expect(result.current.errorDetails).toEqual(apiError)
+    expect(result.current.errorMessage).toBe('Não autorizado')
   })
 
   it('should update the data on a successful refetch', async () => {

@@ -11,6 +11,34 @@ export interface ApiCalendarioDTO {
   updatedAt: string
 }
 
+/** Resposta do aceite do convite (usada para o login automático). */
+export interface ApiConviteAceitoDTO {
+  email: string
+  nome: string
+}
+
+/** Resposta de criação do convite — o token é retornado apenas uma vez. */
+export interface ApiConviteCriadoDTO extends ApiConviteDTO {
+  token: string
+}
+
+export interface ApiConviteDTO {
+  createdAt: string
+  criadoPorId: string
+  email: string
+  expiresAt: string
+  id: string
+  nome: null | string
+  updatedAt: string
+  usado: boolean
+  usadoEm: null | string
+}
+
+/** Resultado da verificação de convite pendente por e-mail (rota pública). */
+export interface ApiConvitePendenteDTO {
+  email: string
+}
+
 export interface ApiCursoDTO {
   createdAt: string
   id: string
@@ -119,4 +147,15 @@ export interface ApiResponse<T> {
   message: string
   success: boolean
   total?: number
+}
+
+export interface ApiUsuarioDTO {
+  createdAt: string
+  email: string
+  emailVerified: boolean
+  id: string
+  image: null | string
+  name: string
+  role: string
+  updatedAt: string
 }

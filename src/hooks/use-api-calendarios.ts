@@ -9,7 +9,8 @@ import { fetchCalendariosAction } from '@/lib/actions/calendarios'
 
 interface UseApiCalendariosOptions {
   initialCalendarios: CalendarioSemestre[]
-  initialError?: boolean
+  /** Structured API error from the initial fetch (null/undefined when it succeeded) */
+  initialError?: ApiError | null
 }
 
 interface UseApiCalendariosReturn {
@@ -33,11 +34,9 @@ export function useApiCalendarios({
 }: UseApiCalendariosOptions): UseApiCalendariosReturn {
   const [calendarios, setCalendarios] = useState<CalendarioSemestre[]>(initialCalendarios)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(initialError ?? false)
-  const [errorDetails, setErrorDetails] = useState<ApiError | null>(null)
-  const [errorMessage, setErrorMessage] = useState<null | string>(
-    initialError ? 'Não foi possível carregar os calendários inicialmente.' : null,
-  )
+  const [error, setError] = useState(initialError != null)
+  const [errorDetails, setErrorDetails] = useState<ApiError | null>(initialError ?? null)
+  const [errorMessage, setErrorMessage] = useState<null | string>(initialError?.message ?? null)
 
   const refetch = useCallback(async () => {
     setLoading(true)

@@ -229,7 +229,10 @@ function ActionCard({ description, icon: Icon, label, loading, onConfirm }: Acti
                     Apagando…
                   </>
                 ) : (
-                  'Confirmar'
+                  <>
+                    <Trash2 className="size-3.5" />
+                    Confirmar
+                  </>
                 )}
               </Button>
             </AlertDialogFooter>
@@ -332,7 +335,10 @@ function ResetActionCard({ description, icon: Icon, label, loading, onConfirm }:
                     Apagando…
                   </>
                 ) : (
-                  'Confirmar'
+                  <>
+                    <Trash2 className="size-3.5" />
+                    Confirmar
+                  </>
                 )}
               </Button>
             </AlertDialogFooter>

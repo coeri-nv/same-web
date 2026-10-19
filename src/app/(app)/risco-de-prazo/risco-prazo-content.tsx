@@ -13,6 +13,7 @@ import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
+import type { ApiError } from '@/lib/api'
 import type { FiltroCascataCampo } from '@/lib/cascata'
 import type { CalendarioSemestre } from '@/types'
 import type {
@@ -69,15 +70,22 @@ interface PrazoRiscoInfo {
 
 interface RiscoPrazoContentProps {
   cursos: Curso[]
-  fetchError?: boolean
   initialCalendarios: CalendarioSemestre[]
+  /** Structured API error from the initial calendars fetch */
+  initialCalendariosError?: ApiError | null
+  /** Structured API error from the initial courses fetch */
+  initialCursosError?: ApiError | null
+  /** Structured API error from the initial students fetch */
+  initialStudentsError?: ApiError | null
   students: Student[]
 }
 
 export function RiscoPrazoContent({
   cursos: initialCursos,
-  fetchError,
   initialCalendarios,
+  initialCalendariosError,
+  initialCursosError,
+  initialStudentsError,
   students: initialStudents,
 }: RiscoPrazoContentProps) {
   const {
@@ -87,7 +95,7 @@ export function RiscoPrazoContent({
     loading: refetchingStudents,
     refetch: refetchStudents,
     students,
-  } = useApiStudents({ initialError: fetchError, initialStudents })
+  } = useApiStudents({ initialError: initialStudentsError, initialStudents })
 
   const {
     calendarios,
@@ -96,7 +104,7 @@ export function RiscoPrazoContent({
     errorMessage: calendariosErrorMessage,
     loading: refetchingCalendarios,
     refetch: refetchCalendarios,
-  } = useApiCalendarios({ initialCalendarios, initialError: fetchError })
+  } = useApiCalendarios({ initialCalendarios, initialError: initialCalendariosError })
 
   const {
     cursos,
@@ -105,7 +113,7 @@ export function RiscoPrazoContent({
     errorMessage: cursosErrorMessage,
     loading: refetchingCursos,
     refetch: refetchCursos,
-  } = useApiCursos({ initialCursos, initialError: fetchError })
+  } = useApiCursos({ initialCursos, initialError: initialCursosError })
 
   const error = studentsError || cursosError || calendariosError
 

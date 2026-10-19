@@ -1,7 +1,9 @@
 'use client'
 
-import { LogOut, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { Loader2, LogOut, Menu, PanelLeftClose, PanelLeftOpen, UserRound } from 'lucide-react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useEffect, useMemo, useState } from 'react'
 
 import { ModeToggle } from '@/components/mode-toggle'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -15,21 +17,68 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { routes } from '@/config/routes'
+import { broadcastLogout, subscribeToLogout, subscribeToProfileUpdated } from '@/lib/auth-broadcast'
+import { authClient } from '@/lib/auth-client'
+import { isAuthDisabled } from '@/lib/auth-config'
 import { useSidebarStore } from '@/stores/sidebar-store'
+import { useUserStore } from '@/stores/user-store'
 
 interface HeaderProps {
   onMenuClick: () => void
 }
 
-const hasUser = false
-
 export function Header({ onMenuClick }: HeaderProps) {
   const router = useRouter()
+  const authDisabled = isAuthDisabled()
   const isCollapsed = useSidebarStore((state) => state.isCollapsed)
   const toggleCollapsed = useSidebarStore((state) => state.toggleCollapsed)
+  const { data: session, isPending, refetch: refetchSession } = authClient.useSession()
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
+  const [isSigningOut, setIsSigningOut] = useState(false)
+
+  // Dados do store (atualizado diretamente pelo profile page)
+  const storeUser = useUserStore((state) => state.user)
+
+  // Prioriza o store (dados frescos) e faz fallback para a sessão do Better Auth
+  const user = useMemo(() => {
+    if (storeUser) {
+      return {
+        email: storeUser.email,
+        name: storeUser.name,
+      }
+    }
+    return session?.user ?? null
+  }, [storeUser, session])
+
+  // Logout feito em outra aba → redireciona esta aba para o login imediatamente
+  useEffect(() => {
+    return subscribeToLogout(() => {
+      router.push(routes.login)
+      router.refresh()
+    })
+  }, [router])
+
+  // Perfil atualizado (ex.: e-mail trocado) → refaz o fetch da sessão no header
+  useEffect(() => {
+    return subscribeToProfileUpdated(() => {
+      void refetchSession()
+    })
+  }, [refetchSession])
 
   function handleLogout() {
-    router.push('/login')
+    setIsSigningOut(true)
+    void authClient
+      .signOut()
+      .then((result) => {
+        // Só avisa as outras abas se a sessão foi realmente revogada no backend
+        if (!result.error) broadcastLogout()
+        // Limpa o store do usuário
+        useUserStore.getState().setUser(null)
+        router.push(routes.login)
+        router.refresh()
+      })
+      .catch(() => setIsSigningOut(false))
   }
 
   return (
@@ -81,7 +130,7 @@ export function Header({ onMenuClick }: HeaderProps) {
       <div className="flex flex-1 flex-col">
         <div className="flex items-center gap-2">
           <h1 className="text-sm font-semibold lg:text-base">SAME</h1>
-          <Badge className="hidden text-[10px] font-normal sm:inline-flex" variant="secondary">
+          <Badge className="hidden text-[10px] font-normal sm:inline-flex" variant="default">
             CEREL
           </Badge>
         </div>
@@ -92,38 +141,87 @@ export function Header({ onMenuClick }: HeaderProps) {
       <div className="flex items-center gap-2">
         <ModeToggle />
 
-        {hasUser && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                className="flex cursor-pointer items-center gap-2 p-0 pl-2 outline-none"
-                variant="ghost"
-              >
-                <Avatar className="size-8">
-                  <AvatarFallback className="bg-primary text-primary-foreground text-xs font-medium">
-                    AD
-                  </AvatarFallback>
-                </Avatar>
-                <div className="hidden flex-col text-left md:flex">
-                  <span className="text-xs font-medium">Ana Dias</span>
-                  <span className="text-muted-foreground text-[10px]">CEREL</span>
-                </div>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
+        {authDisabled ? (
+          // Modo sem autenticação (NEXT_PUBLIC_DISABLE_AUTH=true): não há
+          // sessão a exibir — sinaliza o modo em vez de menu de usuário.
+          <Badge className="hidden text-[10px] font-normal sm:inline-flex" variant="secondary">
+            Sem autenticação
+          </Badge>
+        ) : isPending && !storeUser ? (
+          // Sessão ainda carregando e store vazio — skeleton discreto
+          <div aria-hidden className="flex items-center gap-2 px-1.5">
+            <div className="bg-muted size-8 animate-pulse rounded-full" />
+          </div>
+        ) : user ? (
+          <DropdownMenu onOpenChange={setIsUserMenuOpen} open={isUserMenuOpen}>
+            <TooltipProvider delayDuration={300}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      aria-label="Menu do usuário"
+                      className="flex cursor-pointer items-center gap-2 px-1.5"
+                      variant="ghost"
+                    >
+                      <Avatar className="size-8">
+                        <AvatarFallback className="bg-primary text-primary-foreground text-xs font-medium">
+                          {getInitials(user.name)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="hidden min-w-0 flex-col text-left md:flex">
+                        <span className="max-w-40 truncate text-xs font-medium">{user.name}</span>
+                        <span className="text-muted-foreground max-w-40 truncate text-[11px]">
+                          {user.email}
+                        </span>
+                      </div>
+                    </Button>
+                  </DropdownMenuTrigger>
+                </TooltipTrigger>
+                {!isUserMenuOpen && (
+                  <TooltipContent className="text-xs" side="bottom">
+                    Menu do usuário
+                  </TooltipContent>
+                )}
+              </Tooltip>
+            </TooltipProvider>
+            <DropdownMenuContent align="end" className="w-56">
               <div className="px-2 py-1.5">
-                <p className="text-sm font-medium">Ana Dias</p>
-                <p className="text-muted-foreground text-xs">ana.dias@ifms.edu.br</p>
+                <p className="truncate text-sm font-medium">{user.name}</p>
+                <p className="text-muted-foreground truncate text-xs">{user.email}</p>
               </div>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleLogout} variant="destructive">
-                <LogOut className="size-4" />
+              <DropdownMenuItem asChild>
+                <Link href={routes.perfil}>
+                  <UserRound className="size-4" />
+                  Meu perfil
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                disabled={isSigningOut}
+                onClick={handleLogout}
+                variant="destructive"
+              >
+                {isSigningOut ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <LogOut className="size-4" />
+                )}
                 Sair
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        )}
+        ) : null}
       </div>
     </header>
   )
+}
+
+function getInitials(name: string): string {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('')
 }

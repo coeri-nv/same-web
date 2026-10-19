@@ -36,14 +36,18 @@ describe('useApiFrequencias', () => {
   })
 
   it('should reflect an initial fetch error', () => {
+    const apiError = {
+      code: 'UNAUTHORIZED' as const,
+      message: 'Não autorizado',
+      statusCode: 401,
+    }
     const { result } = renderHook(() =>
-      useApiFrequencias({ initialError: true, initialFrequencias: [] }),
+      useApiFrequencias({ initialError: apiError, initialFrequencias: [] }),
     )
 
     expect(result.current.error).toBe(true)
-    expect(result.current.errorMessage).toBe(
-      'Não foi possível carregar as frequências inicialmente.',
-    )
+    expect(result.current.errorDetails).toEqual(apiError)
+    expect(result.current.errorMessage).toBe('Não autorizado')
   })
 
   it('should update the data on a successful refetch', async () => {

@@ -13,35 +13,20 @@ export const metadata: Metadata = {
 }
 
 export default async function FrequenciasPage() {
-  let frequencias: ApiFrequenciaDTO[] = []
-  let cursos: ApiCursoDTO[] = []
-  let students: ApiEstudanteDTO[] = []
-  let fetchError = false
-
   const [frequenciasResult, cursosResult, studentsResult] = await Promise.all([
     fetchFrequenciasAction(),
     fetchCursosAction(),
     fetchStudentsAction(),
   ])
 
-  if (frequenciasResult.success) {
-    frequencias = frequenciasResult.data
-  } else {
-    fetchError = true
-  }
-
-  if (cursosResult.success) {
-    cursos = cursosResult.data
-  }
-
-  if (studentsResult.success) {
-    students = studentsResult.data
-  }
+  const frequencias: ApiFrequenciaDTO[] = frequenciasResult.success ? frequenciasResult.data : []
+  const cursos: ApiCursoDTO[] = cursosResult.success ? cursosResult.data : []
+  const students: ApiEstudanteDTO[] = studentsResult.success ? studentsResult.data : []
 
   return (
     <FrequenciasContent
       cursos={cursos}
-      fetchError={fetchError}
+      initialError={frequenciasResult.success ? null : frequenciasResult.error}
       initialFrequencias={frequencias}
       students={students}
     />

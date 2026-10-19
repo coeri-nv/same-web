@@ -13,28 +13,22 @@ export const metadata: Metadata = {
 }
 
 export default async function RiscoPrazoPage() {
-  let students: ApiEstudanteDTO[] = []
-  let cursos: ApiCursoDTO[] = []
-  let fetchError = false
-
   const [studentsResult, cursosResult, calendariosResult] = await Promise.all([
     fetchStudentsAction(),
     fetchCursosAction(),
     fetchCalendariosAction(),
   ])
 
-  if (studentsResult.success && cursosResult.success) {
-    students = studentsResult.data
-    cursos = cursosResult.data
-  } else {
-    fetchError = true
-  }
+  const students: ApiEstudanteDTO[] = studentsResult.success ? studentsResult.data : []
+  const cursos: ApiCursoDTO[] = cursosResult.success ? cursosResult.data : []
 
   return (
     <RiscoPrazoContent
       cursos={cursos}
-      fetchError={fetchError}
       initialCalendarios={calendariosResult.success ? calendariosResult.data : []}
+      initialCalendariosError={calendariosResult.error}
+      initialCursosError={cursosResult.error}
+      initialStudentsError={studentsResult.error}
       students={students}
     />
   )

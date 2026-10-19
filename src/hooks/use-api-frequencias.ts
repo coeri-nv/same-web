@@ -8,8 +8,8 @@ import type { ApiFrequenciaDTO as Frequencia } from '@/types/api'
 import { fetchFrequenciasAction } from '@/lib/actions/frequencias'
 
 interface UseApiFrequenciasOptions {
-  /** Whether the initial fetch already had an error */
-  initialError?: boolean
+  /** Structured API error from the initial fetch (null/undefined when it succeeded) */
+  initialError?: ApiError | null
   /** Initial frequencies data (used for SSR) */
   initialFrequencias: Frequencia[]
 }
@@ -39,7 +39,7 @@ interface UseApiFrequenciasReturn {
  * ```tsx
  * const { frequencias, loading, error, refetch } = useApiFrequencias({
  *   initialFrequencias: serverData,
- *   initialError: hasError,
+ *   initialError: fetchResult.error,
  * })
  *
  * // Show error banner with refetch button
@@ -52,11 +52,9 @@ export function useApiFrequencias({
 }: UseApiFrequenciasOptions): UseApiFrequenciasReturn {
   const [frequencias, setFrequencias] = useState<Frequencia[]>(initialFrequencias)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(initialError ?? false)
-  const [errorDetails, setErrorDetails] = useState<ApiError | null>(null)
-  const [errorMessage, setErrorMessage] = useState<null | string>(
-    initialError ? 'Não foi possível carregar as frequências inicialmente.' : null,
-  )
+  const [error, setError] = useState(initialError != null)
+  const [errorDetails, setErrorDetails] = useState<ApiError | null>(initialError ?? null)
+  const [errorMessage, setErrorMessage] = useState<null | string>(initialError?.message ?? null)
 
   const refetch = useCallback(async () => {
     setLoading(true)

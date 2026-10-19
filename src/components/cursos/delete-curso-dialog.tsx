@@ -108,7 +108,11 @@ export function DeleteCursoDialog({ curso, onConfirm, studentCount = 0 }: Delete
             type="button"
             variant="destructive"
           >
-            {isPending && <Loader2 className="size-4 animate-spin" />}
+            {isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Trash2 className="size-4" />
+            )}
             {isPending ? 'Excluindo...' : 'Excluir'}
           </Button>
         </AlertDialogFooter>

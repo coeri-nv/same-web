@@ -1,9 +1,10 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2, Pencil } from 'lucide-react'
+import { Loader2, Pencil, Plus, Save } from 'lucide-react'
 import * as React from 'react'
 import { useForm } from 'react-hook-form'
+// import { v7 as uuidv7 } from 'uuid'
 import { z } from 'zod'
 
 import type { CalendarioSemestre } from '@/types'
@@ -77,6 +78,15 @@ export function EditSemestreDialog({ onSave, semestre }: EditSemestreDialogProps
       : defaultValues,
   })
 
+  function generateId(): string {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID()
+    }
+
+    // Fallback para ambientes sem crypto.randomUUID
+    return `id-${Date.now()}-${Math.random().toString(36).slice(2)}`
+  }
+
   async function onSubmit(data: FormValues) {
     if (!onSave) return
     setSaving(true)
@@ -84,7 +94,7 @@ export function EditSemestreDialog({ onSave, semestre }: EditSemestreDialogProps
       await onSave({
         data_fim: data.data_fim,
         data_inicio: data.data_inicio,
-        id: semestre?.id ?? crypto.randomUUID(),
+        id: semestre?.id ?? generateId(),
         nome: data.nome,
       })
       setOpen(false)
@@ -126,7 +136,10 @@ export function EditSemestreDialog({ onSave, semestre }: EditSemestreDialogProps
                       Salvando...
                     </>
                   ) : (
-                    '+ Novo Semestre'
+                    <>
+                      <Plus className="size-3.5" />
+                      Novo Semestre
+                    </>
                   )}
                 </Button>
               </DialogTrigger>
@@ -209,9 +222,15 @@ export function EditSemestreDialog({ onSave, semestre }: EditSemestreDialogProps
                     Salvando...
                   </>
                 ) : isEditing ? (
-                  'Salvar Alterações'
+                  <>
+                    <Save className="size-4" />
+                    Salvar Alterações
+                  </>
                 ) : (
-                  'Adicionar'
+                  <>
+                    <Plus className="size-4" />
+                    Adicionar
+                  </>
                 )}
               </Button>
             </DialogFooter>

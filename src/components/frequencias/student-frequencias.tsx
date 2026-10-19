@@ -10,6 +10,14 @@ import { FaltasBadge } from '@/components/frequencias/faltas-badge'
 import { UcSituationBadge } from '@/components/frequencias/situacao-uc-badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   countReprovadoPorFalta,
@@ -153,7 +161,7 @@ export function StudentFrequencias({ cursoId, cursoNome, frequencias }: StudentF
                         if (!active || !payload?.length) return null
                         const item = payload[0].payload as FaixaMiniData
                         return (
-                          <div className="bg-background rounded-lg border px-3 py-2 text-xs shadow-md">
+                          <div className="bg-card rounded-lg border px-3 py-2 text-xs shadow-md">
                             <p className="font-medium">{item.faixa}</p>
                             <p className="text-muted-foreground">
                               {formatNumber(item.registros)} registro
@@ -193,67 +201,65 @@ export function StudentFrequencias({ cursoId, cursoNome, frequencias }: StudentF
           </div>
         </div>
 
-        {/* Records */}
+        {/* Records — mesmo visual da tabela compartilhada do sistema (Table/TableHead/TableCell) */}
         <div className="rounded-lg border">
-          <div className="max-h-[65vh] overflow-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-background sticky top-0 z-10">
-                <tr className="bg-muted/50 border-b">
-                  <ThWithTooltip tooltip="Unidade curricular cursada pelo estudante">
-                    Disciplina
-                  </ThWithTooltip>
-                  <ThWithTooltip tooltip="Turma/classe da disciplina">Turma</ThWithTooltip>
-                  <ThWithTooltip
-                    className="hidden sm:table-cell"
-                    tooltip="Professor responsável pela disciplina"
-                  >
-                    Professor
-                  </ThWithTooltip>
-                  <ThWithTooltip tooltip="Total de faltas em relação às aulas do período (faltas / aulas)">
-                    Faltas
-                  </ThWithTooltip>
-                  <ThWithTooltip tooltip="Percentual de faltas no período — a reprovação por frequência é avaliada pelo percentual total">
-                    % Período
-                  </ThWithTooltip>
-                  <ThWithTooltip
-                    className="hidden sm:table-cell"
-                    tooltip={`Percentual de faltas acumulado — acima de ${FALTAS_LIMIT_PERCENT}% indica reprovação por frequência (25% exato não reprova)`}
-                  >
-                    % Total
-                  </ThWithTooltip>
-                  <ThWithTooltip
-                    className="hidden sm:table-cell"
-                    tooltip="Situação atual da unidade curricular"
-                  >
-                    Situação
-                  </ThWithTooltip>
-                </tr>
-              </thead>
-              <tbody>
-                {frequenciasDoCurso.map((f) => (
-                  <tr className="border-b last:border-b-0" key={f.id}>
-                    <td className="px-3 py-2 font-medium">{f.unidadeCurricular}</td>
-                    <td className="px-3 py-2 font-mono">{f.classe ?? '—'}</td>
-                    <td className="text-muted-foreground hidden max-w-40 truncate px-3 py-2 sm:table-cell">
-                      {f.professor}
-                    </td>
-                    <td className="px-3 py-2 tabular-nums">
-                      {f.faltas} / {f.quantidadeAulas ?? '—'}
-                    </td>
-                    <td className="text-muted-foreground px-3 py-2 tabular-nums">
-                      {formatPercentValue(f.percentualFaltasNoPeriodo ?? 0, 1)}
-                    </td>
-                    <td className="hidden px-3 py-2 sm:table-cell">
-                      <FaltasBadge percent={f.percentualFaltasTotal} />
-                    </td>
-                    <td className="hidden px-3 py-2 sm:table-cell">
-                      <UcSituationBadge situacao={f.situacaoUC} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <ThWithTooltip tooltip="Unidade curricular cursada pelo estudante">
+                  Disciplina
+                </ThWithTooltip>
+                <ThWithTooltip tooltip="Turma/classe da disciplina">Turma</ThWithTooltip>
+                <ThWithTooltip
+                  className="hidden sm:table-cell"
+                  tooltip="Professor responsável pela disciplina"
+                >
+                  Professor
+                </ThWithTooltip>
+                <ThWithTooltip tooltip="Total de faltas em relação às aulas do período (faltas / aulas)">
+                  Faltas
+                </ThWithTooltip>
+                <ThWithTooltip tooltip="Percentual de faltas no período — a reprovação por frequência é avaliada pelo percentual total">
+                  % Período
+                </ThWithTooltip>
+                <ThWithTooltip
+                  className="hidden sm:table-cell"
+                  tooltip={`Percentual de faltas acumulado — acima de ${FALTAS_LIMIT_PERCENT}% indica reprovação por frequência (25% exato não reprova)`}
+                >
+                  % Total
+                </ThWithTooltip>
+                <ThWithTooltip
+                  className="hidden sm:table-cell"
+                  tooltip="Situação atual da unidade curricular"
+                >
+                  Situação
+                </ThWithTooltip>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {frequenciasDoCurso.map((f) => (
+                <TableRow key={f.id}>
+                  <TableCell className="text-xs font-medium">{f.unidadeCurricular}</TableCell>
+                  <TableCell className="font-mono text-xs">{f.classe ?? '—'}</TableCell>
+                  <TableCell className="text-muted-foreground hidden max-w-40 truncate text-xs sm:table-cell">
+                    {f.professor}
+                  </TableCell>
+                  <TableCell className="text-xs tabular-nums">
+                    {f.faltas} / {f.quantidadeAulas ?? '—'}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground text-xs tabular-nums">
+                    {formatPercentValue(f.percentualFaltasNoPeriodo ?? 0, 1)}
+                  </TableCell>
+                  <TableCell className="hidden text-xs sm:table-cell">
+                    <FaltasBadge percent={f.percentualFaltasTotal} />
+                  </TableCell>
+                  <TableCell className="hidden text-xs sm:table-cell">
+                    <UcSituationBadge situacao={f.situacaoUC} />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </div>
       </CardContent>
     </Card>
@@ -292,7 +298,7 @@ function ThWithTooltip({
   tooltip: string
 }) {
   return (
-    <th className={cn('px-3 py-2 font-medium', className)}>
+    <TableHead className={cn('text-xs', className)}>
       <TooltipProvider delayDuration={300}>
         <Tooltip>
           <TooltipTrigger asChild>
@@ -303,6 +309,6 @@ function ThWithTooltip({
           </TooltipContent>
         </Tooltip>
       </TooltipProvider>
-    </th>
+    </TableHead>
   )
 }

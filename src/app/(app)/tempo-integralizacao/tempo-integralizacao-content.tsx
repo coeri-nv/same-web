@@ -14,6 +14,7 @@ import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
+import type { ApiError } from '@/lib/api'
 import type { FiltroCascataCampo } from '@/lib/cascata'
 import type { CalendarioSemestre } from '@/types'
 import type {
@@ -50,8 +51,11 @@ import {
 import { cn, flattenStudentVinculos, formatDate, formatDays, formatPercentValue } from '@/lib/utils'
 
 interface TempoIntegralizacaoContentProps {
-  fetchError?: boolean
   initialCalendarios: CalendarioSemestre[]
+  /** Structured API error from the initial calendars fetch */
+  initialCalendariosError?: ApiError | null
+  /** Structured API error from the initial students fetch */
+  initialStudentsError?: ApiError | null
   students: Student[]
 }
 
@@ -73,8 +77,9 @@ interface TimeMonitorInfo {
 const PAGE_SIZE = 10
 
 export function TempoIntegralizacaoContent({
-  fetchError,
   initialCalendarios,
+  initialCalendariosError,
+  initialStudentsError,
   students: initialStudents,
 }: TempoIntegralizacaoContentProps) {
   const {
@@ -84,7 +89,7 @@ export function TempoIntegralizacaoContent({
     loading: refetching,
     refetch,
     students,
-  } = useApiStudents({ initialError: fetchError, initialStudents })
+  } = useApiStudents({ initialError: initialStudentsError, initialStudents })
 
   const {
     calendarios,
@@ -93,7 +98,7 @@ export function TempoIntegralizacaoContent({
     errorMessage: calendariosErrorMessage,
     loading: refetchingCalendarios,
     refetch: refetchCalendarios,
-  } = useApiCalendarios({ initialCalendarios, initialError: fetchError })
+  } = useApiCalendarios({ initialCalendarios, initialError: initialCalendariosError })
 
   const [search, setSearch] = useQueryState('nome', parseAsString.withDefault(''))
   const [courseFilter, setCourseFilter] = useQueryState('curso', parseAsString.withDefault('all'))

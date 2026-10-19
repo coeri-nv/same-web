@@ -1,11 +1,15 @@
 'use client'
 
-import { CircleX, Info, TriangleAlert } from 'lucide-react'
+import { CircleX, Info, TriangleAlert, X } from 'lucide-react'
+import { useState } from 'react'
 
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 
 interface ObservationCardProps {
   children?: React.ReactNode
+  /** Whether the card can be closed by the user. Defaults to true. */
+  dismissible?: boolean
   type?: 'danger' | 'info' | 'warning'
 }
 
@@ -42,20 +46,40 @@ const variants = {
   }
 >
 
-export function ObservationCard({ children, type = 'info' }: ObservationCardProps) {
+export function ObservationCard({
+  children,
+  dismissible = true,
+  type = 'info',
+}: ObservationCardProps) {
+  const [isDismissed, setIsDismissed] = useState(false)
   const variant = variants[type]
   const Icon = variant.icon
+
+  if (isDismissed) return null
 
   return (
     <Card className={`border-l-4 ${variant.card}`}>
       <CardContent className="flex items-start gap-3 p-4">
         <Icon className={`mt-0.5 size-4 shrink-0 ${variant.iconColor}`} />
 
-        <div className="text-muted-foreground space-y-1 text-xs">
+        <div className="text-muted-foreground min-w-0 flex-1 space-y-1 text-xs">
           <p className={`font-medium ${variant.titleColor}`}>{variant.title}</p>
 
           {children}
         </div>
+
+        {dismissible && (
+          <Button
+            aria-label="Fechar aviso"
+            className="text-muted-foreground hover:text-foreground -m-1 ml-auto size-6 shrink-0 rounded-full p-0 hover:bg-black/5 dark:hover:bg-white/10"
+            onClick={() => setIsDismissed(true)}
+            size="icon"
+            type="button"
+            variant="ghost"
+          >
+            <X className="size-3.5" />
+          </Button>
+        )}
       </CardContent>
     </Card>
   )

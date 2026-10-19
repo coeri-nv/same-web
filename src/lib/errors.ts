@@ -50,6 +50,7 @@ const ERROR_CODE_TITLES: Readonly<Record<ApiErrorCode, string>> = {
   NOT_FOUND: 'Não Encontrado',
   RATE_LIMIT_EXCEEDED: 'Muitas Requisições',
   SEMESTRE_ALREADY_EXISTS: 'Semestre já Existe',
+  SENHA_ATUAL_INCORRETA: 'Senha Atual Incorreta',
   SERVICE_UNAVAILABLE: 'Serviço Indisponível',
   UNAUTHORIZED: 'Não Autorizado',
   UNKNOWN: 'Erro',

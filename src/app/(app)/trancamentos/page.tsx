@@ -15,13 +15,12 @@ export default async function TrancamentosPage() {
     fetchCalendariosAction(),
   ])
 
-  const fetchError = !studentsResult.success || !calendariosResult.success
-
   return (
     <TrancamentosContent
-      fetchError={fetchError}
       initialCalendarios={calendariosResult.success ? calendariosResult.data : []}
+      initialCalendariosError={calendariosResult.error}
       initialStudents={studentsResult.success ? studentsResult.data : []}
+      initialStudentsError={studentsResult.error}
     />
   )
 }

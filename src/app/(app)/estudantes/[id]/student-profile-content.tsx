@@ -16,12 +16,14 @@ import {
   RefreshCw,
   User,
 } from 'lucide-react'
+import { motion } from 'motion/react'
 import Link from 'next/link'
 import { notFound, useRouter } from 'next/navigation'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useTransition } from 'react'
 import { toast } from 'sonner'
 
+import type { ApiError } from '@/lib/api'
 import type {
   ApiFrequenciaDTO as Frequencia,
   ApiEstudanteDTO as Student,
@@ -40,16 +42,18 @@ import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { routes } from '@/config/routes'
+import { formatApiError } from '@/lib/errors'
 import { cn, formatNumber, formatPercentValue } from '@/lib/utils'
 
 interface StudentProfileContentProps {
-  fetchError?: boolean
+  /** Structured API error from the initial fetch */
+  error?: ApiError | null
   frequencias?: Frequencia[]
   student: null | Student
 }
 
 export function StudentProfileContent({
-  fetchError,
+  error,
   frequencias = [],
   student,
 }: StudentProfileContentProps) {
@@ -60,9 +64,10 @@ export function StudentProfileContent({
     parseAsString.withDefault(''),
   )
 
-  if (fetchError) {
+  if (error) {
     return (
       <StudentProfileErrorState
+        error={error}
         isRetrying={isRetrying}
         onRetry={() => startRetryTransition(() => router.refresh())}
       />
@@ -115,14 +120,29 @@ export function StudentProfileContent({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-lg font-semibold">{student.nome}</h2>
-                {activeMatricula && <SituationBadge situacao={activeMatricula.situacao} />}
+                {activeMatricula && (
+                  <motion.span
+                    animate={{ opacity: 1, scale: 1 }}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    key={activeMatricula.id}
+                    transition={{ duration: 0.25, ease: 'easeOut' }}
+                  >
+                    <SituationBadge situacao={activeMatricula.situacao} />
+                  </motion.span>
+                )}
               </div>
               {student.nomeSocial && (
                 <p className="text-muted-foreground text-sm">Nome social: {student.nomeSocial}</p>
               )}
-              <p className="text-muted-foreground text-xs">
+              <motion.p
+                animate={{ opacity: 1 }}
+                className="text-muted-foreground text-xs"
+                initial={{ opacity: 0 }}
+                key={activeMatriculaId ?? 'sem-matricula'}
+                transition={{ duration: 0.25 }}
+              >
                 Matrícula: {activeMatricula?.codigoMatricula ?? '—'}
-              </p>
+              </motion.p>
               {multipleMatriculas && (
                 <p className="text-muted-foreground mt-1 text-xs">
                   {matriculas.length} matrícula{matriculas.length > 1 ? 's' : ''}
@@ -198,15 +218,23 @@ export function StudentProfileContent({
                 Dados Cadastrais
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <InfoRow
-                icon={ClipboardList}
-                label="Matrícula"
-                value={activeMatricula?.codigoMatricula ?? '—'}
-              />
-              {activeMatricula && (
-                <InfoRow icon={BookOpen} label="Curso" value={activeMatricula.curso.nome} />
-              )}
+            <CardContent>
+              <motion.div
+                animate={{ opacity: 1, y: 0 }}
+                className="space-y-4"
+                initial={{ opacity: 0, y: 4 }}
+                key={activeMatriculaId ?? 'sem-matricula'}
+                transition={{ duration: 0.25, ease: 'easeOut' }}
+              >
+                <InfoRow
+                  icon={ClipboardList}
+                  label="Matrícula"
+                  value={activeMatricula?.codigoMatricula ?? '—'}
+                />
+                {activeMatricula && (
+                  <InfoRow icon={BookOpen} label="Curso" value={activeMatricula.curso.nome} />
+                )}
+              </motion.div>
             </CardContent>
           </Card>
         </FadeIn>
@@ -292,7 +320,16 @@ export function StudentProfileContent({
 
                 {matriculas.map((m) => (
                   <TabsContent className="mt-0" key={m.id} value={m.id}>
-                    <EnrollmentDetail enrollment={m} />
+                    {/* Anima a troca de matrícula — o TabsContent remonta a cada
+                        alternância, então o motion.div re-executa a entrada */}
+                    <motion.div
+                      animate={{ opacity: 1, y: 0 }}
+                      initial={{ opacity: 0, y: 8 }}
+                      key={`matricula-${m.id}`}
+                      transition={{ duration: 0.3, ease: 'easeOut' }}
+                    >
+                      <EnrollmentDetail enrollment={m} />
+                    </motion.div>
                   </TabsContent>
                 ))}
               </Tabs>
@@ -309,11 +346,18 @@ export function StudentProfileContent({
 
       {/* Frequências Section — segue a matrícula ativa selecionada nas abas acima */}
       <FadeIn delay={200}>
-        <StudentFrequencias
-          cursoId={activeMatricula?.cursoId}
-          cursoNome={activeMatricula?.curso.nome}
-          frequencias={frequencias}
-        />
+        <motion.div
+          animate={{ opacity: 1 }}
+          initial={{ opacity: 0 }}
+          key={activeMatriculaId ?? 'sem-matricula'}
+          transition={{ duration: 0.3, ease: 'easeOut' }}
+        >
+          <StudentFrequencias
+            cursoId={activeMatricula?.cursoId}
+            cursoNome={activeMatricula?.curso.nome}
+            frequencias={frequencias}
+          />
+        </motion.div>
       </FadeIn>
     </div>
   )
@@ -545,12 +589,16 @@ function ProgressCard({ completed, label }: { completed: boolean; label: string 
 }
 
 function StudentProfileErrorState({
+  error,
   isRetrying,
   onRetry,
 }: {
+  error?: ApiError | null
   isRetrying: boolean
   onRetry: () => void
 }) {
+  const formatted = error ? formatApiError(error) : null
+
   return (
     <div className="flex min-h-[60vh] items-center justify-center p-4">
       <div className="flex flex-col items-center gap-6 text-center">
@@ -561,11 +609,19 @@ function StudentProfileErrorState({
 
         {/* Message */}
         <div className="space-y-2">
+          {formatted && formatted.code !== 'UNKNOWN' && (
+            <span className="bg-destructive/10 text-destructive inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase">
+              {formatted.title}
+            </span>
+          )}
           <h1 className="text-lg font-semibold md:text-xl">Erro ao carregar perfil</h1>
           <p className="text-muted-foreground max-w-sm text-sm">
-            Não foi possível carregar os dados do estudante. Verifique sua conexão de rede e tente
-            novamente.
+            {formatted?.message ??
+              'Não foi possível carregar os dados do estudante. Verifique sua conexão de rede e tente novamente.'}
           </p>
+          {error != null && error.statusCode > 0 && (
+            <p className="text-muted-foreground/60 text-[10px]">Status {error.statusCode}</p>
+          )}
         </div>
 
         {/* Actions */}

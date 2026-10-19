@@ -91,7 +91,11 @@ export function DeleteSemestreDialog({ onConfirm, semestre }: DeleteSemestreDial
             type="button"
             variant="destructive"
           >
-            {isPending && <Loader2 className="size-4 animate-spin" />}
+            {isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Trash2 className="size-4" />
+            )}
             {isPending ? 'Excluindo...' : 'Excluir'}
           </Button>
         </AlertDialogFooter>

@@ -1,5 +1,6 @@
 'use client'
 
+import type { ApiError } from '@/lib/api'
 import type { CalendarioSemestre } from '@/types'
 import type { ApiEstudanteDTO as Student } from '@/types/api'
 
@@ -17,15 +18,19 @@ import {
 } from '@/lib/fallback-messages'
 
 interface TrancamentosContentProps {
-  fetchError?: boolean
   initialCalendarios: CalendarioSemestre[]
+  /** Structured API error from the initial calendars fetch */
+  initialCalendariosError?: ApiError | null
   initialStudents: Student[]
+  /** Structured API error from the initial students fetch */
+  initialStudentsError?: ApiError | null
 }
 
 export function TrancamentosContent({
-  fetchError,
   initialCalendarios,
+  initialCalendariosError,
   initialStudents,
+  initialStudentsError,
 }: TrancamentosContentProps) {
   const {
     error: studentsError,
@@ -34,7 +39,7 @@ export function TrancamentosContent({
     loading: refetchingStudents,
     refetch: refetchStudents,
     students,
-  } = useApiStudents({ initialError: fetchError, initialStudents })
+  } = useApiStudents({ initialError: initialStudentsError, initialStudents })
 
   const {
     calendarios,
@@ -43,7 +48,7 @@ export function TrancamentosContent({
     errorMessage: calendariosErrorMessage,
     loading: refetchingCalendarios,
     refetch: refetchCalendarios,
-  } = useApiCalendarios({ initialCalendarios, initialError: fetchError })
+  } = useApiCalendarios({ initialCalendarios, initialError: initialCalendariosError })
 
   const error = studentsError || calendariosError
 

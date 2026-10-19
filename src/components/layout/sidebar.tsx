@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   Search,
   ShieldAlert,
+  UserCog,
   Users,
 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -58,6 +59,7 @@ const sidebarSections: SidebarSection[] = [
       { href: routes.cursos, icon: BookOpen, label: 'Cursos' },
       { href: routes.calendarios, icon: CalendarRange, label: 'Calendários' },
       { href: routes.importacoes, icon: FileSpreadsheet, label: 'Importações' },
+      { href: routes.usuarios, icon: UserCog, label: 'Usuários' },
       { href: routes.manutencao, icon: ShieldAlert, label: 'Manutenção' },
     ],
     title: 'Configurações',
@@ -133,10 +135,11 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             alt="SAME Logo"
             className={cn('w-36 object-contain', isRail && 'lg:hidden')}
             draggable={false}
-            height={47}
+            height={390}
             priority
             src="/logo-full.png"
-            width={140}
+            style={{ height: 'auto' }}
+            width={1144}
           />
           <div
             className={cn(
@@ -155,6 +158,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             <div className="relative">
               <Search className="text-sidebar-foreground/40 pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
               <Input
+                autoComplete="off"
                 className="bg-sidebar-foreground/5 border-sidebar-foreground/10 placeholder:text-sidebar-foreground/40 focus-visible:ring-sidebar-foreground/20 h-9 rounded-xl pr-4 pl-9 text-sm"
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar links…"
@@ -171,19 +175,27 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
               isRail ? 'lg:flex' : 'lg:hidden',
             )}
           >
-            <Button
-              aria-label="Buscar links"
-              className="hover:bg-sidebar-foreground/5 text-sidebar-foreground/50"
-              onClick={() => {
-                useSidebarStore.getState().setCollapsed(false)
-                requestAnimationFrame(() => searchInputRef.current?.focus())
-              }}
-              size="icon"
-              title="Buscar links"
-              variant="ghost"
-            >
-              <Search className="size-4" />
-            </Button>
+            <TooltipProvider delayDuration={300}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    aria-label="Buscar links"
+                    className="hover:bg-sidebar-foreground/5 text-sidebar-foreground/50"
+                    onClick={() => {
+                      useSidebarStore.getState().setCollapsed(false)
+                      requestAnimationFrame(() => searchInputRef.current?.focus())
+                    }}
+                    size="icon"
+                    variant="ghost"
+                  >
+                    <Search className="size-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent className="text-xs" side="right">
+                  Buscar links
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </div>
 
           <ScrollArea className="flex h-0 flex-1">

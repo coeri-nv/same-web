@@ -12,24 +12,18 @@ export const metadata: Metadata = {
 }
 
 export default async function MonitoramentoTempoPage() {
-  let students: ApiEstudanteDTO[] = []
-  let fetchError = false
-
   const [studentsResult, calendariosResult] = await Promise.all([
     fetchStudentsAction(),
     fetchCalendariosAction(),
   ])
 
-  if (studentsResult.success) {
-    students = studentsResult.data
-  } else {
-    fetchError = true
-  }
+  const students: ApiEstudanteDTO[] = studentsResult.success ? studentsResult.data : []
 
   return (
     <TempoIntegralizacaoContent
-      fetchError={fetchError}
       initialCalendarios={calendariosResult.success ? calendariosResult.data : []}
+      initialCalendariosError={calendariosResult.error}
+      initialStudentsError={studentsResult.error}
       students={students}
     />
   )

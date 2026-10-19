@@ -29,6 +29,9 @@ export interface ActionResult<T> {
  * Ensures network/timeout/parse errors are also returned as structured
  * ApiError objects instead of plain strings.
  *
+ * Redirects (NEXT_REDIRECT, ex.: sessão expirada → /login) são repassados,
+ * não convertidos em erro.
+ *
  * @example
  * ```ts
  * try { ... }
@@ -41,6 +44,9 @@ export function createCatchErrorResult<T>(
   err: unknown,
   fallbackMessage = 'Erro de conexão com o servidor',
 ): ActionResult<T> {
+  if (isNextRedirect(err)) {
+    throw err
+  }
   return createCatchError(err, fallbackMessage) as ActionResult<T>
 }
 
@@ -73,6 +79,17 @@ export function createErrorResult<T>(
     errorMessage: isNetworkError ? fallbackMessage : (result.error?.message ?? fallbackMessage),
     success: false,
   }
+}
+
+/**
+ * Detecta o erro de redirect do Next.js (lançado por redirect() de
+ * next/navigation). Ele NÃO deve ser convertido em ActionResult de erro —
+ * deve ser repassado para que o Next.js complete o redirect.
+ */
+function isNextRedirect(err: unknown): boolean {
+  if (typeof err !== 'object' || err === null) return false
+  const digest = (err as { digest?: unknown }).digest
+  return typeof digest === 'string' && digest.startsWith('NEXT_REDIRECT')
 }
 
 // Re-export toApiError for convenience

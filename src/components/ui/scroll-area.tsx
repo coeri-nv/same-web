@@ -22,7 +22,7 @@ function ScrollArea({
       <ScrollAreaPrimitive.Viewport
         className={cn(
           'h-full w-full rounded-[inherit] outline-none',
-          'focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-1',
+          'focus-visible:ring-ring/70 focus-visible:ring-[3px] focus-visible:outline-1',
         )}
         data-slot="scroll-area-viewport"
       >

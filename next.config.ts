@@ -7,18 +7,6 @@ const nextConfig: NextConfig = {
       bodySizeLimit: '60MB',
     },
   },
-  images: {
-    remotePatterns: [
-      {
-        hostname: '**',
-        protocol: 'https',
-      },
-      {
-        hostname: '**',
-        protocol: 'http',
-      },
-    ],
-  },
   reactCompiler: true,
 }
 

@@ -6,6 +6,7 @@ import { useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
 
 import type { Column } from '@/components/ui/data-table'
+import type { ApiError } from '@/lib/api'
 import type { ApiCursoDTO as Curso } from '@/types/api'
 
 import { DeleteCursoDialog } from '@/components/cursos/delete-curso-dialog'
@@ -28,14 +29,15 @@ import { formatNumber } from '@/lib/utils'
 
 interface CursosContentProps {
   cursos: Curso[]
-  fetchError?: boolean
+  /** Structured API error from the initial fetch */
+  initialError?: ApiError | null
   /** Map of cursoId → number of linked student enrollments. Used to disable delete button. */
   studentCountMap?: Record<string, number>
 }
 
 export function CursosContent({
   cursos: initialCursos,
-  fetchError,
+  initialError,
   studentCountMap = {},
 }: CursosContentProps) {
   const {
@@ -45,7 +47,7 @@ export function CursosContent({
     errorMessage,
     loading: refetching,
     refetch,
-  } = useApiCursos({ initialCursos, initialError: fetchError })
+  } = useApiCursos({ initialCursos, initialError })
 
   // Demo: use handleApiError for validation errors (toast) and ErrorBanner for other errors
   // This avoids double notifications — each error type gets exactly one notification

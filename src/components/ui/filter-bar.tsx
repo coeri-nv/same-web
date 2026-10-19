@@ -104,6 +104,7 @@ export function FilterBar({
             </TooltipProvider>
           </div>
           <Input
+            autoComplete="off"
             className="h-10 text-sm"
             onChange={(e) => nameFilter.onChange(e.target.value)}
             placeholder="Buscar por nome..."

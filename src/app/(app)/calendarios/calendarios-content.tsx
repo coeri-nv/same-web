@@ -5,6 +5,7 @@ import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
+import type { ApiError } from '@/lib/api'
 import type { CalendarioSemestre } from '@/types'
 
 import { DeleteSemestreDialog } from '@/components/calendarios/delete-semestre-dialog'
@@ -29,11 +30,12 @@ import { showApiErrorToast } from '@/lib/toast-errors'
 import { cn, formatNumber, formatPercent } from '@/lib/utils'
 
 interface CalendariosContentProps {
-  fetchError?: boolean
   initialCalendarios: CalendarioSemestre[]
+  /** Structured API error from the initial fetch */
+  initialError?: ApiError | null
 }
 
-export function CalendariosContent({ fetchError, initialCalendarios }: CalendariosContentProps) {
+export function CalendariosContent({ initialCalendarios, initialError }: CalendariosContentProps) {
   const {
     calendarios,
     error,
@@ -41,7 +43,7 @@ export function CalendariosContent({ fetchError, initialCalendarios }: Calendari
     errorMessage,
     loading: refetching,
     refetch,
-  } = useApiCalendarios({ initialCalendarios, initialError: fetchError })
+  } = useApiCalendarios({ initialCalendarios, initialError })
 
   const [nameFilter, setNameFilter] = useQueryState('nome', parseAsString.withDefault(''))
   const [statusFilter, setStatusFilter] = useQueryState('status', parseAsString.withDefault('all'))

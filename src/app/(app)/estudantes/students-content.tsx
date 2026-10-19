@@ -16,6 +16,7 @@ import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
+import type { ApiError } from '@/lib/api'
 import type { FiltroCascataCampo } from '@/lib/cascata'
 import type { ApiEstudanteDTO as Student, ApiMatriculaDTO as StudentEnrollment } from '@/types/api'
 
@@ -58,11 +59,12 @@ interface StudentMatriculaRow {
 }
 
 interface StudentsContentProps {
-  fetchError?: boolean
+  /** Structured API error from the initial fetch */
+  initialError?: ApiError | null
   students: Student[]
 }
 
-export function StudentsContent({ fetchError, students: initialStudents }: StudentsContentProps) {
+export function StudentsContent({ initialError, students: initialStudents }: StudentsContentProps) {
   const {
     error,
     errorDetails,
@@ -70,7 +72,7 @@ export function StudentsContent({ fetchError, students: initialStudents }: Stude
     loading: refetching,
     refetch,
     students,
-  } = useApiStudents({ initialError: fetchError, initialStudents })
+  } = useApiStudents({ initialError, initialStudents })
 
   const [nome, setNome] = useQueryState('nome', parseAsString.withDefault(''))
   const [curso, setCurso] = useQueryState('curso', parseAsString.withDefault('all'))

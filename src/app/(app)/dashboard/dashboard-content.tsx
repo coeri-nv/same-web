@@ -1,5 +1,6 @@
 'use client'
 
+import type { ApiError } from '@/lib/api'
 import type {
   ApiCursoDTO as Curso,
   ApiFrequenciaDTO as Frequencia,
@@ -24,15 +25,18 @@ import { useApiStudents } from '@/hooks/use-api-students'
 
 interface DashboardContentProps {
   cursos: Curso[]
-  fetchError?: boolean
   frequencias: Frequencia[]
+  /** Structured API error from the initial courses fetch */
+  initialCursosError?: ApiError | null
+  initialStudentsError?: ApiError | null
   students: Student[]
 }
 
 export function DashboardContent({
   cursos: initialCursos,
-  fetchError,
   frequencias,
+  initialCursosError,
+  initialStudentsError,
   students: initialStudents,
 }: DashboardContentProps) {
   const {
@@ -42,7 +46,7 @@ export function DashboardContent({
     loading: refetchingStudents,
     refetch: refetchStudents,
     students,
-  } = useApiStudents({ initialError: fetchError, initialStudents })
+  } = useApiStudents({ initialError: initialStudentsError, initialStudents })
 
   const {
     cursos,
@@ -51,7 +55,7 @@ export function DashboardContent({
     errorMessage: cursosErrorMessage,
     loading: refetchingCursos,
     refetch: refetchCursos,
-  } = useApiCursos({ initialCursos, initialError: fetchError })
+  } = useApiCursos({ initialCursos, initialError: initialCursosError })
 
   return (
     <div className="space-y-6">

@@ -8,8 +8,8 @@ import type { ApiEstudanteDTO as Student } from '@/types/api'
 import { fetchStudentsAction } from '@/lib/actions/students'
 
 interface UseApiStudentsOptions {
-  /** Whether the initial fetch already had an error */
-  initialError?: boolean
+  /** Structured API error from the initial fetch (null/undefined when it succeeded) */
+  initialError?: ApiError | null
   /** Initial students data (used for SSR) */
   initialStudents: Student[]
 }
@@ -39,7 +39,7 @@ interface UseApiStudentsReturn {
  * ```tsx
  * const { students, loading, error, refetch } = useApiStudents({
  *   initialStudents: serverData,
- *   initialError: hasError,
+ *   initialError: fetchResult.error,
  * })
  *
  * // Show error banner with refetch button
@@ -52,11 +52,9 @@ export function useApiStudents({
 }: UseApiStudentsOptions): UseApiStudentsReturn {
   const [students, setStudents] = useState<Student[]>(initialStudents)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(initialError ?? false)
-  const [errorDetails, setErrorDetails] = useState<ApiError | null>(null)
-  const [errorMessage, setErrorMessage] = useState<null | string>(
-    initialError ? 'Não foi possível carregar os dados inicialmente.' : null,
-  )
+  const [error, setError] = useState(initialError != null)
+  const [errorDetails, setErrorDetails] = useState<ApiError | null>(initialError ?? null)
+  const [errorMessage, setErrorMessage] = useState<null | string>(initialError?.message ?? null)
 
   const refetch = useCallback(async () => {
     setLoading(true)

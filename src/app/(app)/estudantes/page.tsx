@@ -11,18 +11,10 @@ export const metadata: Metadata = {
 }
 
 export default async function StudentsPage() {
-  let students: ApiEstudanteDTO[] = []
-  let fetchError = false
-
   const result = await fetchStudentsAction()
+  const students: ApiEstudanteDTO[] = result.success ? result.data : []
 
-  if (result.success) {
-    students = result.data
-  } else {
-    fetchError = true
-  }
-
-  return <StudentsContent fetchError={fetchError} students={students} />
+  return <StudentsContent initialError={result.success ? null : result.error} students={students} />
 }
 
 export const dynamic = 'force-dynamic'

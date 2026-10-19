@@ -888,7 +888,10 @@ export function FrequenciasImportContent() {
                                   Importando…
                                 </>
                               ) : (
-                                'Iniciar'
+                                <>
+                                  <Upload className="size-3.5" />
+                                  Iniciar
+                                </>
                               )}
                             </Button>
                           </AlertDialogFooter>
