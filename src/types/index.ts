@@ -18,7 +18,10 @@ export interface CalendarioSemestre {
 // StudentSituation — union type para estilização de badges
 export type StudentSituation =
   | 'Aluno especial'
+  | 'Concluído'
+  | 'Desligado'
   | 'Em curso'
+  | 'Evadido'
   | 'Integralizado em fase escolar'
   | 'Ouvinte'
   | 'Regime domiciliar'

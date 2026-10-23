@@ -11,6 +11,8 @@ import {
   formatNumberOrString,
   formatPercent,
   formatPercentValue,
+  getStatusTone,
+  isStatusConcluido,
   studentHasCourse,
 } from '../utils'
 
@@ -207,6 +209,49 @@ describe('formatNumberOrString', () => {
   it('should return strings unchanged', () => {
     expect(formatNumberOrString('2024-1')).toBe('2024-1')
     expect(formatNumberOrString('')).toBe('')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// isStatusConcluido() / getStatusTone()
+// ---------------------------------------------------------------------------
+describe('isStatusConcluido', () => {
+  it('should accept concluded, approved, fulfilled and dismissed texts', () => {
+    expect(isStatusConcluido('Concluído')).toBe(true)
+    expect(isStatusConcluido('Aprovado por Nota')).toBe(true)
+    expect(isStatusConcluido('Atividade cumprida')).toBe(true)
+    expect(isStatusConcluido('Dispensado')).toBe(true)
+  })
+
+  it('should be case and accent insensitive', () => {
+    expect(isStatusConcluido('CONCLUIDO')).toBe(true)
+    expect(isStatusConcluido('aprovada')).toBe(true)
+    expect(isStatusConcluido('  Cumprida  ')).toBe(true)
+  })
+
+  it('should reject pending, in-progress, empty and null values', () => {
+    expect(isStatusConcluido('Em curso')).toBe(false)
+    expect(isStatusConcluido('Não iniciado')).toBe(false)
+    expect(isStatusConcluido('')).toBe(false)
+    expect(isStatusConcluido(null)).toBe(false)
+    expect(isStatusConcluido(undefined)).toBe(false)
+  })
+})
+
+describe('getStatusTone', () => {
+  it('should classify concluded texts as concluido', () => {
+    expect(getStatusTone('Aprovado por Nota')).toBe('concluido')
+  })
+
+  it('should classify in-progress texts as emAndamento', () => {
+    expect(getStatusTone('Em curso')).toBe('emAndamento')
+    expect(getStatusTone('Em andamento')).toBe('emAndamento')
+  })
+
+  it('should classify unknown and empty texts as neutro', () => {
+    expect(getStatusTone('Não iniciado')).toBe('neutro')
+    expect(getStatusTone('')).toBe('neutro')
+    expect(getStatusTone(null)).toBe('neutro')
   })
 })
 

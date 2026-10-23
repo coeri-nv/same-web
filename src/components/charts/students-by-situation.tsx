@@ -11,7 +11,10 @@ import { flattenStudentVinculos } from '@/lib/utils'
 
 const COLORS: Record<string, string> = {
   'Aluno especial': '#ec4899',
+  Concluído: '#84cc16',
+  Desligado: '#6b7280',
   'Em curso': '#22c55e',
+  Evadido: '#ef4444',
   'Integralizado em fase escolar': '#3b82f6',
   Ouvinte: '#14b8a6',
   'Regime domiciliar': '#8b5cf6',

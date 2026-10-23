@@ -39,6 +39,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { FadeIn } from '@/components/ui/fade-in'
 import { Separator } from '@/components/ui/separator'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { routes } from '@/config/routes'
@@ -447,13 +448,13 @@ function EnrollmentDetail({ enrollment }: { enrollment: StudentEnrollment }) {
           <IntegralizationBar size="md" value={pct} />
         </div>
 
-        {/* TCC, Estágio, Atividades (now booleans from API) */}
+        {/* TCC, Estágio, Atividades (texto dinâmico vindo da importação) */}
         <div className="grid gap-4 sm:grid-cols-3">
-          <ProgressCard completed={enrollment.tcc} label="TCC" />
-          <ProgressCard completed={enrollment.estagio} label="Estágio" />
+          <ProgressCard label="TCC" value={enrollment.tcc} />
+          <ProgressCard label="Estágio" value={enrollment.estagio} />
           <ProgressCard
-            completed={enrollment.atividadeComplementar}
             label="Atividades Complementares"
+            value={enrollment.atividadeComplementar}
           />
         </div>
       </div>
@@ -557,30 +558,14 @@ function PhoneActions({ celular }: { celular: string }) {
   )
 }
 
-function ProgressCard({ completed, label }: { completed: boolean; label: string }) {
+function ProgressCard({ label, value }: { label: string; value: null | string }) {
   return (
     <Card className="transition-shadow hover:shadow-sm">
       <CardContent className="pt-4">
         <div className="space-y-2">
           <p className="text-muted-foreground text-xs">{label}</p>
           <div className="flex items-center gap-2">
-            <Badge
-              className={
-                completed
-                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400'
-                  : 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400'
-              }
-              variant="secondary"
-            >
-              {completed ? (
-                <>
-                  <CheckCircle2 className="mr-1 size-3" />
-                  Concluído
-                </>
-              ) : (
-                'Pendente'
-              )}
-            </Badge>
+            <StatusBadge value={value} />
           </div>
         </div>
       </CardContent>

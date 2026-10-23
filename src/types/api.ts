@@ -107,21 +107,24 @@ export interface ApiImportErrorDTO {
 }
 
 export interface ApiMatriculaDTO {
-  atividadeComplementar: boolean
+  /** Situação da atividade complementar (texto livre; null quando não informada) */
+  atividadeComplementar: null | string
   codigoMatricula: string
   createdAt: string
   curso: ApiCursoDTO
   cursoId: string
   dataIngresso: string
   dataProvavelConclusao: null | string
-  estagio: boolean
+  /** Situação do estágio (texto livre; null quando não informada) */
+  estagio: null | string
   estudanteId: string
   id: string
   integralizacaoPorcentagemDisciplinas: number
   periodoAtual: number
   periodoEntrada: string
   situacao: string
-  tcc: boolean
+  /** Situação do TCC (texto livre; null quando não informada) */
+  tcc: null | string
   ultimaModificacaoStatus: null | string
   updatedAt: string
 }

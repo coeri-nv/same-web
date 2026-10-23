@@ -155,6 +155,47 @@ export function formatPercentValue(value: number, decimals = 0): string {
   return trimmedDec ? `${intPart},${trimmedDec}%` : `${intPart}%`
 }
 
+// ---------------------------------------------------------------------------
+// Acompanhamento de TCC / estágio / atividades complementares
+// ---------------------------------------------------------------------------
+
+/**
+ * Palavras que indicam acompanhamento concluído. O texto é livre (vem da
+ * planilha), então a classificação é heurística e sempre em minúsculas e sem
+ * acentos.
+ */
+const STATUS_CONCLUIDO_TOKENS = ['conclu', 'aprov', 'cumprid', 'dispens']
+
+/** Palavras que indicam acompanhamento em andamento. */
+const STATUS_EM_ANDAMENTO_TOKENS = ['em curso', 'andamento', 'cursando']
+
+export type StatusTone = 'concluido' | 'emAndamento' | 'neutro'
+
+/**
+ * Classifica o texto de acompanhamento em um tom visual:
+ * - `concluido` → etapa concluída/aprovada/dispensada;
+ * - `emAndamento` → etapa em curso/andamento;
+ * - `neutro` → vazio ou texto sem correspondência.
+ */
+export function getStatusTone(value: null | string | undefined): StatusTone {
+  const texto = normalizeStatusText(value)
+  if (!texto) return 'neutro'
+  if (isStatusConcluido(texto)) return 'concluido'
+  if (STATUS_EM_ANDAMENTO_TOKENS.some((token) => texto.includes(token))) return 'emAndamento'
+  return 'neutro'
+}
+
+/**
+ * Indica se o texto de acompanhamento representa uma etapa concluída
+ * (ex.: "Concluído", "Aprovado por Nota", "Atividade cumprida", "Dispensado").
+ * Valores nulos/vazios são considerados pendentes.
+ */
+export function isStatusConcluido(value: null | string | undefined): boolean {
+  const texto = normalizeStatusText(value)
+  if (!texto) return false
+  return STATUS_CONCLUIDO_TOKENS.some((token) => texto.includes(token))
+}
+
 /**
  * Checks if a student has any matrícula that matches the given course name.
  * If courseName is 'all', always returns true.
@@ -162,4 +203,13 @@ export function formatPercentValue(value: number, decimals = 0): string {
 export function studentHasCourse(student: Student, courseName: string): boolean {
   if (courseName === 'all') return true
   return student.matriculas.some((m) => m.curso.nome === courseName)
+}
+
+function normalizeStatusText(value: null | string | undefined): string {
+  if (!value) return ''
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
 }

@@ -34,7 +34,7 @@ import { useApiStudents } from '@/hooks/use-api-students'
 import { useExport } from '@/hooks/use-export'
 import { ORDENACAO_PERIODO_DESC, useFiltrosCascata } from '@/hooks/use-filtros-cascata'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
-import { flattenStudentVinculos, formatNumber } from '@/lib/utils'
+import { flattenStudentVinculos, formatNumber, isStatusConcluido } from '@/lib/utils'
 
 interface ConcluintesContentProps {
   /** Structured API error from the initial fetch */
@@ -93,12 +93,9 @@ export function ConcluintesContent({
         }
         if (courseFilter !== 'all' && row.vinculo.curso.nome !== courseFilter) return false
         if (periodFilter !== 'all' && row.vinculo.periodoEntrada !== periodFilter) return false
-        if (tccFilter !== 'all' && String(row.vinculo.tcc) !== tccFilter) return false
-        if (estagioFilter !== 'all' && String(row.vinculo.estagio) !== estagioFilter) return false
-        if (
-          atividadeFilter !== 'all' &&
-          String(row.vinculo.atividadeComplementar) !== atividadeFilter
-        )
+        if (tccFilter !== 'all' && row.vinculo.tcc !== tccFilter) return false
+        if (estagioFilter !== 'all' && row.vinculo.estagio !== estagioFilter) return false
+        if (atividadeFilter !== 'all' && row.vinculo.atividadeComplementar !== atividadeFilter)
           return false
         if (situacaoFilter !== 'all' && row.vinculo.situacao !== situacaoFilter) return false
         if (integralizacaoFilter !== 'all') {
@@ -131,9 +128,9 @@ export function ConcluintesContent({
       { getValue: (row) => row.vinculo.curso.nome, key: 'curso' },
       { getValue: (row) => row.vinculo.periodoEntrada, key: 'periodo' },
       { getValue: (row) => row.vinculo.situacao, key: 'situacao' },
-      { getValue: (row) => String(row.vinculo.tcc), key: 'tcc' },
-      { getValue: (row) => String(row.vinculo.estagio), key: 'estagio' },
-      { getValue: (row) => String(row.vinculo.atividadeComplementar), key: 'atividade' },
+      { getValue: (row) => row.vinculo.tcc, key: 'tcc' },
+      { getValue: (row) => row.vinculo.estagio, key: 'estagio' },
+      { getValue: (row) => row.vinculo.atividadeComplementar, key: 'atividade' },
       {
         getValue: () => null,
         key: 'integralizacao',
@@ -204,16 +201,16 @@ export function ConcluintesContent({
   // Stats based on filtered rows (counting matrículas, not students)
   const stats = useMemo(() => {
     const total = filteredRows.length
-    const tccAprovado = filteredRows.filter((r) => r.vinculo.tcc === true).length
-    const estagioConcluido = filteredRows.filter((r) => r.vinculo.estagio === true).length
-    const ativComplementarConcluido = filteredRows.filter(
-      (r) => r.vinculo.atividadeComplementar === true,
+    const tccAprovado = filteredRows.filter((r) => isStatusConcluido(r.vinculo.tcc)).length
+    const estagioConcluido = filteredRows.filter((r) => isStatusConcluido(r.vinculo.estagio)).length
+    const ativComplementarConcluido = filteredRows.filter((r) =>
+      isStatusConcluido(r.vinculo.atividadeComplementar),
     ).length
     const tudoFeito = filteredRows.filter(
       (r) =>
-        r.vinculo.tcc === true &&
-        r.vinculo.estagio === true &&
-        r.vinculo.atividadeComplementar === true,
+        isStatusConcluido(r.vinculo.tcc) &&
+        isStatusConcluido(r.vinculo.estagio) &&
+        isStatusConcluido(r.vinculo.atividadeComplementar),
     ).length
 
     return {
@@ -284,28 +281,27 @@ export function ConcluintesContent({
     },
     {
       accessorKey: 'vinculo.tcc',
-      cell: (row) => <StatusBadge completed={row.vinculo.tcc} />,
+      cell: (row) => <StatusBadge value={row.vinculo.tcc} />,
       className: 'hidden sm:table-cell',
-      exportAccessor: (row) => (row.vinculo.tcc === true ? 'Concluído' : 'Pendente'),
+      exportAccessor: (row) => row.vinculo.tcc ?? '',
       header: 'TCC',
-      tooltip: 'Situação do Trabalho de Conclusão de Curso (Concluído ou Pendente)',
+      tooltip: 'Situação do Trabalho de Conclusão de Curso, conforme informada na importação',
     },
     {
       accessorKey: 'vinculo.estagio',
-      cell: (row) => <StatusBadge completed={row.vinculo.estagio} />,
+      cell: (row) => <StatusBadge value={row.vinculo.estagio} />,
       className: 'hidden sm:table-cell',
-      exportAccessor: (row) => (row.vinculo.estagio === true ? 'Concluído' : 'Pendente'),
+      exportAccessor: (row) => row.vinculo.estagio ?? '',
       header: 'Estágio',
-      tooltip: 'Situação do estágio obrigatório (Concluído ou Pendente)',
+      tooltip: 'Situação do estágio obrigatório, conforme informada na importação',
     },
     {
       accessorKey: 'vinculo.atividadeComplementar',
-      cell: (row) => <StatusBadge completed={row.vinculo.atividadeComplementar} />,
+      cell: (row) => <StatusBadge value={row.vinculo.atividadeComplementar} />,
       className: 'hidden lg:table-cell',
-      exportAccessor: (row) =>
-        row.vinculo.atividadeComplementar === true ? 'Concluído' : 'Pendente',
+      exportAccessor: (row) => row.vinculo.atividadeComplementar ?? '',
       header: 'Ativ. Complementar',
-      tooltip: 'Situação das atividades complementares (Concluído ou Pendente)',
+      tooltip: 'Situação das atividades complementares, conforme informada na importação',
     },
     {
       accessorKey: 'vinculo.dataProvavelConclusao',
@@ -386,8 +382,8 @@ export function ConcluintesContent({
           <StatsCard
             description={`de ${formatNumber(stats.total)} concluintes`}
             icon={Trophy}
-            title="TCC Aprovado"
-            tooltip="Concluintes com TCC aprovado"
+            title="TCC Concluído"
+            tooltip="Concluintes com TCC concluído/aprovado/dispensado (texto informado na importação)"
             value={stats.tccAprovado}
             variant="amber"
           />
@@ -395,7 +391,7 @@ export function ConcluintesContent({
             description={`de ${formatNumber(stats.total)} concluintes`}
             icon={Briefcase}
             title="Estágio Concluído"
-            tooltip="Concluintes com estágio concluído"
+            tooltip="Concluintes com estágio concluído/aprovado/dispensado (texto informado na importação)"
             value={stats.estagioConcluido}
             variant="blue"
           />
@@ -403,7 +399,7 @@ export function ConcluintesContent({
             description={`de ${formatNumber(stats.total)} concluintes`}
             icon={Sparkles}
             title="Ativ. Complementar Concluída"
-            tooltip="Concluintes com atividades complementares concluídas"
+            tooltip="Concluintes com atividades complementares concluídas/aprovadas/dispensadas (texto informado na importação)"
             value={stats.ativComplementarConcluido}
             variant="violet"
           />
@@ -454,7 +450,7 @@ export function ConcluintesContent({
               options: [
                 { label: 'Todos', value: 'all' },
                 ...opcoesCascata.tcc.map((opt) => ({
-                  label: opt.value === 'true' ? '✓ Concluído' : 'Pendente',
+                  label: opt.value,
                   value: opt.value,
                 })),
               ],
@@ -468,7 +464,7 @@ export function ConcluintesContent({
               options: [
                 { label: 'Todos', value: 'all' },
                 ...opcoesCascata.estagio.map((opt) => ({
-                  label: opt.value === 'true' ? '✓ Concluído' : 'Pendente',
+                  label: opt.value,
                   value: opt.value,
                 })),
               ],
@@ -482,7 +478,7 @@ export function ConcluintesContent({
               options: [
                 { label: 'Todos', value: 'all' },
                 ...opcoesCascata.atividade.map((opt) => ({
-                  label: opt.value === 'true' ? '✓ Concluído' : 'Pendente',
+                  label: opt.value,
                   value: opt.value,
                 })),
               ],
