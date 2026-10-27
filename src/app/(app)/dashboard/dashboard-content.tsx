@@ -11,7 +11,6 @@ import { CoursesByDuration } from '@/components/charts/courses-by-duration'
 import { IntegralizationDistribution } from '@/components/charts/integralization-distribution'
 import { StudentsByCourse } from '@/components/charts/students-by-course'
 import { StudentsBySituation } from '@/components/charts/students-by-situation'
-import { CourseStatsCards } from '@/components/dashboard/course-stats-cards'
 import { FrequenciasWidget } from '@/components/dashboard/frequencias-widget'
 import { RecentStudentsTable } from '@/components/dashboard/recent-students-table'
 import { StatsCards } from '@/components/dashboard/stats-cards'
@@ -78,10 +77,6 @@ export function DashboardContent({
 
       <FadeIn delay={50}>
         <StatsCards students={students} />
-      </FadeIn>
-
-      <FadeIn delay={75}>
-        <CourseStatsCards cursos={cursos} />
       </FadeIn>
 
       <FadeIn delay={100}>

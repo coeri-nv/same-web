@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import type { ApiEstudanteDTO } from '@/types/api'
+import type { ApiCursoDTO, ApiEstudanteDTO } from '@/types/api'
 
 import {
   cn,
+  countUniqueCursos,
   flattenStudentVinculos,
   formatDate,
   formatDays,
@@ -162,6 +163,34 @@ describe('formatPercentValue', () => {
     expect(formatPercentValue(1000, 0)).toBe('1000%')
     expect(formatPercentValue(123.456, 1)).toBe('123,5%')
     expect(formatPercentValue(-5, 0)).toBe('-5%')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// countUniqueCursos()
+// ---------------------------------------------------------------------------
+describe('countUniqueCursos', () => {
+  it('should count the same course with different matrizes only once', () => {
+    const cursos = [
+      { matrizVinculo: 12424, nome: 'Direito' },
+      { matrizVinculo: 13000, nome: 'Direito' },
+      { matrizVinculo: 12424, nome: 'Engenharia de Software' },
+    ] as ApiCursoDTO[]
+
+    expect(countUniqueCursos(cursos)).toBe(2)
+  })
+
+  it('should ignore case and surrounding whitespace when comparing names', () => {
+    const cursos = [
+      { matrizVinculo: 1, nome: 'Direito' },
+      { matrizVinculo: 2, nome: ' direito ' },
+    ] as ApiCursoDTO[]
+
+    expect(countUniqueCursos(cursos)).toBe(1)
+  })
+
+  it('should return 0 for an empty list', () => {
+    expect(countUniqueCursos([])).toBe(0)
   })
 })
 

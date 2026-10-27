@@ -25,7 +25,7 @@ import { useExport } from '@/hooks/use-export'
 import { deleteCursoAction, updateCursoAction } from '@/lib/actions/cursos'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { handleApiError } from '@/lib/toast-errors'
-import { formatNumber } from '@/lib/utils'
+import { countUniqueCursos, formatNumber } from '@/lib/utils'
 
 interface CursosContentProps {
   cursos: Curso[]
@@ -100,16 +100,22 @@ export function CursosContent({
   }
 
   const stats = useMemo(() => {
-    const total = coursesList.length
+    // Total de cursos distintos: matrizes de vínculo diferentes do mesmo curso
+    // (projeto pedagógico atualizado) não são contadas em dobro.
+    const total = countUniqueCursos(coursesList)
+
+    // As médias continuam sobre todas as linhas — cada matriz é um projeto
+    // pedagógico, com prazo próprio.
+    const totalLinhas = coursesList.length
 
     const somaPrazoNormal = coursesList.reduce((acc, c) => acc + c.prazoIntegralizacaoSemestres, 0)
-    const mediaPrazoNormal = total > 0 ? (somaPrazoNormal / total).toFixed(1) : null
+    const mediaPrazoNormal = totalLinhas > 0 ? (somaPrazoNormal / totalLinhas).toFixed(1) : null
 
     const somaPrazoLimite = coursesList.reduce(
       (acc, c) => acc + c.prazoLimiteIntegralizacaoSemestres,
       0,
     )
-    const mediaPrazoLimite = total > 0 ? (somaPrazoLimite / total).toFixed(1) : null
+    const mediaPrazoLimite = totalLinhas > 0 ? (somaPrazoLimite / totalLinhas).toFixed(1) : null
 
     const totalMatriculas = Object.values(studentCountMap).reduce((acc, count) => acc + count, 0)
 
@@ -221,7 +227,7 @@ export function CursosContent({
             description={`${formatNumber(stats.total)} curso${stats.total !== 1 ? 's' : ''} cadastrado${stats.total !== 1 ? 's' : ''}`}
             icon={BookOpen}
             title="Total de Cursos"
-            tooltip="Quantidade total de cursos cadastrados no sistema"
+            tooltip="Quantidade de cursos distintos — matrizes de vínculo diferentes do mesmo curso contam apenas uma vez"
             value={stats.total}
             variant="blue"
           />

@@ -1,7 +1,11 @@
 import { type ClassValue, clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 
-import type { ApiEstudanteDTO as Student, ApiMatriculaDTO as StudentEnrollment } from '@/types/api'
+import type {
+  ApiCursoDTO as Curso,
+  ApiEstudanteDTO as Student,
+  ApiMatriculaDTO as StudentEnrollment,
+} from '@/types/api'
 
 /**
  * Represents a single flattened row from a student's academic bonds (matrículas/vínculos).
@@ -22,6 +26,23 @@ export interface StudentVinculoRow {
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
+}
+
+/**
+ * Counts distinct courses by name.
+ *
+ * O mesmo curso pode ter várias linhas no banco quando o projeto pedagógico
+ * é atualizado (Cód. Matriz diferente). Para contagem, todas valem como o
+ * mesmo curso — a matriz é apenas a versão do currículo.
+ */
+export function countUniqueCursos(cursos: Curso[]): number {
+  const nomes = new Set<string>()
+
+  for (const curso of cursos) {
+    nomes.add(curso.nome.trim().toLowerCase())
+  }
+
+  return nomes.size
 }
 
 /**
