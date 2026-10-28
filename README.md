@@ -14,7 +14,7 @@
 
 <hr />
 
-**Uma interface web moderna para gestão acadêmica** — construída com Next.js 16 (App Router), React 19, TypeScript strict e Tailwind CSS, consumindo a API [SAME API](../same-api). Dashboard completo de **estudantes, cursos, matrículas, frequências** e calendários acadêmicos, com importação e exportação de planilhas XLSX, filtros em cascata e relatórios de integralização e risco de prazo.
+**Uma interface web moderna para gestão acadêmica** — construída com Next.js 16 (App Router), React 19, TypeScript strict e Tailwind CSS, consumindo a API [SAME API](https://github.com/cerelnv/same-api). Dashboard completo de **estudantes, cursos, matrículas, frequências** e calendários acadêmicos, com importação e exportação de planilhas XLSX, filtros em cascata e relatórios de integralização e risco de prazo.
 
 </div>
 
@@ -157,16 +157,20 @@ Edite o arquivo `.env` com suas configurações:
 ```env
 # URL base da API do backend (sem barra no final)
 BACKEND_API_URL=http://localhost:3001
+
+# Interface de escuta em produção: 0.0.0.0 (rede) ou 127.0.0.1 (só esta máquina)
+BIND_HOST=0.0.0.0
 ```
 
 #### 📋 Referência das variáveis
 
-| Variável          | Obrigatória | Onde é lida   | Descrição                                                                                                                               |
-| :---------------- | :---------- | :------------ | :-------------------------------------------------------------------------------------------------------------------------------------- |
-| `BACKEND_API_URL` | ✅ Sim      | runtime       | URL base da API SAME. Dev: `http://localhost:3001` · Produção: `8081` via PM2 (ou a URL real, se o backend estiver em outra hospedagem) |
-| `PORT`            | ❌ Não      | `next start`  | Porta do frontend (dev: `3000` · produção: `8080` via PM2)                                                                              |
-| `NODE_ENV`        | ❌ Não      | build/runtime | `development`, `production` ou `test`                                                                                                   |
-| `HOSTNAME`        | ❌ Não      | `next start`  | Interface de escuta (produção: `0.0.0.0`)                                                                                               |
+| Variável          | Obrigatória | Onde é lida           | Descrição                                                                                                                                 |
+| :---------------- | :---------- | :-------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
+| `BACKEND_API_URL` | ✅ Sim      | runtime               | URL base da API SAME. Dev: `http://localhost:3001` · Produção: `8081` via PM2 (ou a URL real, se o backend estiver em outra hospedagem)   |
+| `PORT`            | ❌ Não      | `next start`          | Porta do frontend (dev: `3000` · produção: `8080` via PM2)                                                                                |
+| `NODE_ENV`        | ❌ Não      | build/runtime         | `development`, `production` ou `test`                                                                                                     |
+| `HOSTNAME`        | ❌ Não      | `next start`          | Interface de escuta (produção: `0.0.0.0`)                                                                                                 |
+| `BIND_HOST`       | ❌ Não      | `ecosystem.config.js` | Interface de escuta em produção: `0.0.0.0` (acessível na rede, padrão) ou `127.0.0.1` (só nesta máquina). O PM2 aplica no `next start -H` |
 
 > 💡 **Dica:** a única variável usada pelo código é `BACKEND_API_URL` (e `NODE_ENV`). `PORT`/`HOSTNAME` são lidas pelo próprio Next.js. Em produção o PM2 injeta todas elas — **não** defina `BACKEND_API_URL` como variável de ambiente global do sistema.
 
@@ -179,6 +183,8 @@ pnpm dev
 # Modo produção (comando único)
 pnpm build && pnpm start -p 8080
 ```
+
+> 💡 A variável `BIND_HOST` só é aplicada pelo PM2 (via `ecosystem.config.js`). Sem PM2, escute só nesta máquina com `pnpm start -p 8080 -H 127.0.0.1`.
 
 Acesse: **<http://localhost:3000>** (dev) ou **<http://localhost:8080>** (produção)
 
@@ -233,18 +239,29 @@ pnpm pm2:save
 
 A aplicação inclui configuração pronta para o **PM2 7.0+**, com portas **fixas** e independentes de variáveis de ambiente:
 
-| Recurso              | Configuração                                        |
-| :------------------- | :-------------------------------------------------- |
-| 🔄 Auto-restart      | Reinicia automaticamente se cair                    |
-| 🚪 Porta fixa        | `8080` via flag CLI `next start -p 8080`            |
-| 🌐 Interface         | `0.0.0.0` (acessível na rede)                       |
-| 🔗 API backend       | `http://localhost:8081` injetada pelo PM2           |
-| 🧠 Limite de memória | Reinicia se exceder **2 GB**                        |
-| 📝 Logs rotacionados | `logs/err.log`, `logs/out.log`, `logs/combined.log` |
-| ⏱️ Timeout graceful  | Aguarda **15s** para conexão, **5s** para desligar  |
-| 🔄 Tentativas        | Até **10 tentativas** com **5s** de intervalo       |
+| Recurso              | Configuração                                          |
+| :------------------- | :---------------------------------------------------- |
+| 🔄 Auto-restart      | Reinicia automaticamente se cair                      |
+| 🚪 Porta fixa        | `8080` via flag CLI `next start -p 8080`              |
+| 🌐 Interface         | Definida por `BIND_HOST` no `.env` (padrão `0.0.0.0`) |
+| 🔗 API backend       | `http://localhost:8081` injetada pelo PM2             |
+| 🧠 Limite de memória | Reinicia se exceder **2 GB**                          |
+| 📝 Logs rotacionados | `logs/err.log`, `logs/out.log`, `logs/combined.log`   |
+| ⏱️ Timeout graceful  | Aguarda **15s** para conexão, **5s** para desligar    |
+| 🔄 Tentativas        | Até **10 tentativas** com **5s** de intervalo         |
 
 > 🛡️ **Guard de produção:** o script `guard-backend-url.sh` (executado em `pm2:start` e `pm2:restart`) **bloqueia o deploy apenas quando** `BACKEND_API_URL` for a URL de desenvolvimento (`http://localhost:3001`), avisando que o fallback de produção é `http://localhost:8081`. Qualquer **outra URL é aceita livremente** — se o backend estiver em outra hospedagem, basta configurar a URL real no `ecosystem.config.js` (`env.BACKEND_API_URL`).
+
+### 🌐 Modo local ou rede
+
+O bind do frontend vem de **`BIND_HOST`** no `.env` — o `ecosystem.config.js` lê essa variável e a aplica na flag `-H` do `next start`:
+
+| Valor       | Resultado                                                         |
+| :---------- | :---------------------------------------------------------------- |
+| `0.0.0.0`   | Acessível por outros computadores da rede (padrão quando ausente) |
+| `127.0.0.1` | Acessível apenas nesta máquina (`http://localhost:8080`)          |
+
+Para trocar: edite o `.env` e reinicie (`pnpm pm2:restart` ou `pm2 restart ecosystem.config.js`). Não precisa rebuildar. O backend (`same-api`) usa a mesma variável no `.env` dele.
 
 ### Comandos PM2
 
@@ -387,9 +404,9 @@ Se você foi convidado a contribuir:
 
 1. Aceite o convite recebido
 2. Clone o repositório: `git clone https://github.com/cerelnv/same-web.git`
-3. Crie sua branch a partir de `development`: `git checkout -b feat/nova-feature`
+3. Faça o checkout para a branch de desenvolvimento: `git checkout development`
 4. Commit suas mudanças seguindo [Conventional Commits](https://www.conventionalcommits.org/)
-5. Abra um Pull Request para a branch `development`
+5. Faça push dos commits para a branch de desenvolvimento
 
 > 📝 Caso não tenha recebido um convite, mas tenha interesse no projeto, entre em contato com a equipe mantenedora.
 

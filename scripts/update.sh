@@ -169,6 +169,15 @@ if ! grep -q "BACKEND_API_URL" .env 2>/dev/null; then
 fi
 success "BACKEND_API_URL configurada"
 
+# Interface de escuta em produção (BIND_HOST no .env, lido pelo ecosystem.config.js)
+BIND_HOST=$(grep -E '^BIND_HOST=' .env 2>/dev/null | tail -1 | cut -d= -f2- | sed -E "s/^[\"']+//; s/[\"']+$//" | tr -d '\r' | xargs || true)
+BIND_HOST="${BIND_HOST:-0.0.0.0}"
+case "$BIND_HOST" in
+  127.0.0.1 | localhost) BIND_MODO="apenas esta máquina" ;;
+  *) BIND_MODO="acessível na rede" ;;
+esac
+success "BIND_HOST=${BIND_HOST} (${BIND_MODO})"
+
 # 🛡️ Bloqueio: porta 3001 = desenvolvimento do backend (produção usa 8081)
 if ! bash scripts/guard-backend-url.sh; then
   error "Deploy bloqueado — corrija a BACKEND_API_URL no .env"
@@ -239,6 +248,8 @@ if pm2 show same-web 2>/dev/null | grep -q "online"; then
   echo -e "${GREEN}${BOLD}╔═══════════════════════════════════════════════════╗${NC}"
   echo -e "${GREEN}${BOLD}║    ✅ ATUALIZAÇÃO CONCLUÍDA!                      ║${NC}"
   echo -e "${GREEN}${BOLD}╚═══════════════════════════════════════════════════╝${NC}"
+  echo ""
+  echo -e "  ${CYAN}Modo:${NC}     ${BIND_HOST} (${BIND_MODO})"
   echo ""
 else
   echo ""

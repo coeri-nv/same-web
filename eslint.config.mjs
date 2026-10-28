@@ -74,6 +74,15 @@ const config = [
       semi: 'off',
     },
   },
+
+  // Config do PM2: carregada via require() pelo próprio PM2, então CommonJS
+  // (fs/path) é obrigatório neste arquivo.
+  {
+    files: ['ecosystem.config.js'],
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+    },
+  },
 ]
 
 export default config
