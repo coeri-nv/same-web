@@ -200,16 +200,16 @@ fi
 PORT=8080
 success "PORT=${PORT} (fixa — gerenciada pelo PM2)"
 
-# Interface de escuta: o ecosystem.config.js lê BIND_HOST do .env e aplica no
-# `next start -H`. Sem a variável, o padrão é 0.0.0.0 (acessível na rede).
-BIND_HOST=$(grep -E '^BIND_HOST=' .env 2>/dev/null | tail -1 | cut -d= -f2- | sed -E "s/^[\"']+//; s/[\"']+$//" | tr -d '\r' | xargs || true)
-BIND_HOST="${BIND_HOST:-0.0.0.0}"
-if [ "$BIND_HOST" = "127.0.0.1" ] || [ "$BIND_HOST" = "localhost" ]; then
-  success "BIND_HOST=${BIND_HOST} (apenas esta máquina)"
-  hint "Para acessar pela rede: BIND_HOST=0.0.0.0 no .env + pm2 restart ecosystem.config.js"
+# Modo de escuta: o ecosystem.config.js lê EXPOSE_NETWORK do .env e aplica no
+# `next start -H`. Sem a variável, o padrão é true (acessível na rede).
+EXPOSE_NETWORK=$(grep -E '^EXPOSE_NETWORK=' .env 2>/dev/null | tail -1 | cut -d= -f2- | sed -E "s/^[\"']+//; s/[\"']+$//" | tr -d '\r' | xargs || true)
+EXPOSE_NETWORK="${EXPOSE_NETWORK:-true}"
+if [ "$EXPOSE_NETWORK" = "false" ]; then
+  success "EXPOSE_NETWORK=false (apenas esta máquina)"
+  hint "Para acessar pela rede: EXPOSE_NETWORK=true no .env + pm2 restart ecosystem.config.js"
 else
-  success "BIND_HOST=${BIND_HOST} (acessível na rede)"
-  hint "Para restringir à máquina local: BIND_HOST=127.0.0.1 no .env + pm2 restart ecosystem.config.js"
+  success "EXPOSE_NETWORK=${EXPOSE_NETWORK} (acessível na rede)"
+  hint "Para restringir à máquina local: EXPOSE_NETWORK=false no .env + pm2 restart ecosystem.config.js"
 fi
 
 echo ""
@@ -306,15 +306,15 @@ if pm2 show same-web 2>/dev/null | grep -q "online"; then
   echo -e "${GREEN}${BOLD}╚═══════════════════════════════════════════════════╝${NC}"
   echo ""
   echo -e "  ${CYAN}URL:${NC}      http://localhost:${PORT}"
-  if [ "$BIND_HOST" = "127.0.0.1" ] || [ "$BIND_HOST" = "localhost" ]; then
-    echo -e "  ${CYAN}Modo:${NC}     ${YELLOW}${BOLD}APENAS ESTA MÁQUINA${NC} (BIND_HOST=${BIND_HOST})"
+  if [ "$EXPOSE_NETWORK" = "false" ]; then
+    echo -e "  ${CYAN}Modo:${NC}     ${YELLOW}${BOLD}APENAS ESTA MÁQUINA${NC} (EXPOSE_NETWORK=false)"
     echo -e "  ${CYAN}Rede:${NC}     desligada — outros computadores não acessam a porta ${PORT}"
   else
-    echo -e "  ${CYAN}Modo:${NC}     ${GREEN}${BOLD}ACESSÍVEL NA REDE${NC} (BIND_HOST=${BIND_HOST})"
+    echo -e "  ${CYAN}Modo:${NC}     ${GREEN}${BOLD}ACESSÍVEL NA REDE${NC} (EXPOSE_NETWORK=true)"
   fi
   echo -e "  ${CYAN}API:${NC}      http://localhost:8081 (backend SAME API)"
   echo ""
-  hint "Trocar: BIND_HOST=0.0.0.0 (rede) ou 127.0.0.1 (local) no .env + pm2 restart ecosystem.config.js"
+  hint "Trocar: EXPOSE_NETWORK=true (rede) ou false (local) no .env + pm2 restart ecosystem.config.js"
   echo ""
   echo -e "  ${BOLD}Comandos:${NC}"
   echo "    pm2 status            → Status"

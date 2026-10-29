@@ -17,45 +17,48 @@ const path = require('node:path')
 // ── Interface de escuta (só esta máquina ou rede) ───────────────────────────
 // O PM2 avalia esta config ANTES de o processo existir, então o `.env` precisa
 // ser lido aqui para decidir em qual interface o `next start` escuta:
-//   BIND_HOST=0.0.0.0   → acessível por outros computadores da rede
-//   BIND_HOST=127.0.0.1 → acessível apenas nesta máquina (localhost)
-// Sem a variável (ou sem .env), mantém o comportamento padrão: 0.0.0.0.
-const BIND_HOST_PADRAO = '0.0.0.0'
+//   EXPOSE_NETWORK=true  → acessível por outros computadores da rede
+//   EXPOSE_NETWORK=false → acessível apenas nesta máquina (localhost)
+// Sem a variável (ou sem .env), mantém o comportamento padrão: exposto.
+const EXPOSE_NETWORK_PADRAO = 'true'
 
-function lerBindHost() {
+function lerExposeNetwork() {
   // Variável já exportada no shell vence o .env (permite teste pontual)
-  if (process.env.BIND_HOST) return process.env.BIND_HOST
+  if (process.env.EXPOSE_NETWORK) return process.env.EXPOSE_NETWORK
 
   try {
     const linha = fs
       .readFileSync(path.join(__dirname, '.env'), 'utf8')
       .split(/\r?\n/)
-      .find((item) => /^\s*BIND_HOST\s*=/.test(item))
+      .find((item) => /^\s*EXPOSE_NETWORK\s*=/.test(item))
 
-    if (!linha) return BIND_HOST_PADRAO
+    if (!linha) return EXPOSE_NETWORK_PADRAO
 
     const valor = linha
       .slice(linha.indexOf('=') + 1)
       .trim()
       .replace(/^["']+|["']+$/g, '')
+      .toLowerCase()
 
-    return valor || BIND_HOST_PADRAO
+    return valor || EXPOSE_NETWORK_PADRAO
   } catch {
-    return BIND_HOST_PADRAO
+    return EXPOSE_NETWORK_PADRAO
   }
 }
 
-const BIND_HOST = lerBindHost()
+// Só 'false' restringe; qualquer outro valor mantém o padrão exposto.
+const expoeNaRede = lerExposeNetwork() !== 'false'
+const HOST_ESCUTA = expoeNaRede ? '0.0.0.0' : '127.0.0.1'
 
 // Flags do `next start`. A porta é fixa; a interface só é passada quando o bind
 // é restrito:
 //   sem -H            → Next escuta em todas as interfaces (0.0.0.0 + [::]) e
 //                       loga o IP real: "Network: http://192.168.x.x:8080"
 //   -H 0.0.0.0        → mesmo alcance, mas o log mostra "Network: http://0.0.0.0"
-//   -H 127.0.0.1      → escuta só nesta máquina
+//   -H 127.0.0.1      → escuta só nesta máquina (localhost e 127.0.0.1)
 const argsStart = ['start', '-p', '8080']
-if (BIND_HOST !== '0.0.0.0') {
-  argsStart.push('-H', BIND_HOST)
+if (!expoeNaRede) {
+  argsStart.push('-H', HOST_ESCUTA)
 }
 
 module.exports = {
@@ -63,8 +66,8 @@ module.exports = {
     {
       // Porta FIXA via flag CLI (-p): o `next start -p 8080` sobrescreve
       // qualquer PORT de .env ou variável de ambiente do shell — o frontend
-      // SEMPRE roda na 8080 em produção. O bind vem do BIND_HOST do .env:
-      // 0.0.0.0 (rede, sem -H para o log mostrar o IP real) ou 127.0.0.1.
+      // SEMPRE roda na 8080 em produção. O bind vem do EXPOSE_NETWORK do .env:
+      // true (rede, sem -H para o log mostrar o IP real) ou false (127.0.0.1).
       args: argsStart,
       autorestart: true,
       // ── Diretório de trabalho ─────────────────────────────────────
@@ -76,7 +79,7 @@ module.exports = {
       // ── Ambiente ───────────────────────────────────────────────────
       // PORT/HOSTNAME repetidos aqui por segurança, mas a flag CLI (-p) acima
       // é a fonte de verdade — independe de variáveis de ambiente. HOSTNAME
-      // acompanha o BIND_HOST do .env para o processo ver a mesma interface.
+      // acompanha o modo de escuta para o processo ver a mesma interface.
       // BACKEND_API_URL injetada em produção: o Next.js NÃO sobrescreve vars
       // já definidas no process.env, então esta injeção vence o .env único
       // (que mantém a porta 3001 de desenvolvimento).
@@ -84,12 +87,12 @@ module.exports = {
       // só bloqueia a URL de dev (http://localhost:3001).
       env: {
         BACKEND_API_URL: 'http://localhost:8081',
-        HOSTNAME: BIND_HOST,
+        HOSTNAME: HOST_ESCUTA,
         NODE_ENV: 'production',
         PORT: '8080',
       },
       env_development: {
-        HOSTNAME: BIND_HOST,
+        HOSTNAME: HOST_ESCUTA,
         NODE_ENV: 'development',
         PORT: '3000',
       },

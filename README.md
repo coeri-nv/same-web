@@ -158,19 +158,19 @@ Edite o arquivo `.env` com suas configurações:
 # URL base da API do backend (sem barra no final)
 BACKEND_API_URL=http://localhost:3001
 
-# Interface de escuta em produção: 0.0.0.0 (rede) ou 127.0.0.1 (só esta máquina)
-BIND_HOST=0.0.0.0
+# Modo de escuta em produção: true (rede) ou false (só esta máquina)
+EXPOSE_NETWORK=true
 ```
 
 #### 📋 Referência das variáveis
 
-| Variável          | Obrigatória | Onde é lida           | Descrição                                                                                                                                 |
-| :---------------- | :---------- | :-------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
-| `BACKEND_API_URL` | ✅ Sim      | runtime               | URL base da API SAME. Dev: `http://localhost:3001` · Produção: `8081` via PM2 (ou a URL real, se o backend estiver em outra hospedagem)   |
-| `PORT`            | ❌ Não      | `next start`          | Porta do frontend (dev: `3000` · produção: `8080` via PM2)                                                                                |
-| `NODE_ENV`        | ❌ Não      | build/runtime         | `development`, `production` ou `test`                                                                                                     |
-| `HOSTNAME`        | ❌ Não      | `next start`          | Interface de escuta (produção: `0.0.0.0`)                                                                                                 |
-| `BIND_HOST`       | ❌ Não      | `ecosystem.config.js` | Interface de escuta em produção: `0.0.0.0` (acessível na rede, padrão) ou `127.0.0.1` (só nesta máquina). O PM2 aplica no `next start -H` |
+| Variável          | Obrigatória | Onde é lida           | Descrição                                                                                                                               |
+| :---------------- | :---------- | :-------------------- | :-------------------------------------------------------------------------------------------------------------------------------------- |
+| `BACKEND_API_URL` | ✅ Sim      | runtime               | URL base da API SAME. Dev: `http://localhost:3001` · Produção: `8081` via PM2 (ou a URL real, se o backend estiver em outra hospedagem) |
+| `PORT`            | ❌ Não      | `next start`          | Porta do frontend (dev: `3000` · produção: `8080` via PM2)                                                                              |
+| `NODE_ENV`        | ❌ Não      | build/runtime         | `development`, `production` ou `test`                                                                                                   |
+| `HOSTNAME`        | ❌ Não      | `next start`          | Interface de escuta (produção: `0.0.0.0` na rede, `127.0.0.1` no modo local)                                                            |
+| `EXPOSE_NETWORK`  | ❌ Não      | `ecosystem.config.js` | `true` (padrão) expõe o frontend na rede; `false` o mantém acessível só nesta máquina (`-H 127.0.0.1` no `next start`)                  |
 
 > 💡 **Dica:** a única variável usada pelo código é `BACKEND_API_URL` (e `NODE_ENV`). `PORT`/`HOSTNAME` são lidas pelo próprio Next.js. Em produção o PM2 injeta todas elas — **não** defina `BACKEND_API_URL` como variável de ambiente global do sistema.
 
@@ -184,7 +184,7 @@ pnpm dev
 pnpm build && pnpm start -p 8080
 ```
 
-> 💡 A variável `BIND_HOST` só é aplicada pelo PM2 (via `ecosystem.config.js`). Sem PM2, escute só nesta máquina com `pnpm start -p 8080 -H 127.0.0.1`.
+> 💡 A variável `EXPOSE_NETWORK` só é aplicada pelo PM2 (via `ecosystem.config.js`). Sem PM2, escute só nesta máquina com `pnpm start -p 8080 -H 127.0.0.1`.
 
 Acesse: **<http://localhost:3000>** (dev) ou **<http://localhost:8080>** (produção)
 
@@ -239,27 +239,27 @@ pnpm pm2:save
 
 A aplicação inclui configuração pronta para o **PM2 7.0+**, com portas **fixas** e independentes de variáveis de ambiente:
 
-| Recurso              | Configuração                                          |
-| :------------------- | :---------------------------------------------------- |
-| 🔄 Auto-restart      | Reinicia automaticamente se cair                      |
-| 🚪 Porta fixa        | `8080` via flag CLI `next start -p 8080`              |
-| 🌐 Interface         | Definida por `BIND_HOST` no `.env` (padrão `0.0.0.0`) |
-| 🔗 API backend       | `http://localhost:8081` injetada pelo PM2             |
-| 🧠 Limite de memória | Reinicia se exceder **2 GB**                          |
-| 📝 Logs rotacionados | `logs/err.log`, `logs/out.log`, `logs/combined.log`   |
-| ⏱️ Timeout graceful  | Aguarda **15s** para conexão, **5s** para desligar    |
-| 🔄 Tentativas        | Até **10 tentativas** com **5s** de intervalo         |
+| Recurso              | Configuração                                            |
+| :------------------- | :------------------------------------------------------ |
+| 🔄 Auto-restart      | Reinicia automaticamente se cair                        |
+| 🚪 Porta fixa        | `8080` via flag CLI `next start -p 8080`                |
+| 🌐 Interface         | Definida por `EXPOSE_NETWORK` no `.env` (padrão `true`) |
+| 🔗 API backend       | `http://localhost:8081` injetada pelo PM2               |
+| 🧠 Limite de memória | Reinicia se exceder **2 GB**                            |
+| 📝 Logs rotacionados | `logs/err.log`, `logs/out.log`, `logs/combined.log`     |
+| ⏱️ Timeout graceful  | Aguarda **15s** para conexão, **5s** para desligar      |
+| 🔄 Tentativas        | Até **10 tentativas** com **5s** de intervalo           |
 
 > 🛡️ **Guard de produção:** o script `guard-backend-url.sh` (executado em `pm2:start` e `pm2:restart`) **bloqueia o deploy apenas quando** `BACKEND_API_URL` for a URL de desenvolvimento (`http://localhost:3001`), avisando que o fallback de produção é `http://localhost:8081`. Qualquer **outra URL é aceita livremente** — se o backend estiver em outra hospedagem, basta configurar a URL real no `ecosystem.config.js` (`env.BACKEND_API_URL`).
 
 ### 🌐 Modo local ou rede
 
-O bind do frontend vem de **`BIND_HOST`** no `.env` — o `ecosystem.config.js` lê essa variável e a aplica na flag `-H` do `next start`:
+O modo de escuta do frontend vem de **`EXPOSE_NETWORK`** no `.env` — o `ecosystem.config.js` lê essa variável e aplica a flag `-H 127.0.0.1` no `next start` quando o modo é local:
 
-| Valor       | Resultado                                                         |
-| :---------- | :---------------------------------------------------------------- |
-| `0.0.0.0`   | Acessível por outros computadores da rede (padrão quando ausente) |
-| `127.0.0.1` | Acessível apenas nesta máquina (`http://localhost:8080`)          |
+| Valor   | Resultado                                                              |
+| :------ | :--------------------------------------------------------------------- |
+| `true`  | Acessível por outros computadores da rede (padrão quando ausente)      |
+| `false` | Acessível apenas nesta máquina (`http://localhost:8080` e `127.0.0.1`) |
 
 Para trocar: edite o `.env` e reinicie (`pnpm pm2:restart` ou `pm2 restart ecosystem.config.js`). Não precisa rebuildar. O backend (`same-api`) usa a mesma variável no `.env` dele.
 

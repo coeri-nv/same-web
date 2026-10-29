@@ -169,14 +169,15 @@ if ! grep -q "BACKEND_API_URL" .env 2>/dev/null; then
 fi
 success "BACKEND_API_URL configurada"
 
-# Interface de escuta em produção (BIND_HOST no .env, lido pelo ecosystem.config.js)
-BIND_HOST=$(grep -E '^BIND_HOST=' .env 2>/dev/null | tail -1 | cut -d= -f2- | sed -E "s/^[\"']+//; s/[\"']+$//" | tr -d '\r' | xargs || true)
-BIND_HOST="${BIND_HOST:-0.0.0.0}"
-case "$BIND_HOST" in
-  127.0.0.1 | localhost) BIND_MODO="apenas esta máquina" ;;
-  *) BIND_MODO="acessível na rede" ;;
-esac
-success "BIND_HOST=${BIND_HOST} (${BIND_MODO})"
+# Modo de escuta em produção (EXPOSE_NETWORK no .env, lido pelo ecosystem.config.js)
+EXPOSE_NETWORK=$(grep -E '^EXPOSE_NETWORK=' .env 2>/dev/null | tail -1 | cut -d= -f2- | sed -E "s/^[\"']+//; s/[\"']+$//" | tr -d '\r' | xargs || true)
+EXPOSE_NETWORK="${EXPOSE_NETWORK:-true}"
+if [ "$EXPOSE_NETWORK" = "false" ]; then
+  EXPOSE_MODO="apenas esta máquina"
+else
+  EXPOSE_MODO="acessível na rede"
+fi
+success "EXPOSE_NETWORK=${EXPOSE_NETWORK} (${EXPOSE_MODO})"
 
 # 🛡️ Bloqueio: porta 3001 = desenvolvimento do backend (produção usa 8081)
 if ! bash scripts/guard-backend-url.sh; then
@@ -249,7 +250,7 @@ if pm2 show same-web 2>/dev/null | grep -q "online"; then
   echo -e "${GREEN}${BOLD}║    ✅ ATUALIZAÇÃO CONCLUÍDA!                      ║${NC}"
   echo -e "${GREEN}${BOLD}╚═══════════════════════════════════════════════════╝${NC}"
   echo ""
-  echo -e "  ${CYAN}Modo:${NC}     ${BIND_HOST} (${BIND_MODO})"
+  echo -e "  ${CYAN}Modo:${NC}     EXPOSE_NETWORK=${EXPOSE_NETWORK} (${EXPOSE_MODO})"
   echo ""
 else
   echo ""
