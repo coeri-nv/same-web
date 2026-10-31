@@ -1,9 +1,10 @@
 'use client'
 
-import { AlertTriangle, CalendarClock, FileText } from 'lucide-react'
+import { AlertTriangle, Briefcase, CalendarClock, FileText } from 'lucide-react'
 import { parseAsStringEnum, useQueryState } from 'nuqs'
 import { toast } from 'sonner'
 
+import { EstagiosImportContent } from '@/components/importacoes/estagios-import-content'
 import { FrequenciasImportContent } from '@/components/importacoes/frequencias-import-content'
 import { MatriculasImportContent } from '@/components/importacoes/matriculas-import-content'
 import { FadeIn } from '@/components/ui/fade-in'
@@ -15,7 +16,7 @@ import { useImportBlockStore } from '@/stores/import-block-store'
 export function ImportacoesContent() {
   const [tab, setTab] = useQueryState(
     'tab',
-    parseAsStringEnum(['matriculas', 'frequencias']).withDefault('matriculas'),
+    parseAsStringEnum(['estagios', 'matriculas', 'frequencias']).withDefault('matriculas'),
   )
 
   const isImporting = useImportBlockStore((state) => state.isImporting)
@@ -37,7 +38,7 @@ export function ImportacoesContent() {
               })
               return
             }
-            setTab(value as 'frequencias' | 'matriculas')
+            setTab(value as 'estagios' | 'frequencias' | 'matriculas')
           }}
           value={tab}
         >
@@ -55,6 +56,13 @@ export function ImportacoesContent() {
             >
               <CalendarClock className="size-4" />
               Relatório de Frequências
+            </TabsTrigger>
+            <TabsTrigger
+              className={cn(isImporting && 'cursor-not-allowed opacity-50')}
+              value="estagios"
+            >
+              <Briefcase className="size-4" />
+              Relatório de Estágios
             </TabsTrigger>
           </TabsList>
 
@@ -77,6 +85,12 @@ export function ImportacoesContent() {
           <TabsContent className="mt-4 space-y-4" value="frequencias">
             <FadeIn delay={15} direction="up">
               <FrequenciasImportContent />
+            </FadeIn>
+          </TabsContent>
+
+          <TabsContent className="mt-4 space-y-4" value="estagios">
+            <FadeIn delay={15} direction="up">
+              <EstagiosImportContent />
             </FadeIn>
           </TabsContent>
         </Tabs>

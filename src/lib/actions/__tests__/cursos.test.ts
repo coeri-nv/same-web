@@ -48,7 +48,7 @@ const curso = {
   createdAt: '2024-01-01',
   id: 'curso-1',
   matrizVinculo: 4,
-  nome: 'ADS',
+  nome: 'TADS',
   prazoIntegralizacaoSemestres: 8,
   prazoLimiteIntegralizacaoSemestres: 12,
   updatedAt: '2024-01-01',

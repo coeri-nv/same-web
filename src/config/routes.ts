@@ -4,6 +4,7 @@ export const routes = {
   concluintes: '/concluintes',
   cursos: '/cursos',
   dashboard: '/dashboard',
+  estagios: '/estagios',
   estudantes: '/estudantes',
   frequencias: '/frequencias',
   home: '/',

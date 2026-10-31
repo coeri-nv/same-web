@@ -88,7 +88,7 @@ describe('deleteAllCalendariosAction', () => {
 // =========================================================================
 describe('deleteAllCursosAction', () => {
   const data = {
-    cursosDeletados: [{ id: 'curso-1', nome: 'ADS' }],
+    cursosDeletados: [{ id: 'curso-1', nome: 'TADS' }],
     totalCursosComMatriculas: 2,
     totalDeletados: 1,
   }

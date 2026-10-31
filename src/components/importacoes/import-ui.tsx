@@ -37,7 +37,15 @@ export function AnimatedNumber({ className, value }: { className?: string; value
   return <span className={className}>{displayValue.toLocaleString('pt-BR')}</span>
 }
 
-export function ImportErrorRow({ error }: { error: ApiImportErrorDTO }) {
+export function ImportErrorRow({
+  error,
+  registrationLabel = 'Matrícula do estudante',
+}: {
+  /** Tooltip do campo `registration` — por padrão, matrícula (matrículas/frequências);
+   * na importação de estágios, o ID externo do relatório. */
+  error: ApiImportErrorDTO
+  registrationLabel?: string
+}) {
   return (
     <TooltipProvider>
       <div className="border-b px-3 py-2.5 last:border-b-0">
@@ -60,7 +68,7 @@ export function ImportErrorRow({ error }: { error: ApiImportErrorDTO }) {
               <TooltipTrigger asChild>
                 <span className="cursor-default font-mono">{error.registration}</span>
               </TooltipTrigger>
-              <TooltipContent side="top">Matrícula do estudante</TooltipContent>
+              <TooltipContent side="top">{registrationLabel}</TooltipContent>
             </Tooltip>
           )}
           {error.studentName && (

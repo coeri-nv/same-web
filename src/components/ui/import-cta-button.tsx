@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { routes } from '@/config/routes'
 
 const IMPORT_TAB_LABELS = {
+  estagios: 'estágios',
   frequencias: 'frequências',
   matriculas: 'matrículas',
 } as const
@@ -14,7 +15,8 @@ const IMPORT_TAB_LABELS = {
 export type ImportTab = keyof typeof IMPORT_TAB_LABELS
 
 interface ImportCtaButtonProps {
-  /** Which import tab the button should open (matrículas or frequências) */
+  /*   * Which import tab the button should open (matrículas, frequências or estágios)
+   */
   tab: ImportTab
 }
 

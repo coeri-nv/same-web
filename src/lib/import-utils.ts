@@ -62,6 +62,7 @@ export function normalizeHeader(header: string): string {
     .replace(/[\u0300-\u036f]/g, '') // remove accents
     .replace(/[\s-]+/g, '_') // spaces/hyphens → underscore
     .replace(/[^a-z0-9_]/g, '') // remove special chars
+    .replace(/^_+|_+$/g, '') // trim underscores (ex.: "Situ. Estágio " → "situ_estagio")
 }
 
 /**

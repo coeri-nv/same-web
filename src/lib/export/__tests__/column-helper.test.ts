@@ -36,7 +36,7 @@ describe('columnToExportColumn', () => {
     } as Column<{ curso: { nome: string } }>
     const result = columnToExportColumn(col)
     expect(result?.header).toBe('Curso')
-    expect(result?.accessor({ curso: { nome: 'ADS' } })).toBe('ADS')
+    expect(result?.accessor({ curso: { nome: 'TADS' } })).toBe('TADS')
   })
 
   it('should return empty string for undefined nested value', () => {

@@ -49,6 +49,37 @@ export interface ApiCursoDTO {
   updatedAt: string
 }
 
+export interface ApiEstagioDTO {
+  cargaHoraria: null | number
+  /** ID externo do relatório de origem — chave de negócio única */
+  codigoExterno: number
+  convenio: null | string
+  createdAt: string
+  /** Snapshot: código do curso no relatório (ex.: "098") */
+  cursoCodigo: null | string
+  /** Snapshot: nome do curso no relatório (sem vínculo com a tabela curso) */
+  cursoNome: null | string
+  dataFechamento: null | string
+  dataInicio: string
+  dataPrevisaoEncerramento: null | string
+  /** Snapshot: nome do estudante no relatório */
+  estudanteNome: null | string
+  id: string
+  orientador: null | string
+  /** Lançamento do plano de atividades avaliação ("Sim" do relatório) */
+  planoAtividades: boolean | null
+  situacao: string
+  tipo: string
+  updatedAt: string
+}
+
+/**
+ * Resumo da importação de estágios.
+ * Igual ao da importação de frequências — a tabela de estágios é autônoma,
+ * então a API também não retorna `coursesCreated`.
+ */
+export type ApiEstagiosImportSummaryDTO = Omit<ApiMatriculasImportSummaryDTO, 'coursesCreated'>
+
 export interface ApiEstudanteDTO {
   celular: null | string
   createdAt: string

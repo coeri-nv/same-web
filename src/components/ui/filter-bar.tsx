@@ -88,21 +88,21 @@ export function FilterBar({
       {/* Nome filter */}
       {nameFilter && (
         <div className="flex min-w-0 flex-col gap-1.5">
-          <div className="flex items-center gap-1.5 px-1">
-            <Search className="text-foreground/60 size-3.5 shrink-0" />
-            <TooltipProvider delayDuration={300}>
-              <Tooltip>
-                <TooltipTrigger asChild>
+          <TooltipProvider delayDuration={300}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="flex cursor-help items-center gap-1.5 px-1">
+                  <Search className="text-foreground/60 size-3.5 shrink-0" />
                   <span className="text-foreground/70 text-xs font-semibold tracking-wider uppercase">
                     Nome
                   </span>
-                </TooltipTrigger>
-                <TooltipContent className="text-xs" side="top">
-                  Buscar pelo nome do estudante
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          </div>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent className="text-xs" side="top">
+                Buscar pelo nome do estudante
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
           <Input
             autoComplete="off"
             className="h-10 text-sm"
@@ -116,21 +116,21 @@ export function FilterBar({
       {/* Course filter */}
       {courseFilter && (
         <div className="flex flex-col gap-1.5">
-          <div className="flex items-center gap-1.5 px-1">
-            <BookOpen className="text-foreground/60 size-3.5 shrink-0" />
-            <TooltipProvider delayDuration={300}>
-              <Tooltip>
-                <TooltipTrigger asChild>
+          <TooltipProvider delayDuration={300}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="flex cursor-help items-center gap-1.5 px-1">
+                  <BookOpen className="text-foreground/60 size-3.5 shrink-0" />
                   <span className="text-foreground/70 text-xs font-semibold tracking-wider uppercase">
                     Curso
                   </span>
-                </TooltipTrigger>
-                <TooltipContent className="text-xs" side="top">
-                  Filtrar por curso
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          </div>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent className="text-xs" side="top">
+                Filtrar por curso
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
           <Select onValueChange={courseFilter.onChange} value={courseFilter.value}>
             <SelectTrigger className="h-10 w-full max-w-full min-w-0">
               <SelectValue className="truncate" placeholder="Curso" />
@@ -152,21 +152,21 @@ export function FilterBar({
       {/* Period filter */}
       {periodFilter && (
         <div className="flex flex-col gap-1.5">
-          <div className="flex items-center gap-1.5 px-1">
-            <Calendar className="text-foreground/60 size-3.5 shrink-0" />
-            <TooltipProvider delayDuration={300}>
-              <Tooltip>
-                <TooltipTrigger asChild>
+          <TooltipProvider delayDuration={300}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="flex cursor-help items-center gap-1.5 px-1">
+                  <Calendar className="text-foreground/60 size-3.5 shrink-0" />
                   <span className="text-foreground/70 text-xs font-semibold tracking-wider uppercase">
                     Período de entrada
                   </span>
-                </TooltipTrigger>
-                <TooltipContent className="text-xs" side="top">
-                  Filtrar pelo período de entrada do estudante
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          </div>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent className="text-xs" side="top">
+                Filtrar pelo período de entrada do estudante
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
           <Select onValueChange={periodFilter.onChange} value={periodFilter.value}>
             <SelectTrigger className="h-10 w-full max-w-full min-w-0">
               <SelectValue className="truncate" placeholder="Período de entrada" />
@@ -189,21 +189,23 @@ export function FilterBar({
         return (
           <div className="flex flex-col gap-1.5" key={idx}>
             {filter.label && (
-              <div className="flex items-center gap-1.5 px-1">
-                {FilterIcon && <FilterIcon className="text-foreground/60 size-3.5 shrink-0" />}
-                <TooltipProvider delayDuration={300}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
+              <TooltipProvider delayDuration={300}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="flex cursor-help items-center gap-1.5 px-1">
+                      {FilterIcon && (
+                        <FilterIcon className="text-foreground/60 size-3.5 shrink-0" />
+                      )}
                       <span className="text-foreground/70 text-xs font-semibold tracking-wider uppercase">
                         {filter.label}
                       </span>
-                    </TooltipTrigger>
-                    <TooltipContent className="text-xs" side="top">
-                      Filtrar por {filter.label.toLowerCase()}
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              </div>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent className="text-xs" side="top">
+                    Filtrar por {filter.label.toLowerCase()}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             )}
             <Select onValueChange={filter.onChange} value={filter.value}>
               <SelectTrigger className="h-10 w-full max-w-full min-w-0">

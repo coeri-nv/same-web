@@ -138,7 +138,7 @@ export function StudentsByCourse({ maxBars = 8, students }: StudentsByCourseProp
  * Comprime nomes de curso longos de forma inteligente:
  * 1. Extrai a parte significativa após " em " (ex: "Bacharelado em Adm" → "Adm")
  * 2. Abrevia prefixos acadêmicos comuns (Bacharelado → Bach., Licenciatura → Lic., etc.)
- * 3. Substitui expressões longas conhecidas por siglas (ADS, etc.)
+ * 3. Substitui expressões longas conhecidas por siglas (TADS, etc.)
  * 4. Se ainda exceder o limite, mantém palavras-chave e abrevia o restante
  */
 function compressCourseName(rawName: string): string {
@@ -159,7 +159,7 @@ function compressCourseName(rawName: string): string {
 
   // Passo 2: substitui expressões longas conhecidas por siglas
   name = name
-    .replace(/Análise e Desenvolvimento de Sistemas/gi, 'ADS')
+    .replace(/Análise e Desenvolvimento de Sistemas/gi, 'TADS')
     .replace(/Ciência da Computação/gi, 'Ciên. Comput.')
     .replace(/Engenharia de Software/gi, 'Eng. Software')
     .replace(/Sistemas de Informação/gi, 'Sist. Informação')

@@ -404,7 +404,7 @@ describe('api.post', () => {
       createMockResponse(422, {
         error: {
           code: 'VALIDATION_ERROR',
-          details: [{ field: 'nome', message: 'Nome já existe', problem: 'unique', value: 'ADS' }],
+          details: [{ field: 'nome', message: 'Nome já existe', problem: 'unique', value: 'TADS' }],
           message: 'Erro de validação',
           statusCode: 422,
         },
@@ -412,7 +412,7 @@ describe('api.post', () => {
       }) as Response,
     )
 
-    const result = await api.post('/api/cursos', { body: { nome: 'ADS' } })
+    const result = await api.post('/api/cursos', { body: { nome: 'TADS' } })
 
     expect(result.ok).toBe(false)
     expect(result.error?.code).toBe('VALIDATION_ERROR')
