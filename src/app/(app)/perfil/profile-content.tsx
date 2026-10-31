@@ -151,8 +151,23 @@ function ContaCard() {
 
       <CardContent className="flex flex-col gap-2">
         <Label htmlFor="senha-excluir">Digite sua senha atual para confirmar</Label>
+        {/* Username oculto para o gerenciador de senhas: sem um campo de
+            username próximo, o Chrome elege o primeiro campo de texto livre
+            da página (a barra de busca) como destino do e-mail salvo. Com
+            este campo marcado com autocomplete="username", o Chrome o usa
+            como alvo oficial. sr-only: invisível, fora da tabulação. */}
         <Input
-          autoComplete="new-password"
+          aria-hidden="true"
+          autoComplete="username"
+          className="sr-only"
+          tabIndex={-1}
+          type="text"
+        />
+        <Input
+          // Confirmação da senha ATUAL: com current-password o gerenciador
+          // de senhas oferece preencher a senha salva em vez de gerar uma
+          // nova, e deixa de "adotar" campos aleatórios como username.
+          autoComplete="current-password"
           disabled={isPending}
           id="senha-excluir"
           maxLength={128}
@@ -439,6 +454,16 @@ function SenhaCard() {
 
       <Form {...form}>
         <form noValidate onSubmit={form.handleSubmit(handleSubmit)}>
+          {/* Username oculto para o gerenciador de senhas (ver "Zona de
+              perigo"): dá ao Chrome um alvo explícito de e-mail para o trio
+              senha atual + nova + confirmação deste formulário. */}
+          <Input
+            aria-hidden="true"
+            autoComplete="username"
+            className="sr-only"
+            tabIndex={-1}
+            type="text"
+          />
           <CardContent className="flex flex-col gap-4">
             <FormField
               control={form.control}

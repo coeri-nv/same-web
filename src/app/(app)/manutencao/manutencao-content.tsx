@@ -337,8 +337,21 @@ function DangerRow({
                   <p className="text-destructive text-xs font-semibold">
                     Senha do admin logado para confirmar:
                   </p>
+                  {/* Username oculto para o gerenciador de senhas: sem campo
+                      de username próximo, o Chrome elege o primeiro campo de
+                      texto livre da página (a barra de busca) como destino
+                      do e-mail salvo. sr-only: invisível, fora da tabulação. */}
                   <Input
-                    autoComplete="new-password"
+                    aria-hidden="true"
+                    autoComplete="username"
+                    className="sr-only"
+                    tabIndex={-1}
+                    type="text"
+                  />
+                  <Input
+                    // Confirmação da senha ATUAL do admin: current-password
+                    // em vez de new-password (ver profile-content.tsx).
+                    autoComplete="current-password"
                     className="font-mono"
                     disabled={loading}
                     onChange={(e) => setSenha(e.target.value)}

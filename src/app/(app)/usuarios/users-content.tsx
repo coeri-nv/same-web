@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Check, Copy, Loader2, Mail, RefreshCcw, Trash2, UserPlus, Users, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
+import { useMemo, useState, useTransition } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -52,6 +52,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { createInviteAction, resendInviteAction, revokeInviteAction } from '@/lib/actions/users'
 import { isAuthDisabled } from '@/lib/auth-config'
 import { handleApiError } from '@/lib/toast-errors'
+import { useUserStore } from '@/stores/user-store'
 
 interface UsersContentProps {
   /** Structured API error from the initial fetch (null when both requests succeeded) */
@@ -63,6 +64,12 @@ interface UsersContentProps {
 export function UsersContent({ error, initialInvites, initialUsers }: UsersContentProps) {
   const router = useRouter()
   const authDisabled = isAuthDisabled()
+  const storeUser = useUserStore((state) => state.user)
+
+  const columns = useMemo(
+    () => createUsersColumns(storeUser?.email.toLowerCase() ?? null),
+    [storeUser],
+  )
 
   function refresh() {
     router.refresh()
@@ -108,42 +115,56 @@ export function UsersContent({ error, initialInvites, initialUsers }: UsersConte
   )
 }
 
-const columns: Column<ApiUsuarioDTO>[] = [
-  {
-    accessorKey: 'name',
-    cell: (user) => <span className="text-xs font-medium">{user.name}</span>,
-    header: 'Nome',
-    sortable: true,
-    sortValue: (user) => user.name,
-  },
-  {
-    accessorKey: 'email',
-    cell: (user) => <span className="text-muted-foreground text-xs">{user.email}</span>,
-    className: 'hidden md:table-cell',
-    header: 'E-mail',
-    sortable: true,
-    sortValue: (user) => user.email,
-  },
-  {
-    accessorKey: 'role',
-    cell: (user) => <Badge variant="default">{user.role}</Badge>,
-    header: 'Role',
-    sortable: true,
-    sortValue: (user) => user.role,
-  },
-  {
-    accessorKey: 'createdAt',
-    cell: (user) => (
-      <span className="text-muted-foreground text-xs">
-        {new Date(user.createdAt).toLocaleDateString('pt-BR')}
-      </span>
-    ),
-    className: 'hidden lg:table-cell text-muted-foreground',
-    header: 'Cadastro',
-    sortable: true,
-    sortValue: (user) => user.createdAt,
-  },
-]
+function createUsersColumns(usuarioAtualEmail: null | string): Column<ApiUsuarioDTO>[] {
+  return [
+    {
+      accessorKey: 'name',
+      cell: (user) => (
+        <span className="flex items-center gap-1.5 text-xs font-medium">
+          {user.name}
+          {usuarioAtualEmail !== null && user.email.toLowerCase() === usuarioAtualEmail && (
+            <Badge
+              className="border-primary/20 bg-primary/10 text-primary px-1.5 text-[10px] font-medium"
+              variant="secondary"
+            >
+              Você
+            </Badge>
+          )}
+        </span>
+      ),
+      header: 'Nome',
+      sortable: true,
+      sortValue: (user) => user.name,
+    },
+    {
+      accessorKey: 'email',
+      cell: (user) => <span className="text-muted-foreground text-xs">{user.email}</span>,
+      className: 'hidden md:table-cell',
+      header: 'E-mail',
+      sortable: true,
+      sortValue: (user) => user.email,
+    },
+    {
+      accessorKey: 'role',
+      cell: (user) => <Badge variant="default">{user.role}</Badge>,
+      header: 'Role',
+      sortable: true,
+      sortValue: (user) => user.role,
+    },
+    {
+      accessorKey: 'createdAt',
+      cell: (user) => (
+        <span className="text-muted-foreground text-xs">
+          {new Date(user.createdAt).toLocaleDateString('pt-BR')}
+        </span>
+      ),
+      className: 'hidden lg:table-cell text-muted-foreground',
+      header: 'Cadastro',
+      sortable: true,
+      sortValue: (user) => user.createdAt,
+    },
+  ]
+}
 
 const conviteSchema = z.object({
   email: z

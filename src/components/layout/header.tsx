@@ -16,6 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { routes } from '@/config/routes'
 import { broadcastLogout, subscribeToLogout, subscribeToProfileUpdated } from '@/lib/auth-broadcast'
@@ -148,9 +149,19 @@ export function Header({ onMenuClick }: HeaderProps) {
             Sem autenticação
           </Badge>
         ) : isPending && !storeUser ? (
-          // Sessão ainda carregando e store vazio — skeleton discreto
-          <div aria-hidden className="flex items-center gap-2 px-1.5">
-            <div className="bg-muted size-8 animate-pulse rounded-full" />
+          // Sessão ainda carregando e store vazio — skeleton imitando o
+          // estado carregado (avatar + nome + e-mail), sem pular o layout.
+          <div
+            aria-live="polite"
+            className="flex cursor-progress items-center gap-2 px-1.5"
+            role="status"
+          >
+            <span className="sr-only">Carregando informações do usuário…</span>
+            <Skeleton className="size-8 shrink-0 rounded-full" />
+            <div className="hidden min-w-0 flex-col gap-1.5 md:flex">
+              <Skeleton className="h-3 w-28" />
+              <Skeleton className="h-2 w-40" />
+            </div>
           </div>
         ) : user ? (
           <DropdownMenu onOpenChange={setIsUserMenuOpen} open={isUserMenuOpen}>
