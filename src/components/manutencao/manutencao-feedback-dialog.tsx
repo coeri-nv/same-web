@@ -70,17 +70,34 @@ export function ManutencaoFeedbackDialog({ data, onClose }: ManutencaoFeedbackDi
         <div className="space-y-4">
           {/* Stat Cards */}
           <div className="grid grid-cols-2 gap-3">
-            <StatCard
-              icon={CheckCircle}
-              label={
-                data.type === 'cursos'
-                  ? 'Cursos deletados'
-                  : data.type === 'calendarios'
-                    ? 'Semestres deletados'
-                    : 'Estudantes deletados'
-              }
-              value={data.totalDeletados}
-            />
+            {data.type === 'sistema' ? (
+              <>
+                <StatCard
+                  icon={Database}
+                  label="Estudantes apagados"
+                  value={data.totalEstudantes}
+                />
+                <StatCard icon={Hash} label="Matrículas apagadas" value={data.totalMatriculas} />
+                <StatCard
+                  icon={CalendarRange}
+                  label="Frequências apagadas"
+                  value={data.totalFrequencias}
+                />
+                <StatCard icon={Database} label="Estágios apagados" value={data.totalEstagios} />
+                <StatCard icon={BookOpen} label="Cursos apagados" value={data.totalCursos} />
+                <StatCard
+                  icon={CalendarRange}
+                  label="Calendários apagados"
+                  value={data.totalCalendarios}
+                />
+              </>
+            ) : (
+              <StatCard
+                icon={CheckCircle}
+                label={data.type === 'cursos' ? 'Cursos deletados' : 'Semestres deletados'}
+                value={data.totalDeletados}
+              />
+            )}
             {data.type === 'cursos' && (
               <StatCard
                 icon={Hash}
@@ -142,8 +159,8 @@ function getConfig(type: ManutencaoFeedback['type']) {
       return { icon: CalendarRange, title: 'Calendários Apagados' }
     case 'cursos':
       return { icon: BookOpen, title: 'Cursos Apagados' }
-    case 'estudantes':
-      return { icon: Database, title: 'Dados Resetados' }
+    case 'sistema':
+      return { icon: Database, title: 'Sistema Resetado' }
     default:
       return { icon: Database, title: 'Dados Resetados' }
   }

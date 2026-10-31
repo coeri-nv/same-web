@@ -1,6 +1,6 @@
 'use client'
 
-import { BookOpen, CalendarRange, Database, Loader2, Trash2 } from 'lucide-react'
+import { AlertTriangle, BookOpen, CalendarRange, Loader2, Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 
@@ -26,20 +26,72 @@ import {
   deleteAllCalendariosAction,
   deleteAllCursosAction,
   type ManutencaoFeedback,
-  resetEstudantesAction,
+  resetSistemaAction,
 } from '@/lib/actions/manutencao'
 import { handleApiError } from '@/lib/toast-errors'
 
 // ---------------------------------------------------------------------------
-// Componente principal
+// Níveis de risco — escalam de ambar (moderado) até vermelho intenso (extremo)
 // ---------------------------------------------------------------------------
 
-interface ActionCardProps {
+type RiskLevel = 'alto' | 'critico' | 'extremo' | 'moderado'
+
+const RISK_CONFIG = {
+  alto: {
+    badge: 'bg-orange-500/10 text-orange-600',
+    card: 'border-orange-500/30 hover:border-orange-500/50',
+    icon: 'text-orange-600',
+    label: 'Risco alto',
+    trigger: 'destructive',
+    triggerClass: '',
+    wrap: 'bg-orange-500/10',
+  },
+  critico: {
+    badge: 'bg-destructive/10 text-destructive',
+    card: 'border-destructive/25 hover:border-destructive/45',
+    icon: 'text-destructive',
+    label: 'Risco crítico',
+    trigger: 'destructive',
+    triggerClass: '',
+    wrap: 'bg-destructive/10',
+  },
+  extremo: {
+    badge: 'bg-destructive text-white',
+    card: 'border-destructive/50 hover:border-destructive/70',
+    icon: 'text-destructive',
+    label: 'Risco extremo',
+    trigger: 'destructive',
+    triggerClass: '',
+    wrap: 'bg-destructive/10',
+  },
+  moderado: {
+    badge: 'bg-amber-500/10 text-amber-600',
+    card: 'border-amber-500/30 hover:border-amber-500/50',
+    icon: 'text-amber-600',
+    label: 'Risco médio',
+    trigger: 'outline',
+    triggerClass: 'border-amber-500/40 text-amber-600 hover:bg-amber-500/10 hover:text-amber-700',
+    wrap: 'bg-amber-500/10',
+  },
+} as const
+
+interface DangerRowProps {
+  /**
+   * Quando definido, exige digitar esta palavra no dialog (ex.: "CONFIRMAR").
+   * Combinável com `requirePassword`.
+   */
+  confirmWord?: string
   description: string
   icon: React.ComponentType<{ className?: string }>
   label: string
   loading?: boolean
-  onConfirm: () => void
+  /** `senha` é a senha digitada quando `requirePassword` está ativo (senão ''). */
+  onConfirm: (senha: string) => void
+  /** Quando true, exige a senha do admin logado no dialog (reset do sistema). */
+  requirePassword?: boolean
+  risk: RiskLevel
+  /** Texto do botão que abre a confirmação. */
+  triggerLabel: string
 }
 
 // ---------------------------------------------------------------------------
@@ -93,20 +145,21 @@ export function ManutencaoContent() {
     }
   }
 
-  async function handleResetEstudantes() {
-    setLoadingId('estudantes')
+  async function handleResetSistema(senha: string) {
+    setLoadingId('sistema')
     try {
-      const result = await resetEstudantesAction()
+      const result = await resetSistemaAction(senha)
       if (result.success) {
         setFeedback({
-          message: 'Todos os estudantes, suas matrículas e todas as frequências foram deletados.',
-          type: 'estudantes',
+          message:
+            'Reset completo executado. Frequências, estágios, matrículas, estudantes, cursos e calendários foram apagados. Usuários, sessões e convites foram preservados.',
+          type: 'sistema',
           ...result.data,
         })
         router.refresh()
       } else {
         handleApiError(result.error, {
-          fallbackMessage: result.errorMessage ?? 'Erro ao resetar estudantes',
+          fallbackMessage: result.errorMessage ?? 'Erro ao resetar o sistema',
         })
       }
     } finally {
@@ -129,27 +182,35 @@ export function ManutencaoContent() {
       </FadeIn>
 
       <FadeIn delay={100}>
-        <div className="grid gap-4 md:grid-cols-3">
-          <ActionCard
+        {/* Lista de ações, da menos crítica para a mais crítica */}
+        <div className="space-y-4">
+          <DangerRow
             description="Remove apenas cursos sem alunos vinculados. Cursos com matrículas ativas não serão apagados."
             icon={BookOpen}
             label="Apagar Todos os Cursos"
             loading={loadingId === 'cursos'}
             onConfirm={handleDeleteCursos}
+            risk="moderado"
+            triggerLabel="Apagar Cursos"
           />
-          <ActionCard
+          <DangerRow
             description="Remove todos os semestres do calendário acadêmico."
             icon={CalendarRange}
             label="Apagar Todos os Calendários"
             loading={loadingId === 'calendarios'}
             onConfirm={handleDeleteCalendarios}
+            risk="alto"
+            triggerLabel="Apagar Calendários"
           />
-          <ResetActionCard
-            description="Apaga TODOS os registros de estudantes, matrículas e frequências. Esta ação não pode ser desfeita."
-            icon={Database}
-            label="Resetar Dados de Estudantes"
-            loading={loadingId === 'estudantes'}
-            onConfirm={handleResetEstudantes}
+          <DangerRow
+            description="Apaga TODO o sistema — frequências, estágios, matrículas, estudantes, cursos e calendários — em uma única transação. Usuários, sessões e convites são preservados. Confirma com a senha do admin logado."
+            icon={AlertTriangle}
+            label="Resetar Sistema Completo"
+            loading={loadingId === 'sistema'}
+            onConfirm={handleResetSistema}
+            requirePassword
+            risk="extremo"
+            triggerLabel="Resetar Sistema"
           />
         </div>
       </FadeIn>
@@ -159,191 +220,162 @@ export function ManutencaoContent() {
   )
 }
 
-/** Shared destructive-action card with AlertDialog confirmation */
-function ActionCard({ description, icon: Icon, label, loading, onConfirm }: ActionCardProps) {
-  const [open, setOpen] = useState(false)
-  const confirmedRef = useRef(false)
+// ---------------------------------------------------------------------------
+// DangerRow — linha de ação destrutiva com confirmação reforçada
+// ---------------------------------------------------------------------------
 
-  // Close dialog when loading finishes after a confirm action
-  useEffect(() => {
-    if (!loading && confirmedRef.current) {
-      confirmedRef.current = false
-      setOpen(false)
-    }
-  }, [loading])
-
-  const handleConfirm = () => {
-    confirmedRef.current = true
-    onConfirm()
-  }
-
-  return (
-    <Card className="border-destructive/20 hover:border-destructive/40 transition-colors">
-      <CardContent className="p-5">
-        <div className="flex items-start gap-3">
-          <div className="bg-destructive/10 flex size-9 shrink-0 items-center justify-center rounded-lg">
-            <Icon className="text-destructive size-4" />
-          </div>
-          <div className="flex-1 space-y-1">
-            <h3 className="text-sm font-medium">{label}</h3>
-            <p className="text-muted-foreground text-xs leading-relaxed">{description}</p>
-          </div>
-        </div>
-
-        <AlertDialog
-          onOpenChange={(nextOpen) => {
-            // Keep the dialog open while the operation is running
-            if (!nextOpen && loading) return
-            setOpen(nextOpen)
-          }}
-          open={open}
-        >
-          <AlertDialogTrigger asChild>
-            <Button className="mt-4 w-full" size="sm" variant="destructive">
-              <Trash2 className="size-3.5" />
-              {label}
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent size="sm">
-            <AlertDialogHeader>
-              <AlertDialogMedia>
-                <Icon className="text-destructive size-8" />
-              </AlertDialogMedia>
-              <AlertDialogTitle>{label}</AlertDialogTitle>
-              <AlertDialogDescription>{description}</AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={loading} onClick={() => setOpen(false)} size="sm">
-                Cancelar
-              </AlertDialogCancel>
-              <Button
-                disabled={loading}
-                onClick={handleConfirm}
-                size="sm"
-                type="button"
-                variant="destructive"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="size-3.5 animate-spin" />
-                    Apagando…
-                  </>
-                ) : (
-                  <>
-                    <Trash2 className="size-3.5" />
-                    Confirmar
-                  </>
-                )}
-              </Button>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </CardContent>
-    </Card>
-  )
-}
-
-/** Destructive-action card with reinforced confirmation (type CONFIRMAR) */
-function ResetActionCard({ description, icon: Icon, label, loading, onConfirm }: ActionCardProps) {
+function DangerRow({
+  confirmWord,
+  description,
+  icon: Icon,
+  label,
+  loading,
+  onConfirm,
+  requirePassword = false,
+  risk,
+  triggerLabel,
+}: DangerRowProps) {
+  const styles = RISK_CONFIG[risk]
   const [confirmText, setConfirmText] = useState('')
+  const [senha, setSenha] = useState('')
   const [open, setOpen] = useState(false)
   const confirmedRef = useRef(false)
+
+  const podeConfirmar =
+    (!confirmWord || confirmText === confirmWord) && (!requirePassword || senha.length > 0)
 
   // Close dialog when loading finishes after a confirm action
   useEffect(() => {
     if (!loading && confirmedRef.current) {
       confirmedRef.current = false
       setConfirmText('')
+      setSenha('')
       setOpen(false)
     }
   }, [loading])
 
   const handleConfirm = () => {
-    if (confirmText !== 'CONFIRMAR' || loading) return
+    if (!podeConfirmar || loading) return
     confirmedRef.current = true
-    onConfirm()
+    onConfirm(senha)
   }
 
   const handleCancel = () => {
     setConfirmText('')
+    setSenha('')
     setOpen(false)
   }
 
   return (
-    <Card className="border-destructive/20 hover:border-destructive/40 transition-colors">
-      <CardContent className="p-5">
-        <div className="flex items-start gap-3">
-          <div className="bg-destructive/10 flex size-9 shrink-0 items-center justify-center rounded-lg">
-            <Icon className="text-destructive size-4" />
+    <Card className={`transition-colors ${styles.card}`}>
+      <CardContent className="p-4 sm:p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div
+            className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${styles.wrap}`}
+          >
+            <Icon className={`size-5 ${styles.icon}`} />
           </div>
-          <div className="flex-1 space-y-1">
-            <h3 className="text-sm font-medium">{label}</h3>
+
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-semibold">{label}</h3>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase ${styles.badge}`}
+              >
+                {styles.label}
+              </span>
+            </div>
             <p className="text-muted-foreground text-xs leading-relaxed">{description}</p>
           </div>
-        </div>
 
-        <AlertDialog
-          onOpenChange={(nextOpen) => {
-            // Keep the dialog open while the operation is running
-            if (!nextOpen && loading) return
-            setOpen(nextOpen)
-          }}
-          open={open}
-        >
-          <AlertDialogTrigger asChild>
-            <Button className="mt-4 w-full" size="sm" variant="destructive">
-              <Trash2 className="size-3.5" />
-              {label}
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent size="sm">
-            <AlertDialogHeader>
-              <AlertDialogMedia>
-                <Icon className="text-destructive size-8" />
-              </AlertDialogMedia>
-              <AlertDialogTitle>{label}</AlertDialogTitle>
-              <AlertDialogDescription>{description}</AlertDialogDescription>
-            </AlertDialogHeader>
-
-            <div className="space-y-2">
-              <p className="text-destructive text-xs font-semibold">
-                Digite <span className="font-mono tracking-widest">CONFIRMAR</span> para prosseguir:
-              </p>
-              <Input
-                className="font-mono tracking-widest"
-                disabled={loading}
-                onChange={(e) => setConfirmText(e.target.value)}
-                placeholder="CONFIRMAR"
-                value={confirmText}
-              />
-            </div>
-
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={loading} onClick={handleCancel} size="sm">
-                Cancelar
-              </AlertDialogCancel>
+          <AlertDialog
+            onOpenChange={(nextOpen) => {
+              // Keep the dialog open while the operation is running
+              if (!nextOpen && loading) return
+              setOpen(nextOpen)
+            }}
+            open={open}
+          >
+            <AlertDialogTrigger asChild>
               <Button
-                disabled={confirmText !== 'CONFIRMAR' || loading}
-                onClick={handleConfirm}
+                className={`w-full shrink-0 sm:w-auto ${styles.triggerClass}`}
                 size="sm"
-                type="button"
-                variant="destructive"
+                variant={styles.trigger}
               >
-                {loading ? (
-                  <>
-                    <Loader2 className="size-3.5 animate-spin" />
-                    Apagando…
-                  </>
-                ) : (
-                  <>
-                    <Trash2 className="size-3.5" />
-                    Confirmar
-                  </>
-                )}
+                <Trash2 className="size-3.5" />
+                {triggerLabel}
               </Button>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+            </AlertDialogTrigger>
+
+            <AlertDialogContent size="sm">
+              <AlertDialogHeader>
+                <AlertDialogMedia>
+                  <Icon className={`${styles.icon} size-8`} />
+                </AlertDialogMedia>
+                <AlertDialogTitle>{label}</AlertDialogTitle>
+                <AlertDialogDescription>{description}</AlertDialogDescription>
+              </AlertDialogHeader>
+
+              {confirmWord && (
+                <div className="space-y-2">
+                  <p className="text-destructive text-xs font-semibold">
+                    Digite <span className="font-mono tracking-widest">{confirmWord}</span> para
+                    prosseguir:
+                  </p>
+                  <Input
+                    className="font-mono tracking-widest"
+                    disabled={loading}
+                    onChange={(e) => setConfirmText(e.target.value)}
+                    placeholder={confirmWord}
+                    value={confirmText}
+                  />
+                </div>
+              )}
+
+              {requirePassword && (
+                <div className="space-y-2">
+                  <p className="text-destructive text-xs font-semibold">
+                    Senha do admin logado para confirmar:
+                  </p>
+                  <Input
+                    autoComplete="new-password"
+                    className="font-mono"
+                    disabled={loading}
+                    onChange={(e) => setSenha(e.target.value)}
+                    placeholder="Senha do admin"
+                    type="password"
+                    value={senha}
+                  />
+                </div>
+              )}
+
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={loading} onClick={handleCancel} size="sm">
+                  Cancelar
+                </AlertDialogCancel>
+                <Button
+                  disabled={!podeConfirmar || loading}
+                  onClick={handleConfirm}
+                  size="sm"
+                  type="button"
+                  variant="destructive"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="size-3.5 animate-spin" />
+                      Apagando…
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="size-3.5" />
+                      Confirmar
+                    </>
+                  )}
+                </Button>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
       </CardContent>
     </Card>
   )

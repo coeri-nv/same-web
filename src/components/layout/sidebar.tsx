@@ -162,9 +162,11 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
               <Input
                 autoComplete="off"
                 className="bg-sidebar-foreground/5 border-sidebar-foreground/10 placeholder:text-sidebar-foreground/40 focus-visible:ring-sidebar-foreground/20 h-9 rounded-xl pr-4 pl-9 text-sm"
+                name="sidebar-search"
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar links…"
                 ref={searchInputRef}
+                type="search"
                 value={searchQuery}
               />
             </div>

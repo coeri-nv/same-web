@@ -37,19 +37,24 @@ export interface CursosManutencaoFeedback extends CursosManutencaoData {
   type: 'cursos'
 }
 
-export interface EstudantesManutencaoData {
-  totalDeletados: number
-}
-
-export interface EstudantesManutencaoFeedback extends EstudantesManutencaoData {
-  message: string
-  type: 'estudantes'
-}
-
 export type ManutencaoFeedback =
   | CalendariosManutencaoFeedback
   | CursosManutencaoFeedback
-  | EstudantesManutencaoFeedback
+  | SistemaManutencaoFeedback
+
+export interface SistemaManutencaoData {
+  totalCalendarios: number
+  totalCursos: number
+  totalEstagios: number
+  totalEstudantes: number
+  totalFrequencias: number
+  totalMatriculas: number
+}
+
+export interface SistemaManutencaoFeedback extends SistemaManutencaoData {
+  message: string
+  type: 'sistema'
+}
 
 // ---------------------------------------------------------------------------
 // Server Actions
@@ -106,12 +111,18 @@ export async function deleteAllCursosAction(): Promise<ActionResult<CursosManute
 }
 
 /**
- * Server Action that deletes all students and enrollments via the backend API.
+ * Server Action that performs a full system reset via the backend API.
+ * Apaga todos os dados operacionais em uma única transação no backend;
+ * usuários, sessões e convites são preservados. A senha do admin logado é
+ * exigida pelo backend como confirmação de intenção (401/400 em caso de erro).
  */
-export async function resetEstudantesAction(): Promise<ActionResult<EstudantesManutencaoData>> {
+export async function resetSistemaAction(
+  senha: string,
+): Promise<ActionResult<SistemaManutencaoData>> {
   try {
-    const result = await serverApi.delete<ApiResponse<EstudantesManutencaoData>>(
-      apiRoutes.manutencaoEstudantes,
+    const result = await serverApi.delete<ApiResponse<SistemaManutencaoData>>(
+      apiRoutes.manutencaoSistema,
+      { senha },
     )
 
     if (result.ok && result.data) {
@@ -123,7 +134,7 @@ export async function resetEstudantesAction(): Promise<ActionResult<EstudantesMa
       }
     }
 
-    return createErrorResult(result, 'Erro ao resetar estudantes')
+    return createErrorResult(result, 'Erro ao resetar o sistema')
   } catch (err) {
     return createCatchErrorResult(err, 'Erro de conexão com o servidor')
   }

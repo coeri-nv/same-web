@@ -13,7 +13,7 @@ export const apiRoutes = {
   importacoesMatriculas: '/importacoes/matriculas',
   manutencaoCalendarios: '/manutencao/calendarios',
   manutencaoCursos: '/manutencao/cursos',
-  manutencaoEstudantes: '/manutencao/estudantes',
+  manutencaoSistema: '/manutencao/sistema',
   perfil: '/perfil',
   perfilSenha: '/perfil/senha',
   usuarios: '/usuarios',

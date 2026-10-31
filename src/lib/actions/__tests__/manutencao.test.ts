@@ -8,7 +8,7 @@ import { serverApi } from '@/lib/api-server'
 import {
   deleteAllCalendariosAction,
   deleteAllCursosAction,
-  resetEstudantesAction,
+  resetSistemaAction,
 } from '../manutencao'
 
 // ---------------------------------------------------------------------------
@@ -124,25 +124,58 @@ describe('deleteAllCursosAction', () => {
 })
 
 // =========================================================================
-// resetEstudantesAction()
+// resetSistemaAction()
 // =========================================================================
-describe('resetEstudantesAction', () => {
-  it('should return the deleted count', async () => {
-    deleteMock.mockResolvedValue(
-      mockOkResult({ data: { totalDeletados: 10 }, message: 'ok', success: true }),
-    )
+describe('resetSistemaAction', () => {
+  const data = {
+    totalCalendarios: 8,
+    totalCursos: 12,
+    totalEstagios: 200,
+    totalEstudantes: 30,
+    totalFrequencias: 90,
+    totalMatriculas: 45,
+  }
 
-    const result = await resetEstudantesAction()
+  it('should return the totals per entity', async () => {
+    deleteMock.mockResolvedValue(mockOkResult({ data, message: 'ok', success: true }))
+
+    const result = await resetSistemaAction('senha-forte-123')
 
     expect(result.success).toBe(true)
-    expect(result.data).toEqual({ totalDeletados: 10 })
-    expect(deleteMock).toHaveBeenCalledWith(apiRoutes.manutencaoEstudantes)
+    expect(result.data).toEqual(data)
+    expect(deleteMock).toHaveBeenCalledWith(apiRoutes.manutencaoSistema, {
+      senha: 'senha-forte-123',
+    })
+  })
+
+  it('should return an error when the API fails with 503 (operação concorrente)', async () => {
+    deleteMock.mockResolvedValue(
+      mockErrorResult(503, 'SERVICE_UNAVAILABLE', 'Operação pesada em andamento'),
+    )
+
+    const result = await resetSistemaAction('senha-forte-123')
+
+    expect(result.success).toBe(false)
+    expect(result.error?.statusCode).toBe(503)
+    expect(result.errorMessage).toBe('Operação pesada em andamento')
+  })
+
+  it('should return an error when the API fails (senha incorreta)', async () => {
+    deleteMock.mockResolvedValue(
+      mockErrorResult(400, 'SENHA_ATUAL_INCORRETA', 'Senha atual incorreta'),
+    )
+
+    const result = await resetSistemaAction('senha-errada')
+
+    expect(result.success).toBe(false)
+    expect(result.error?.code).toBe('SENHA_ATUAL_INCORRETA')
+    expect(result.errorMessage).toBe('Senha atual incorreta')
   })
 
   it('should return an error when the API fails', async () => {
     deleteMock.mockResolvedValue(mockErrorResult(500, 'INTERNAL_ERROR', 'Erro interno'))
 
-    const result = await resetEstudantesAction()
+    const result = await resetSistemaAction('senha-forte-123')
 
     expect(result.success).toBe(false)
     expect(result.error?.code).toBe('INTERNAL_ERROR')
@@ -152,7 +185,7 @@ describe('resetEstudantesAction', () => {
   it('should return a friendly message on network errors', async () => {
     deleteMock.mockRejectedValue(new TypeError('Failed to fetch'))
 
-    const result = await resetEstudantesAction()
+    const result = await resetSistemaAction('senha-forte-123')
 
     expect(result.success).toBe(false)
     expect(result.errorMessage).toBe('Erro de conexão com o servidor')
