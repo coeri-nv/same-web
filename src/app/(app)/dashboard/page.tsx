@@ -33,6 +33,7 @@ export default async function DashboardPage() {
       frequencias={frequencias}
       initialCursosError={cursosResult.error}
       initialEstagiosError={estagiosResult.error}
+      initialFrequenciasError={frequenciasResult.error}
       initialStudentsError={studentsResult.error}
       students={students}
     />

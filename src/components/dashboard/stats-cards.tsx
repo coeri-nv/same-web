@@ -36,8 +36,11 @@ export function StatsCards({ students }: StatsCardsProps) {
         else if (matricula.situacao === 'Trancado') trancados++
         else if (matricula.situacao === 'Integralizado em fase escolar') integralizados++
 
-        if ((matricula.integralizacaoPorcentagemDisciplinas ?? 0) < 50) abaixo50++
-        if ((matricula.integralizacaoPorcentagemDisciplinas ?? 0) >= 75) acima75++
+        // Percentual não informado na origem não é tratado como 0%: sem o
+        // dado, a matrícula não entra em nenhuma das faixas de integralização
+        const percentual = matricula.integralizacaoPorcentagemDisciplinas
+        if (percentual != null && percentual < 50) abaixo50++
+        if (percentual != null && percentual >= 75) acima75++
       }
     }
 
@@ -86,7 +89,8 @@ export function StatsCards({ students }: StatsCardsProps) {
         description: `${formatPercent(abaixo50, total)} das matrículas`,
         icon: AlertTriangle,
         title: 'Integralização < 50%',
-        tooltip: 'Matrículas com menos de 50% das disciplinas integralizadas',
+        tooltip:
+          'Matrículas com percentual informado e menos de 50% das disciplinas integralizadas',
         value: abaixo50,
         variant: 'red' as const,
       },
@@ -94,7 +98,7 @@ export function StatsCards({ students }: StatsCardsProps) {
         description: `${formatPercent(acima75, total)} das matrículas`,
         icon: UserCheck,
         title: 'Integralização > 75%',
-        tooltip: 'Matrículas com 75% ou mais das disciplinas integralizadas',
+        tooltip: 'Matrículas com percentual informado e 75% ou mais das disciplinas integralizadas',
         value: acima75,
         variant: 'violet' as const,
       },

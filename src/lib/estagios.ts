@@ -34,6 +34,31 @@ export function contarPorPrazo(estagios: readonly Estagio[]): Record<PrazoEstagi
 }
 
 /**
+ * Dias de atraso de um estágio atrasado (dias entre a previsão de
+ * encerramento e hoje). Retorna `null` quando o estágio não está atrasado.
+ */
+export function diasAtrasoEstagio(estagio: Estagio): null | number {
+  if (getPrazoEstagio(estagio) !== 'atrasado' || !estagio.dataPrevisaoEncerramento) return null
+
+  const hoje = isoParaMs(hojeISO())
+  const previsao = isoParaMs(estagio.dataPrevisaoEncerramento)
+  return Math.max(1, Math.round((hoje - previsao) / 86_400_000))
+}
+
+/**
+ * Duração de um estágio em dias: do início ao fechamento efetivo quando
+ * existe, ou do início à previsão de encerramento quando ainda em andamento.
+ * Retorna `null` quando não dá para calcular (sem previsão e sem fechamento).
+ */
+export function duracaoEstagioDias(estagio: Estagio): null | number {
+  const fim = estagio.dataFechamento ?? estagio.dataPrevisaoEncerramento
+  if (!fim) return null
+
+  const inicio = isoParaMs(estagio.dataInicio)
+  return Math.max(0, Math.round((isoParaMs(fim) - inicio) / 86_400_000))
+}
+
+/**
  * Classifica o prazo de um estágio. Estágio finalizado (com fechamento) ou em
  * andamento com previsão vigente é "Em dia"; previsão vencida é "Atrasado";
  * início no futuro é "Futuro" (independe do fechamento na origem).
@@ -62,4 +87,24 @@ export function getRotuloPrazo(estagio: Estagio): string {
 /** Data de hoje em ISO YYYY-MM-DD (UTC, consistente entre servidor e cliente). */
 export function hojeISO(): string {
   return new Date().toISOString().split('T')[0]
+}
+
+/**
+ * Rótulo do curso de um estágio: prefere o nome do snapshot; cai para o
+ * código quando só ele existir; "—" quando ambos estiverem vazios.
+ */
+export function identificadorCurso(estagio: Estagio): string {
+  return estagio.cursoNome ?? estagio.cursoCodigo ?? '—'
+}
+
+/** Média arredondada de uma lista de números (ou `null` quando vazia). */
+export function mediaArredondada(valores: readonly number[]): null | number {
+  if (valores.length === 0) return null
+  return Math.round(valores.reduce((acc, v) => acc + v, 0) / valores.length)
+}
+
+/** Converte uma data ISO "YYYY-MM-DD" em milissegundos UTC (início do dia). */
+function isoParaMs(value: string): number {
+  const [ano, mes, dia] = value.split('-').map(Number)
+  return Date.UTC(ano, (mes ?? 1) - 1, dia ?? 1)
 }

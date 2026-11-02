@@ -119,7 +119,7 @@ export function EstagiosWidget({ estagios }: EstagiosWidgetProps) {
             variant="blue"
           />
           <WidgetStat
-            description={`${formatPercent(stats.finalizados, stats.total)} com fechamento`}
+            description="Estágios registrados no relatório"
             icon={Briefcase}
             label="Total"
             value={stats.total}

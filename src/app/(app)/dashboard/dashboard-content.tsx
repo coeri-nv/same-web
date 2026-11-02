@@ -21,15 +21,16 @@ import { StudentsByCourse } from '@/components/charts/students-by-course'
 import { StudentsBySituation } from '@/components/charts/students-by-situation'
 import { EstagiosWidget } from '@/components/dashboard/estagios-widget'
 import { FrequenciasWidget } from '@/components/dashboard/frequencias-widget'
+import { InfoTooltip } from '@/components/dashboard/info-tooltip'
 import { RecentStudentsTable } from '@/components/dashboard/recent-students-table'
 import { StatsCards } from '@/components/dashboard/stats-cards'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ErrorBanner } from '@/components/ui/error-banner'
 import { FadeIn } from '@/components/ui/fade-in'
 import { PageHeader } from '@/components/ui/page-header'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useApiCursos } from '@/hooks/use-api-cursos'
 import { useApiEstagios } from '@/hooks/use-api-estagios'
+import { useApiFrequencias } from '@/hooks/use-api-frequencias'
 import { useApiStudents } from '@/hooks/use-api-students'
 
 interface DashboardContentProps {
@@ -40,6 +41,9 @@ interface DashboardContentProps {
   initialCursosError?: ApiError | null
   /** Structured API error from the initial estágios fetch */
   initialEstagiosError?: ApiError | null
+  /** Structured API error from the initial frequências fetch */
+  initialFrequenciasError?: ApiError | null
+  /** Structured API error from the initial students fetch */
   initialStudentsError?: ApiError | null
   students: Student[]
 }
@@ -47,9 +51,10 @@ interface DashboardContentProps {
 export function DashboardContent({
   cursos: initialCursos,
   estagios: initialEstagios,
-  frequencias,
+  frequencias: initialFrequencias,
   initialCursosError,
   initialEstagiosError,
+  initialFrequenciasError,
   initialStudentsError,
   students: initialStudents,
 }: DashboardContentProps) {
@@ -72,6 +77,18 @@ export function DashboardContent({
   } = useApiCursos({ initialCursos, initialError: initialCursosError })
 
   const {
+    error: frequenciasError,
+    errorDetails: frequenciasErrorDetails,
+    errorMessage: frequenciasErrorMessage,
+    frequencias,
+    loading: refetchingFrequencias,
+    refetch: refetchFrequencias,
+  } = useApiFrequencias({
+    initialError: initialFrequenciasError,
+    initialFrequencias,
+  })
+
+  const {
     error: estagiosError,
     errorDetails: estagiosErrorDetails,
     errorMessage: estagiosErrorMessage,
@@ -87,18 +104,27 @@ export function DashboardContent({
     <div className="space-y-6">
       <PageHeader description="Visão geral do acompanhamento estudantil" title="Dashboard" />
 
-      {/* Error banner */}
-      {(error || cursosError || estagiosError) && (
+      {/* Error banner — precedência única (students → frequências → cursos → estágios)
+          para detalhe e mensagem; o retry repete apenas as fontes que falharam */}
+      {(error || frequenciasError || cursosError || estagiosError) && (
         <ErrorBanner
-          error={errorDetails || cursosErrorDetails || estagiosErrorDetails}
-          loading={refetchingStudents || refetchingCursos || refetchingEstagios}
+          error={
+            errorDetails ?? frequenciasErrorDetails ?? cursosErrorDetails ?? estagiosErrorDetails
+          }
+          loading={
+            refetchingStudents || refetchingFrequencias || refetchingCursos || refetchingEstagios
+          }
           message={
-            estagiosErrorDetails || cursosErrorDetails || errorDetails
+            (errorDetails ?? frequenciasErrorDetails ?? cursosErrorDetails ?? estagiosErrorDetails)
               ? undefined
-              : errorMessage || cursosErrorMessage || estagiosErrorMessage
+              : errorMessage ||
+                frequenciasErrorMessage ||
+                cursosErrorMessage ||
+                estagiosErrorMessage
           }
           onRetry={() => {
             if (error) void refetchStudents()
+            if (frequenciasError) void refetchFrequencias()
             if (cursosError) void refetchCursos()
             if (estagiosError) void refetchEstagios()
           }}
@@ -122,16 +148,7 @@ export function DashboardContent({
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm font-medium">
                 Estudantes por Situação
-                <TooltipProvider delayDuration={300}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="text-muted-foreground cursor-help text-xs">ⓘ</span>
-                    </TooltipTrigger>
-                    <TooltipContent className="text-xs" side="top">
-                      Distribuição das matrículas por situação acadêmica
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
+                <InfoTooltip content="Distribuição das matrículas por situação acadêmica" />
               </CardTitle>
             </CardHeader>
             <CardContent className="pb-12 md:pb-24 xl:pb-18 2xl:pb-14">
@@ -143,16 +160,7 @@ export function DashboardContent({
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm font-medium">
                 Cursos por Duração
-                <TooltipProvider delayDuration={300}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="text-muted-foreground cursor-help text-xs">ⓘ</span>
-                    </TooltipTrigger>
-                    <TooltipContent className="text-xs" side="top">
-                      Distribuição dos cursos por prazo normal de integralização em semestres
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
+                <InfoTooltip content="Distribuição dos cursos por prazo normal de integralização em semestres" />
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -168,16 +176,7 @@ export function DashboardContent({
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm font-medium">
                 Estudantes por Curso
-                <TooltipProvider delayDuration={300}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="text-muted-foreground cursor-help text-xs">ⓘ</span>
-                    </TooltipTrigger>
-                    <TooltipContent className="text-xs" side="top">
-                      Quantidade de matrículas ativas agrupadas por curso
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
+                <InfoTooltip content="Quantidade de matrículas ativas agrupadas por curso" />
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -189,16 +188,7 @@ export function DashboardContent({
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm font-medium">
                 Distribuição da Integralização
-                <TooltipProvider delayDuration={300}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="text-muted-foreground cursor-help text-xs">ⓘ</span>
-                    </TooltipTrigger>
-                    <TooltipContent className="text-xs" side="top">
-                      Faixas de percentual de disciplinas integralizadas pelas matrículas
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
+                <InfoTooltip content="Faixas de percentual de disciplinas integralizadas pelas matrículas" />
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -240,17 +230,7 @@ export function DashboardContent({
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm font-medium">
                 Estágios por Prazo
-                <TooltipProvider delayDuration={300}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="text-muted-foreground cursor-help text-xs">ⓘ</span>
-                    </TooltipTrigger>
-                    <TooltipContent className="text-xs" side="top">
-                      Em dia (em andamento ou finalizado), Atrasados (previsão vencida sem
-                      fechamento) e Futuros (início futuro)
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
+                <InfoTooltip content="Em dia (em andamento ou finalizado), Atrasados (previsão vencida sem fechamento) e Futuros (início futuro)" />
               </CardTitle>
             </CardHeader>
             <CardContent className="pb-12 md:pb-24 xl:pb-18 2xl:pb-14">
@@ -262,17 +242,7 @@ export function DashboardContent({
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm font-medium">
                 Estágios por Situação
-                <TooltipProvider delayDuration={300}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="text-muted-foreground cursor-help text-xs">ⓘ</span>
-                    </TooltipTrigger>
-                    <TooltipContent className="text-xs" side="top">
-                      Distribuição pela situação registrada no relatório (Iniciado, Finalizado,
-                      etc.)
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
+                <InfoTooltip content="Distribuição pela situação registrada no relatório (Iniciado, Finalizado, etc.)" />
               </CardTitle>
             </CardHeader>
             <CardContent className="pb-12 md:pb-24 xl:pb-18 2xl:pb-14">
@@ -288,16 +258,7 @@ export function DashboardContent({
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm font-medium">
                 Estágios por Tipo
-                <TooltipProvider delayDuration={300}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="text-muted-foreground cursor-help text-xs">ⓘ</span>
-                    </TooltipTrigger>
-                    <TooltipContent className="text-xs" side="top">
-                      Obrigatório vs. Não Obrigatório
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
+                <InfoTooltip content="Obrigatório vs. Não Obrigatório" />
               </CardTitle>
             </CardHeader>
             <CardContent className="pb-12 md:pb-24 xl:pb-18 2xl:pb-14">
@@ -309,16 +270,7 @@ export function DashboardContent({
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm font-medium">
                 Estágios por Curso
-                <TooltipProvider delayDuration={300}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="text-muted-foreground cursor-help text-xs">ⓘ</span>
-                    </TooltipTrigger>
-                    <TooltipContent className="text-xs" side="top">
-                      Quantidade de estágios agrupados por curso do relatório
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
+                <InfoTooltip content="Quantidade de estágios agrupados por curso do relatório" />
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -333,17 +285,10 @@ export function DashboardContent({
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-sm font-medium">
               Estágios por Mês de Início
-              <TooltipProvider delayDuration={300}>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className="text-muted-foreground cursor-help text-xs">ⓘ</span>
-                  </TooltipTrigger>
-                  <TooltipContent className="text-xs" side="top">
-                    Evolução mensal dos estágios iniciados, pela data de início do relatório (meses
-                    sem iniciativas ficam em zero, para acompanhar a trajetória completa)
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
+              <InfoTooltip
+                className="max-w-72 text-xs"
+                content="Evolução mensal dos estágios iniciados, pela data de início do relatório (meses sem iniciativas ficam em zero, para acompanhar a trajetória completa)"
+              />
             </CardTitle>
           </CardHeader>
           <CardContent>
