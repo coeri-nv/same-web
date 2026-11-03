@@ -145,6 +145,27 @@ describe('proxy de auth - sign-out resiliente (backend indisponível)', () => {
     expect(setCookie).toContain('Max-Age=0')
   })
 
+  it('limpa o cookie local quando o backend responde 403 no sign-out (CSRF/origem não confiável)', async () => {
+    vi.stubGlobal('fetch', fetchMock)
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ code: 'INVALID_ORIGIN', message: 'Invalid origin' }), {
+          headers: { 'content-type': 'application/json' },
+          status: 403,
+        }),
+      ),
+    )
+
+    const response = await POST(makeSignOutRequest())
+
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as { success: boolean }
+    expect(body.success).toBe(true)
+
+    const setCookie = response.headers.get('set-cookie') ?? ''
+    expect(setCookie).toContain('Max-Age=0')
+  })
+
   it('mantém o repasse normal quando o sign-out responde 200', async () => {
     vi.stubGlobal('fetch', fetchMock)
     fetchMock.mockImplementation(() => Promise.resolve(new Response(null, { status: 200 })))

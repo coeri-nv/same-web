@@ -4,6 +4,7 @@ import { Loader2, LogOut, Menu, PanelLeftClose, PanelLeftOpen, UserRound } from 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
+import { toast } from 'sonner'
 
 import { ModeToggle } from '@/components/mode-toggle'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -22,6 +23,7 @@ import { routes } from '@/config/routes'
 import { broadcastLogout, subscribeToLogout, subscribeToProfileUpdated } from '@/lib/auth-broadcast'
 import { authClient } from '@/lib/auth-client'
 import { isAuthDisabled } from '@/lib/auth-config'
+import { getLoginErrorMessage, LOGIN_NETWORK_ERROR_MESSAGE } from '@/lib/login-errors'
 import { useSidebarStore } from '@/stores/sidebar-store'
 import { useUserStore } from '@/stores/user-store'
 
@@ -76,10 +78,19 @@ export function Header({ onMenuClick }: HeaderProps) {
         if (!result.error) broadcastLogout()
         // Limpa o store do usuário
         useUserStore.getState().setUser(null)
+        if (result.error) {
+          // O proxy já limpou o cookie local no sign-out resiliente (ex.: 403 CSRF
+          // origem não confiável) — avisamos o problema, mas seguimos para o
+          // login para não deixar o usuário preso no app.
+          toast.error(getLoginErrorMessage(result.error))
+        }
         router.push(routes.login)
         router.refresh()
       })
-      .catch(() => setIsSigningOut(false))
+      .catch(() => {
+        toast.error(LOGIN_NETWORK_ERROR_MESSAGE)
+        setIsSigningOut(false)
+      })
   }
 
   return (
@@ -210,7 +221,7 @@ export function Header({ onMenuClick }: HeaderProps) {
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 disabled={isSigningOut}
-                onClick={handleLogout}
+                onClick={() => handleLogout()}
                 variant="destructive"
               >
                 {isSigningOut ? (

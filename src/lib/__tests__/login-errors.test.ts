@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   getLoginErrorMessage,
+  LOGIN_INVALID_ORIGIN_MESSAGE,
   LOGIN_NETWORK_ERROR_MESSAGE,
   LOGIN_RATE_LIMIT_MESSAGE,
 } from '../login-errors'
@@ -53,6 +54,16 @@ describe('getLoginErrorMessage', () => {
         status: 429,
       }),
     ).toBe(LOGIN_RATE_LIMIT_MESSAGE)
+  })
+
+  it('deve mapear origem não confiável (INVALID_ORIGIN do Better Auth)', () => {
+    expect(
+      getLoginErrorMessage({
+        code: 'INVALID_ORIGIN',
+        message: 'Invalid origin',
+        status: 403,
+      }),
+    ).toBe(LOGIN_INVALID_ORIGIN_MESSAGE)
   })
 
   it('deve usar a mensagem crua como fallback', () => {

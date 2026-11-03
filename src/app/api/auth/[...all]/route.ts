@@ -21,10 +21,13 @@ import { SESSION_COOKIE_NAMES } from '@/lib/session-cookie'
  * envia). Em dev (sem reverse proxy) o header não existe e o backend usa o IP
  * do socket.
  *
- * Sign-out resiliente: se o backend estiver fora do ar (ou responder erro 5xx)
- * durante um logout, o cookie de sessão é limpo mesmo assim — o usuário não
- * fica "preso logado". A sessão no servidor não é revogada nesse caso, mas
- * expira naturalmente (24h/7d).
+ * Sign-out resiliente: se o backend estiver fora do ar, ou responder erro 4xx
+ * (ex.: 403 INVALID_ORIGIN — a origem não está em BETTER_AUTH_TRUSTED_ORIGINS)
+ * ou 5xx durante um logout, o cookie de sessão é limpo mesmo assim — o usuário
+ * não fica "preso logado". Sem isso, o cookie remanescente faz o proxy.ts
+ * rebater /login → / e o usuário fica em loop, impossibilitado de sair. A
+ * sessão no servidor não é revogada nesses casos, mas expira naturalmente
+ * (24h/7d).
  */
 
 const BACKEND_URL = process.env.BACKEND_API_URL ?? ''
@@ -118,9 +121,12 @@ async function proxy(request: NextRequest): Promise<NextResponse> {
     )
   }
 
-  // Backend respondeu erro no sign-out (ex.: DB fora do ar): limpa o cookie
-  // local e responde sucesso — o logout não fica travado no erro do servidor.
-  if (isSignOut && backendResponse.status >= 500) {
+  // Backend respondeu erro no sign-out (ex.: DB fora, 403 CSRF/origem não
+  // confiável, 401 de sessão inexistente): limpa o cookie local e responde
+  // sucesso — o logout nunca fica travado no erro do servidor (a revogação
+  // vai acontecer por expiração; localmente o cookie não pode permanecer,
+  // senão o proxy.ts cria loop de redirect entre / e /login).
+  if (isSignOut && backendResponse.status >= 400) {
     return clearSessionCookie()
   }
 

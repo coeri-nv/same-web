@@ -16,12 +16,16 @@ export const LOGIN_NETWORK_ERROR_MESSAGE =
 export const LOGIN_RATE_LIMIT_MESSAGE =
   'Muitas tentativas de login. Aguarde alguns minutos e tente novamente.'
 
+export const LOGIN_INVALID_ORIGIN_MESSAGE =
+  'Origem não autorizada pelo servidor. Verifique se o endereço usado para acessar o sistema é o correto; se for, contate o administrador.'
+
 /** Mensagens amigáveis para códigos de erro comuns do Better Auth */
 const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   BACKEND_UNAVAILABLE: LOGIN_NETWORK_ERROR_MESSAGE,
   EMAIL_NOT_VERIFIED: 'E-mail ainda não verificado.',
   INVALID_EMAIL: 'Informe um e-mail válido.',
   INVALID_EMAIL_OR_PASSWORD: 'E-mail ou senha incorretos.',
+  INVALID_ORIGIN: LOGIN_INVALID_ORIGIN_MESSAGE,
   PASSWORD_TOO_LONG: 'A senha deve ter no máximo 128 caracteres.',
   PASSWORD_TOO_SHORT: 'A senha deve ter pelo menos 8 caracteres.',
   RATE_LIMIT_EXCEEDED: LOGIN_RATE_LIMIT_MESSAGE,
