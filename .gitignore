@@ -54,6 +54,7 @@ temp/
 temp.*
 *.temp
 *.tmp
+.freebuff
 
 # locks
 yarn.lock

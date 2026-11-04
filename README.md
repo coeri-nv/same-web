@@ -14,7 +14,7 @@
 
 <hr />
 
-**Uma interface web moderna para gestão acadêmica** — construída com Next.js 16 (App Router), React 19, TypeScript strict e Tailwind CSS, consumindo a API [SAME API](https://github.com/cerelnv/same-api). Dashboard completo de **estudantes, cursos, matrículas, frequências** e calendários acadêmicos, com importação e exportação de planilhas XLSX, filtros em cascata e relatórios de integralização e risco de prazo.
+**Uma interface web moderna para gestão acadêmica** — construída com Next.js 16 (App Router), React 19, TypeScript strict e Tailwind CSS, consumindo a API [SAME API](https://github.com/cerelnv/same-api). Dashboard completo de **estudantes, cursos, matrículas, frequências, estágios** e calendários acadêmicos, com importação e exportação de planilhas XLSX, filtros em cascata e relatórios de integralização e risco de prazo.
 
 </div>
 
@@ -26,19 +26,22 @@
 <summary><strong>📋 Páginas e Módulos</strong></summary>
 <br />
 
-| Página                         | Descrição                                                                | Rota                            |
-| :----------------------------- | :----------------------------------------------------------------------- | :------------------------------ |
-| **📊 Dashboard**               | Indicadores gerais, cards de estatísticas e gráficos                     | `/dashboard`                    |
-| **👤 Estudantes**              | Listagem, perfil com integralização, situação e histórico                | `/estudantes` `/estudantes/:id` |
-| **📚 Cursos**                  | Cadastro de cursos com prazos de integralização                          | `/cursos`                       |
-| **📊 Frequências**             | Análises com filtros em cascata, ranking, turmas, professores e UC       | `/frequencias`                  |
-| **📅 Calendários**             | Períodos letivos com datas de início/fim por semestre                    | `/calendarios`                  |
-| **📥 Importações**             | Importação em lote de matrículas e frequências via `.xlsx` com progresso | `/importacoes`                  |
-| **🎓 Concluintes**             | Acompanhamento de estudantes concluintes                                 | `/concluintes`                  |
-| **⏱️ Tempo de Integralização** | Distribuição do tempo de integralização dos cursos                       | `/tempo-integralizacao`         |
-| **⚠️ Risco de Prazo**          | Estudantes em risco de estourar o prazo de integralização                | `/risco-de-prazo`               |
-| **🔒 Trancamentos**            | Controle de trancamentos e suspensões                                    | `/trancamentos`                 |
-| **🔧 Manutenção**              | Utilitários de limpeza: deletar cursos/calendários/estudantes em massa   | `/manutencao`                   |
+| Página                         | Descrição                                                                          | Rota                            |
+| :----------------------------- | :--------------------------------------------------------------------------------- | :------------------------------ |
+| **📊 Dashboard**               | Indicadores gerais, cards de estatísticas e gráficos                               | `/dashboard`                    |
+| **👤 Estudantes**              | Listagem, perfil com integralização, situação e histórico                          | `/estudantes` `/estudantes/:id` |
+| **📚 Cursos**                  | Cadastro de cursos com prazos de integralização                                    | `/cursos`                       |
+| **📊 Frequências**             | Análises com filtros em cascata, ranking, turmas, professores e UC                 | `/frequencias`                  |
+| **🎓 Estágios**                | Análises de relatórios de estágio: geral, cursos, prazos, orientadores e convênios | `/estagios`                     |
+| **📅 Calendários**             | Períodos letivos com datas de início/fim por semestre                              | `/calendarios`                  |
+| **📥 Importações**             | Importação em lote de matrículas, frequências e estágios via `.xlsx` com progresso | `/importacoes`                  |
+| **🎓 Concluintes**             | Acompanhamento de estudantes concluintes                                           | `/concluintes`                  |
+| **⏱️ Tempo de Integralização** | Distribuição do tempo de integralização dos cursos                                 | `/tempo-integralizacao`         |
+| **⚠️ Risco de Prazo**          | Estudantes em risco de estourar o prazo de integralização                          | `/risco-de-prazo`               |
+| **🔒 Trancamentos**            | Controle de trancamentos e suspensões                                              | `/trancamentos`                 |
+| **👤 Perfil**                  | Dados da conta, troca de senha e sessões                                           | `/perfil`                       |
+| **👥 Usuários**                | Gestão de acessos ao sistema: usuários e convites                                  | `/usuarios`                     |
+| **🔧 Manutenção**              | Utilitários de limpeza: deletar cursos/calendários/estudantes em massa             | `/manutencao`                   |
 
 </details>
 
@@ -114,19 +117,22 @@ app/(app)/estudantes/
 
 ## 🧭 Rotas da Aplicação
 
-| Rota                            | Descrição                               |
-| :------------------------------ | :-------------------------------------- |
-| `/dashboard`                    | Indicadores e estatísticas gerais       |
-| `/estudantes` `/estudantes/:id` | Lista e perfil de estudantes            |
-| `/cursos`                       | Gestão de cursos                        |
-| `/frequencias`                  | Análises de frequências                 |
-| `/calendarios`                  | Calendário acadêmico                    |
-| `/importacoes`                  | Importação de matrículas e frequências  |
-| `/concluintes`                  | Estudantes concluintes                  |
-| `/tempo-integralizacao`         | Distribuição de tempo de integralização |
-| `/risco-de-prazo`               | Estudantes em risco de prazo            |
-| `/trancamentos`                 | Trancamentos e suspensões               |
-| `/manutencao`                   | Utilitários de manutenção               |
+| Rota                            | Descrição                                        |
+| :------------------------------ | :----------------------------------------------- |
+| `/dashboard`                    | Indicadores e estatísticas gerais                |
+| `/estudantes` `/estudantes/:id` | Lista e perfil de estudantes                     |
+| `/cursos`                       | Gestão de cursos                                 |
+| `/frequencias`                  | Análises de frequências                          |
+| `/estagios`                     | Análises de relatórios de estágio                |
+| `/calendarios`                  | Calendário acadêmico                             |
+| `/importacoes`                  | Importação de matrículas, frequências e estágios |
+| `/concluintes`                  | Estudantes concluintes                           |
+| `/tempo-integralizacao`         | Distribuição de tempo de integralização          |
+| `/risco-de-prazo`               | Estudantes em risco de prazo                     |
+| `/trancamentos`                 | Trancamentos e suspensões                        |
+| `/perfil`                       | Perfil do usuário logado                         |
+| `/usuarios`                     | Usuários e convites                              |
+| `/manutencao`                   | Utilitários de manutenção                        |
 
 ---
 
