@@ -251,7 +251,7 @@ A aplicação inclui configuração pronta para o **PM2 7.0+**, com portas **fix
 | 🚪 Porta fixa        | `8080` via flag CLI `next start -p 8080`                |
 | 🌐 Interface         | Definida por `EXPOSE_NETWORK` no `.env` (padrão `true`) |
 | 🔗 API backend       | `http://localhost:8081` injetada pelo PM2               |
-| 🧠 Limite de memória | Reinicia se exceder **2 GB**                            |
+| 🧠 Limite de memória | Reinicia se exceder **4 GB**                            |
 | 📝 Logs rotacionados | `logs/err.log`, `logs/out.log`, `logs/combined.log`     |
 | ⏱️ Timeout graceful  | Aguarda **15s** para conexão, **5s** para desligar      |
 | 🔄 Tentativas        | Até **10 tentativas** com **5s** de intervalo           |
@@ -376,14 +376,14 @@ A aplicação usa **Vitest 4** com cobertura de código:
 
 ## 🐞 Troubleshooting — Erros Comuns
 
-| Erro                                   | Causa provável                                                                                    | Solução                                                                                                                   |
-| :------------------------------------- | :------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------ |
-| **Erro de conexão ao importar**        | `BACKEND_API_URL` apontando para a porta errada (ex.: `8081` quando o backend dev está na `3001`) | Confira se a URL do `.env` (dev: `3001`) ou do `ecosystem.config.js` (produção: `8081`) bate com o backend que está no ar |
-| **`[guard]` bloqueia o deploy**        | `BACKEND_API_URL` efetiva é `http://localhost:3001` (URL de desenvolvimento)                      | Configure para `http://localhost:8081` (fallback) ou a URL real do backend                                                |
-| **Upload excede o tempo limite**       | Importação de 60–70k linhas demora mais que o timeout do upload                                   | Aumente o timeout no código ou importe arquivos menores                                                                   |
-| **Porta 8080 já em uso**               | Outro processo escutando na porta (ex.: `EADDRINUSE` no log)                                      | Verifique com `netstat -ano \| grep 8080` e libere a porta antes do `pm2 restart`                                         |
-| **Backend não responde**               | Backend fora do ar ou URL incorreta                                                               | `curl http://localhost:8081/health` (produção) ou `curl http://localhost:3001/health` (dev)                               |
-| **Importação de arquivo grande falha** | Arquivo acima de `MAX_FILE_SIZE_MB` (padrão 50 MB) no backend                                     | Aumente `MAX_FILE_SIZE_MB` no `.env` do backend (máx. 200) ou reduza o arquivo                                            |
+| Erro                                   | Causa provável                                                                                                              | Solução                                                                                                                   |
+| :------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------ |
+| **Erro de conexão ao importar**        | `BACKEND_API_URL` apontando para a porta errada (ex.: `8081` quando o backend dev está na `3001`)                           | Confira se a URL do `.env` (dev: `3001`) ou do `ecosystem.config.js` (produção: `8081`) bate com o backend que está no ar |
+| **`[guard]` bloqueia o deploy**        | `BACKEND_API_URL` efetiva é `http://localhost:3001` (URL de desenvolvimento)                                                | Configure para `http://localhost:8081` (fallback) ou a URL real do backend                                                |
+| **Upload excede o tempo limite**       | Importação de 60–70k linhas demora mais que o timeout do upload                                                             | Aumente o timeout no código ou importe arquivos menores                                                                   |
+| **Porta 8080 já em uso**               | Outro processo escutando na porta (ex.: `EADDRINUSE` no log)                                                                | Verifique com `netstat -ano \| grep 8080` e libere a porta antes do `pm2 restart`                                         |
+| **Backend não responde**               | Backend fora do ar ou URL incorreta                                                                                         | `curl http://localhost:8081/health` (produção) ou `curl http://localhost:3001/health` (dev)                               |
+| **Importação de arquivo grande falha** | Arquivo acima do limite de upload (`MAX_FILE_SIZE_MB` no backend, `NEXT_PUBLIC_MAX_FILE_SIZE_MB` no frontend; padrão 50 MB) | Aumente as duas variáveis (backend máx. 200) e, acima de ~55 MB, os limites do Next em `next.config.ts`                   |
 
 ---
 

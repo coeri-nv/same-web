@@ -52,9 +52,8 @@ import { importEstagiosAction } from '@/lib/actions/estagios'
 import { toApiError } from '@/lib/errors'
 import { groupErrors, validateFileColumns } from '@/lib/import-utils'
 import { handleApiError } from '@/lib/toast-errors'
+import { MAX_FILE_SIZE_BYTES as MAX_FILE_SIZE } from '@/lib/upload-config'
 import { useImportBlockStore } from '@/stores/import-block-store'
-
-const MAX_FILE_SIZE = 50 * 1024 * 1024 // 50 MB
 
 const IMPORT_TIPS = [
   'A importação pode levar alguns minutos dependendo do tamanho do arquivo.',

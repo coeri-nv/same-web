@@ -111,11 +111,11 @@ module.exports = {
       log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
       log_file: 'logs/combined.log',
       // ── Memory / Restart ───────────────────────────────────────────
-      // 2G: o Next.js recebe uploads de até 60MB, parseia o XLSX no servidor
+      // 4G: o Next.js recebe uploads de até 256MB, parseia o XLSX no servidor
       // (server actions, exceljs) e reenvia o arquivo ao backend — pico
-      // estimado de 450-550MB para 60-70k linhas; 2G dá folga na máquina de
-      // 8GB sem sacrificar a detecção de vazamentos.
-      max_memory_restart: '2G',
+      // estimado de 450-550MB para 60-70k linhas; 4G dá folga para planilhas
+      // maiores sem sacrificar a detecção de vazamentos.
+      max_memory_restart: '4G',
 
       max_restarts: 10,
       merge_logs: true,
