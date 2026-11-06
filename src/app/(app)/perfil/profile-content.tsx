@@ -156,7 +156,7 @@ function ContaCard() {
             da página (a barra de busca) como destino do e-mail salvo. Com
             este campo marcado com autocomplete="username", o Chrome o usa
             como alvo oficial. sr-only: invisível, fora da tabulação. */}
-        <Input
+        <input
           aria-hidden="true"
           autoComplete="username"
           className="sr-only"
@@ -457,7 +457,7 @@ function SenhaCard() {
           {/* Username oculto para o gerenciador de senhas (ver "Zona de
               perigo"): dá ao Chrome um alvo explícito de e-mail para o trio
               senha atual + nova + confirmação deste formulário. */}
-          <Input
+          <input
             aria-hidden="true"
             autoComplete="username"
             className="sr-only"

@@ -188,7 +188,7 @@ export function AcceptInviteForm({ token }: AcceptInviteFormProps) {
                 de username próximo, o Chrome elege o primeiro campo de texto
                 livre da página (a barra de busca) como destino do e-mail
                 salvo. sr-only: invisível, fora da tabulação. */}
-            <Input
+            <input
               aria-hidden="true"
               autoComplete="username"
               className="sr-only"
