@@ -51,6 +51,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { createInviteAction, resendInviteAction, revokeInviteAction } from '@/lib/actions/users'
 import { isAuthDisabled } from '@/lib/auth-config'
+import { copyToClipboard } from '@/lib/clipboard'
 import { handleApiError } from '@/lib/toast-errors'
 import { useUserStore } from '@/stores/user-store'
 
@@ -213,12 +214,18 @@ function InviteDialog({ onCreated }: { onCreated: () => void }) {
     })
   }
 
-  function handleCopy() {
+  async function handleCopy() {
     if (!inviteLink) return
-    void navigator.clipboard.writeText(inviteLink).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    })
+
+    const success = await copyToClipboard(inviteLink)
+
+    if (!success) {
+      toast.error('Não foi possível copiar o link. Selecione o texto e copie manualmente.')
+      return
+    }
+
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
   }
 
   function handleOpenChange(next: boolean) {
@@ -434,12 +441,18 @@ function ResendButton({ invite, onResent }: { invite: ApiConviteDTO; onResent: (
     })
   }
 
-  function handleCopy() {
+  async function handleCopy() {
     if (!inviteLink) return
-    void navigator.clipboard.writeText(inviteLink).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    })
+
+    const success = await copyToClipboard(inviteLink)
+
+    if (!success) {
+      toast.error('Não foi possível copiar o link. Selecione o texto e copie manualmente.')
+      return
+    }
+
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
   }
 
   return (
