@@ -116,6 +116,13 @@ export function DataTable<T>({
     })
   }, [data, columns, sortKey, sortDirection])
 
+  // O Select precisa de uma opção para o valor atual; sem isso o trigger fica
+  // vazio quando `pageSize` não está em `pageSizeOptions` (ex.: pageSize=6).
+  const pageSizeChoices = useMemo(
+    () => [...new Set([...pageSizeOptions, pageSize])].sort((a, b) => a - b),
+    [pageSize, pageSizeOptions],
+  )
+
   const totalPages = Math.ceil(sortedData.length / pageSize)
 
   const paginatedData = useMemo(
@@ -246,7 +253,7 @@ export function DataTable<T>({
             {sortedData.length !== 1 ? 's' : ''}
           </p>
           <div className="flex items-center gap-3">
-            {pageSizeOptions.length > 1 && (
+            {pageSizeChoices.length > 1 && (
               <div className="flex items-center gap-2">
                 <TooltipProvider delayDuration={300}>
                   <Tooltip>
@@ -269,7 +276,7 @@ export function DataTable<T>({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {pageSizeOptions.map((opt) => (
+                    {pageSizeChoices.map((opt) => (
                       <SelectItem className="text-xs" key={opt} value={String(opt)}>
                         {opt}
                       </SelectItem>

@@ -39,7 +39,7 @@ export function EstagiosPrazo({ estagios }: EstagiosPrazoProps) {
 
   if (!mounted) {
     return (
-      <div aria-hidden className="h-45 w-full">
+      <div aria-hidden className="h-52 w-full">
         <div className="flex h-full items-center justify-center">
           <div className="bg-muted h-32 w-32 animate-pulse rounded-full" />
         </div>
@@ -50,7 +50,7 @@ export function EstagiosPrazo({ estagios }: EstagiosPrazoProps) {
   if (data.length === 0) {
     return (
       <EmptyState
-        className="min-h-45"
+        className="min-h-52"
         description="Nenhum estágio encontrado para exibir a distribuição por prazo."
         icon={Briefcase}
         title="Nenhum dado disponível"
@@ -59,7 +59,7 @@ export function EstagiosPrazo({ estagios }: EstagiosPrazoProps) {
   }
 
   return (
-    <div className="h-45 w-full">
+    <div className="h-52 w-full">
       <ResponsiveContainer height={180} width="100%">
         <PieChart>
           <Pie

@@ -1,14 +1,6 @@
 'use client'
 
-import {
-  BarChart3,
-  Briefcase,
-  Building2,
-  CalendarClock,
-  Clock,
-  GraduationCap,
-  ListChecks,
-} from 'lucide-react'
+import { BarChart3, Building2, CalendarClock, Clock, GraduationCap, ListChecks } from 'lucide-react'
 import { parseAsStringEnum, useQueryState } from 'nuqs'
 import { useEffect } from 'react'
 
@@ -25,7 +17,6 @@ import { EstagiosPlanoAtividades } from '@/components/estagios/estagios-plano-at
 import { EstagiosPrazos } from '@/components/estagios/estagios-prazos'
 import { ErrorBanner } from '@/components/ui/error-banner'
 import { FadeIn } from '@/components/ui/fade-in'
-import { ImportEmptyState } from '@/components/ui/import-empty-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useApiEstagios } from '@/hooks/use-api-estagios'
@@ -77,23 +68,6 @@ export function EstagiosContent({ estagios: initialEstagios, initialError }: Est
       })
     }
   }, [errorDetails, refetch])
-
-  if (estagios.length === 0 && !error && !refetching) {
-    return (
-      <div className="space-y-6">
-        <PageHeader
-          description="Listagem completa de estágios a partir do relatório de estágios"
-          title="Estágios"
-        />
-        <ImportEmptyState
-          description="Importe um relatório de estágios para começar."
-          icon={Briefcase}
-          tab="estagios"
-          title="Nenhum estágio encontrado"
-        />
-      </div>
-    )
-  }
 
   return (
     <div className="space-y-6">
