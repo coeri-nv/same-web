@@ -25,4 +25,5 @@ export const dynamicApiRoutes = {
   conviteReenviarPorId: (id: string) => `/convites/${encodeURIComponent(id)}/reenviar`,
   cursoPorId: (id: string) => `/cursos/${encodeURIComponent(id)}`,
   estudantePorId: (id: string) => `/estudantes/${encodeURIComponent(id)}`,
+  usuarioPorId: (id: string) => `/usuarios/${encodeURIComponent(id)}`,
 }

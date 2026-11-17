@@ -91,6 +91,8 @@ export type ApiErrorCode =
   | 'SERVICE_UNAVAILABLE'
   | 'UNAUTHORIZED'
   | 'UNKNOWN'
+  | 'USUARIO_LAST_USER'
+  | 'USUARIO_SELF_DELETE'
   | 'VALIDATION_ERROR'
 
 export interface ApiErrorDetail {

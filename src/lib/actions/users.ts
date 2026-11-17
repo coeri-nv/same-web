@@ -78,6 +78,26 @@ export async function createInviteAction(input: {
   }
 }
 
+/** Exclui um usuário (admin). Exige a senha atual do admin logado. */
+export async function deleteUserAction(id: string, senha: string): Promise<ActionResult<null>> {
+  try {
+    const result = await serverApi.delete(dynamicApiRoutes.usuarioPorId(id), { senha })
+
+    if (result.ok) {
+      return {
+        data: null,
+        error: null,
+        errorMessage: null,
+        success: true,
+      }
+    }
+
+    return createErrorResult(result, 'Erro ao excluir usuário')
+  } catch (err) {
+    return createCatchErrorResult(err, 'Erro de conexão com o servidor')
+  }
+}
+
 /** Lista os convites criados (admin). */
 export async function fetchInvitesAction(): Promise<ActionResult<ApiConviteDTO[]>> {
   try {

@@ -59,6 +59,8 @@ const ERROR_CODE_TITLES: Readonly<Record<ApiErrorCode, string>> = {
   SERVICE_UNAVAILABLE: 'Serviço Indisponível',
   UNAUTHORIZED: 'Não Autorizado',
   UNKNOWN: 'Erro',
+  USUARIO_LAST_USER: 'Último Usuário',
+  USUARIO_SELF_DELETE: 'Exclusão da Própria Conta',
   VALIDATION_ERROR: 'Erro de Validação',
 }
 

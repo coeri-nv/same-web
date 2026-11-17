@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Check, Copy, Loader2, Mail, RefreshCcw, Trash2, UserPlus, Users, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useMemo, useState, useTransition } from 'react'
+import { useState, useTransition } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -47,30 +47,53 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { PageHeader } from '@/components/ui/page-header'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { createInviteAction, resendInviteAction, revokeInviteAction } from '@/lib/actions/users'
+import {
+  createInviteAction,
+  deleteUserAction,
+  resendInviteAction,
+  revokeInviteAction,
+} from '@/lib/actions/users'
 import { isAuthDisabled } from '@/lib/auth-config'
 import { copyToClipboard } from '@/lib/clipboard'
 import { handleApiError } from '@/lib/toast-errors'
-import { useUserStore } from '@/stores/user-store'
+
+interface CreateUsersColumnsOptions {
+  authDisabled: boolean
+  onDeleted: () => void
+  onlyUser: boolean
+  usuarioAtualEmail: null | string
+  usuarioDesconhecido: boolean
+}
 
 interface UsersContentProps {
+  /** E-mail do usuário logado, resolvido no servidor (SSR estável) */
+  currentUserEmail?: null | string
   /** Structured API error from the initial fetch (null when both requests succeeded) */
   error?: ApiError | null
   initialInvites: ApiConviteDTO[]
   initialUsers: ApiUsuarioDTO[]
 }
 
-export function UsersContent({ error, initialInvites, initialUsers }: UsersContentProps) {
+export function UsersContent({
+  currentUserEmail,
+  error,
+  initialInvites,
+  initialUsers,
+}: UsersContentProps) {
   const router = useRouter()
   const authDisabled = isAuthDisabled()
-  const storeUser = useUserStore((state) => state.user)
+  const usuarioAtualEmail = currentUserEmail?.toLowerCase() ?? null
 
-  const columns = useMemo(
-    () => createUsersColumns(storeUser?.email.toLowerCase() ?? null),
-    [storeUser],
-  )
+  const columns = createUsersColumns({
+    authDisabled,
+    onDeleted: refresh,
+    onlyUser: initialUsers.length <= 1,
+    usuarioAtualEmail,
+    usuarioDesconhecido: !authDisabled && usuarioAtualEmail === null,
+  })
 
   function refresh() {
     router.refresh()
@@ -116,7 +139,13 @@ export function UsersContent({ error, initialInvites, initialUsers }: UsersConte
   )
 }
 
-function createUsersColumns(usuarioAtualEmail: null | string): Column<ApiUsuarioDTO>[] {
+function createUsersColumns({
+  authDisabled,
+  onDeleted,
+  onlyUser,
+  usuarioAtualEmail,
+  usuarioDesconhecido,
+}: CreateUsersColumnsOptions): Column<ApiUsuarioDTO>[] {
   return [
     {
       accessorKey: 'name',
@@ -164,7 +193,188 @@ function createUsersColumns(usuarioAtualEmail: null | string): Column<ApiUsuario
       sortable: true,
       sortValue: (user) => user.createdAt,
     },
+    {
+      accessorKey: 'acoes',
+      cell: (user) => {
+        const isSelf = usuarioAtualEmail !== null && user.email.toLowerCase() === usuarioAtualEmail
+
+        return (
+          <DeleteUserDialog
+            disabledReason={
+              authDisabled
+                ? 'Exclusão indisponível no modo sem autenticação.'
+                : usuarioDesconhecido
+                  ? 'Não foi possível identificar seu usuário. Recarregue a página.'
+                  : onlyUser
+                    ? 'Não é possível excluir o único usuário do sistema.'
+                    : isSelf
+                      ? 'Para excluir sua própria conta, use a página Meu Perfil.'
+                      : null
+            }
+            onDeleted={onDeleted}
+            user={user}
+          />
+        )
+      },
+      className: 'w-16',
+      header: 'Ações',
+      headerClassName: 'w-16',
+      tooltip: 'Excluir o usuário do sistema',
+    },
   ]
+}
+
+function DeleteUserDialog({
+  disabledReason,
+  onDeleted,
+  user,
+}: {
+  disabledReason: null | string
+  onDeleted: () => void
+  user: ApiUsuarioDTO
+}) {
+  const [open, setOpen] = useState(false)
+  const [senha, setSenha] = useState('')
+  const [senhaError, setSenhaError] = useState<null | string>(null)
+  const [isPending, startTransition] = useTransition()
+  const disabled = disabledReason !== null
+
+  function handleOpenChange(nextOpen: boolean) {
+    // Mantém o dialog aberto enquanto a exclusão está em andamento
+    if (!nextOpen && isPending) return
+
+    if (!nextOpen) {
+      setSenha('')
+      setSenhaError(null)
+    }
+
+    setOpen(nextOpen)
+  }
+
+  function handleDelete() {
+    startTransition(async () => {
+      const result = await deleteUserAction(user.id, senha)
+
+      if (!result.success) {
+        // Senha atual incorreta → erro inline, como na página Meu Perfil
+        if (result.error?.code === 'SENHA_ATUAL_INCORRETA') {
+          setSenhaError('A senha informada está incorreta.')
+          return
+        }
+
+        handleApiError(result.error, {
+          fallbackMessage: result.errorMessage ?? 'Erro ao excluir usuário.',
+        })
+        return
+      }
+
+      toast.success(`Usuário ${user.name} excluído.`)
+      setOpen(false)
+      setSenha('')
+      setSenhaError(null)
+      onDeleted()
+    })
+  }
+
+  return (
+    <AlertDialog onOpenChange={handleOpenChange} open={open}>
+      <TooltipProvider delayDuration={300}>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            {/* Botão desabilitado não emite eventos de ponteiro (o próprio
+                Button aplica disabled:pointer-events-none). O span recebe o
+                hover/foco e mantém o tooltip com o motivo da desativação. */}
+            <span className="inline-flex" tabIndex={disabled ? 0 : undefined}>
+              <AlertDialogTrigger asChild>
+                <Button
+                  aria-label={`Excluir usuário ${user.name}`}
+                  disabled={disabled || isPending}
+                  size="icon-sm"
+                  variant="ghost"
+                >
+                  {isPending ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <Trash2 className="size-4" />
+                  )}
+                </Button>
+              </AlertDialogTrigger>
+            </span>
+          </TooltipTrigger>
+          <TooltipContent className="max-w-56 text-xs" side="top">
+            {isPending ? 'Excluindo usuário...' : (disabledReason ?? 'Excluir usuário')}
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+
+      <AlertDialogContent size="sm">
+        <AlertDialogHeader>
+          <AlertDialogMedia className="bg-destructive/10 text-destructive">
+            <Trash2 />
+          </AlertDialogMedia>
+          <AlertDialogTitle>Excluir usuário</AlertDialogTitle>
+          <AlertDialogDescription>
+            Tem certeza que deseja excluir <strong className="text-foreground">{user.name}</strong>{' '}
+            (<span className="text-foreground">{user.email}</span>)? Os acessos e sessões desse
+            usuário serão removidos e esta ação{' '}
+            <strong className="text-foreground">não poderá ser desfeita</strong>.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`senha-excluir-${user.id}`}>Digite sua senha atual para confirmar</Label>
+          {/* Username oculto para o gerenciador de senhas — mesmo padrão do Perfil */}
+          <input
+            aria-hidden="true"
+            autoComplete="username"
+            className="sr-only"
+            tabIndex={-1}
+            type="text"
+          />
+          <Input
+            aria-invalid={senhaError !== null}
+            autoComplete="current-password"
+            disabled={isPending}
+            id={`senha-excluir-${user.id}`}
+            maxLength={128}
+            onChange={(event) => {
+              setSenha(event.target.value)
+              if (senhaError) setSenhaError(null)
+            }}
+            placeholder="Sua senha atual"
+            type="password"
+            value={senha}
+          />
+          {senhaError && (
+            <p className="text-destructive text-xs" role="alert">
+              {senhaError}
+            </p>
+          )}
+        </div>
+
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isPending} size="sm">
+            Cancelar
+          </AlertDialogCancel>
+          <Button
+            aria-busy={isPending}
+            disabled={isPending || senha.length === 0}
+            onClick={handleDelete}
+            size="sm"
+            type="button"
+            variant="destructive"
+          >
+            {isPending ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Trash2 className="size-3.5" />
+            )}
+            {isPending ? 'Excluindo...' : 'Sim, excluir'}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
 }
 
 const conviteSchema = z.object({
