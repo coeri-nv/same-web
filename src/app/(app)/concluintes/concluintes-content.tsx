@@ -76,7 +76,7 @@ export function ConcluintesContent({
   )
 
   /**
-   * Pre-computed list of all "concluinte" rows (80%+ integralização or last period).
+   * Pre-computed list of all "concluinte" rows (75%+ integralização or last period).
    * Used for filter options derivation.
    */
   const allConcluintes = useMemo(
@@ -360,7 +360,7 @@ export function ConcluintesContent({
         <ObservationCard>
           <p>
             Lista os estudantes em <strong>fase de conclusão</strong>, independente da situação da
-            matrícula: quem já integralizou <strong>80% ou mais</strong> das disciplinas ou quem
+            matrícula: quem já integralizou <strong>75% ou mais</strong> das disciplinas ou quem
             está no <strong>último período do curso</strong>.
           </p>
           <p>
@@ -430,9 +430,12 @@ export function ConcluintesContent({
               onChange: setIntegralizacaoFilter,
               options: [
                 { label: 'Todas as faixas', value: 'all' },
-                { label: '≥ 70% de integralização', value: '70' },
+                { label: '≥ 75% de integralização', value: '75' },
                 { label: '≥ 80% de integralização', value: '80' },
+                { label: '≥ 85% de integralização', value: '85' },
                 { label: '≥ 90% de integralização', value: '90' },
+                { label: '≥ 95% de integralização', value: '95' },
+                { label: '≥ 100% de integralização', value: '100' },
               ],
               placeholder: 'Faixa de integralização',
               value: integralizacaoFilter,
@@ -546,11 +549,11 @@ export function ConcluintesContent({
 }
 
 /** Integralização mínima (%) para um vínculo ser considerado concluinte. */
-const INTEGRALIZACAO_MINIMA_CONCLUINTE = 80
+const INTEGRALIZACAO_MINIMA_CONCLUINTE = 75
 
 /**
  * A student is considered "concluinte" when they already integralized at least
- * 80% of the course subjects OR when their current period (periodoAtual) is at
+ * 75% of the course subjects OR when their current period (periodoAtual) is at
  * or beyond the normal completion period (prazoIntegralizacaoSemestres) — i.e.,
  * they are in their final semester. Missing percentage counts as 0.
  */
