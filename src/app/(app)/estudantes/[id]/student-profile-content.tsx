@@ -97,15 +97,23 @@ export function StudentProfileContent({
     .slice(0, 2)
     .toUpperCase()
 
+  // Volta no histórico; se o perfil foi aberto direto pela URL (sem página
+  // anterior na aba), cai na lista de estudantes
+  const handleBack = () => {
+    if (typeof window !== 'undefined' && window.history.length > 1) {
+      router.back()
+      return
+    }
+    router.push(routes.estudantes)
+  }
+
   return (
     <div className="space-y-6">
-      {/* Back button */}
+      {/* Back button — retorna à página anterior do histórico */}
       <FadeIn delay={0}>
-        <Button asChild className="gap-1 text-xs" size="sm" variant="ghost">
-          <Link href={routes.estudantes}>
-            <ArrowLeft className="size-3.5" />
-            Voltar para lista
-          </Link>
+        <Button className="gap-1 text-xs" onClick={handleBack} size="sm" variant="ghost">
+          <ArrowLeft className="size-3.5" />
+          Voltar para lista
         </Button>
       </FadeIn>
 
