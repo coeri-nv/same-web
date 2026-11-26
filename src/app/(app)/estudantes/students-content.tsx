@@ -238,6 +238,7 @@ export function StudentsContent({ initialError, students: initialStudents }: Stu
         <IntegralizationBar value={row.matricula.integralizacaoPorcentagemDisciplinas ?? 0} />
       ),
       className: 'hidden sm:table-cell min-w-30',
+      exportAccessor: (row) => row.matricula.integralizacaoPorcentagemDisciplinas ?? 0,
       exportFormat: 'percentage',
       exportType: 'number',
       header: 'Integralização',

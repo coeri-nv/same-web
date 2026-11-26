@@ -76,15 +76,15 @@ export function ConcluintesContent({
   )
 
   /**
-   * Pre-computed list of all "concluinte" rows (students in their last period).
+   * Pre-computed list of all "concluinte" rows (80%+ integralização or last period).
    * Used for filter options derivation.
    */
   const allConcluintes = useMemo(
-    () => flattenStudentVinculos(students).filter(isUltimoPeriodo),
+    () => flattenStudentVinculos(students).filter(isConcluinte),
     [students],
   )
 
-  /** Flatten all matrículas, then keep only students in their last period + apply user filters */
+  /** Flatten all matrículas, then keep only concluintes + apply user filters */
   const filteredRows = useMemo(() => {
     return allConcluintes
       .filter((row) => {
@@ -272,6 +272,7 @@ export function ConcluintesContent({
       cell: (row) => (
         <IntegralizationBar value={row.vinculo.integralizacaoPorcentagemDisciplinas ?? 0} />
       ),
+      exportAccessor: (row) => row.vinculo.integralizacaoPorcentagemDisciplinas ?? 0,
       exportFormat: 'percentage',
       exportType: 'number',
       header: 'Integralização',
@@ -358,8 +359,9 @@ export function ConcluintesContent({
       <FadeIn delay={50}>
         <ObservationCard>
           <p>
-            Lista os estudantes que estão no <strong>último período do curso</strong>, em{' '}
-            <strong>fase de conclusão</strong>, independente da situação da matrícula.
+            Lista os estudantes em <strong>fase de conclusão</strong>, independente da situação da
+            matrícula: quem já integralizou <strong>80% ou mais</strong> das disciplinas ou quem
+            está no <strong>último período do curso</strong>.
           </p>
           <p>
             Essa relação auxilia a coordenação no acompanhamento dos estudantes que estão próximos
@@ -543,11 +545,17 @@ export function ConcluintesContent({
   )
 }
 
+/** Integralização mínima (%) para um vínculo ser considerado concluinte. */
+const INTEGRALIZACAO_MINIMA_CONCLUINTE = 80
+
 /**
- * A student is considered "concluinte" when their current period (periodoAtual)
- * is at or beyond the normal completion period (prazoIntegralizacaoSemestres)
- * of their course — i.e., they are in their final semester.
+ * A student is considered "concluinte" when they already integralized at least
+ * 80% of the course subjects OR when their current period (periodoAtual) is at
+ * or beyond the normal completion period (prazoIntegralizacaoSemestres) — i.e.,
+ * they are in their final semester. Missing percentage counts as 0.
  */
-function isUltimoPeriodo(row: StudentVinculoRow): boolean {
+function isConcluinte(row: StudentVinculoRow): boolean {
+  const percentual = row.vinculo.integralizacaoPorcentagemDisciplinas ?? 0
+  if (percentual >= INTEGRALIZACAO_MINIMA_CONCLUINTE) return true
   return row.vinculo.periodoAtual >= row.vinculo.curso.prazoIntegralizacaoSemestres
 }
