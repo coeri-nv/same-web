@@ -1,14 +1,24 @@
 'use client'
 
-import { ArrowDown, ArrowUp, CalendarDays, CheckCircle2 } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
-import { useMemo } from 'react'
+import { ArrowDown, ArrowUp, CalendarDays, CheckCircle2, Layers } from 'lucide-react'
+import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
+import { useMemo, useState } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
 import type { ApiEstagioDTO as Estagio } from '@/types/api'
 
 import { EstagiosPorMes } from '@/components/charts/estagios-por-mes'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { DataTable } from '@/components/ui/data-table'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
@@ -41,6 +51,9 @@ const NOMES_MES = [
   'dezembro',
 ]
 
+/** Quantidade padrão de anos sobrepostos quando o usuário ainda não escolheu. */
+const ANOS_PADRAO = 3
+
 interface PeriodoRow {
   /** "YYYY-MM" (chave de ordenação) */
   chave: string
@@ -58,6 +71,10 @@ interface PeriodoRow {
  */
 export function EstagiosPeriodo({ estagios, onRefresh, refreshing }: EstagiosPeriodoProps) {
   const [ano, setAno] = useQueryState('ano', parseAsString.withDefault('all'))
+  const [sobrepor, setSobrepor] = useQueryState('sobrepor', parseAsBoolean.withDefault(false))
+  // Anos escolhidos no seletor, no formato "2023,2024,2025"
+  const [anosParam, setAnosParam] = useQueryState('anos', parseAsString.withDefault(''))
+  const [seletorAnosAberto, setSeletorAnosAberto] = useState(false)
 
   const {
     curso,
@@ -73,26 +90,64 @@ export function EstagiosPeriodo({ estagios, onRefresh, refreshing }: EstagiosPer
     tipo,
   } = useEstagiosFiltros({ estagios })
 
-  // Anos disponíveis no subset pós-filtros comuns (derivado de dataInicio);
-  // opção "Todos os anos" é injetada aqui pois o uso é via customFilters
-  const anoOptions = useMemo(() => {
+  // Anos disponíveis no subset pós-filtros comuns (derivado de dataInicio),
+  // em ordem crescente — base do seletor e do filtro "Ano"
+  const anosDisponiveis = useMemo(() => {
     const anos = new Set<string>()
     for (const estagio of filteredEstagios) {
       const anoInicio = estagio.dataInicio?.slice(0, 4)
       if (anoInicio) anos.add(anoInicio)
     }
-    return [...anos].sort((a, b) => b.localeCompare(a)).map((a) => ({ label: a, value: a }))
+    return [...anos].sort()
   }, [filteredEstagios])
 
+  // Opções do filtro "Ano" (mais recentes primeiro); a opção "Todos os anos"
+  // é injetada aqui pois o uso é via customFilters
+  const anoOptions = useMemo(
+    () => [...anosDisponiveis].reverse().map((a) => ({ label: a, value: a })),
+    [anosDisponiveis],
+  )
+
   /**
-   * Estágios do ano de início selecionado. O recorte é pela data de início
+   * Anos sobrepostos no gráfico. A seleção do usuário fica na URL
+   * (`anos=2023,2024`); sem seleção, usa os anos mais recentes com dados.
+   */
+  const anosSelecionados = useMemo(() => {
+    if (anosDisponiveis.length === 0) return []
+    if (!anosParam) return anosDisponiveis.slice(-ANOS_PADRAO)
+    const escolhidos = new Set(anosParam.split(','))
+    const validos = anosDisponiveis.filter((a) => escolhidos.has(a))
+    return validos.length > 0 ? validos : anosDisponiveis.slice(-ANOS_PADRAO)
+  }, [anosDisponiveis, anosParam])
+
+  /** Marca/desmarca um ano no seletor, mantendo ao menos um ano selecionado. */
+  function alternarAnoSelecionado(anoAlvo: string) {
+    const selecionados = new Set(anosSelecionados)
+    if (selecionados.has(anoAlvo)) {
+      if (selecionados.size === 1) return
+      selecionados.delete(anoAlvo)
+    } else {
+      selecionados.add(anoAlvo)
+    }
+    void setAnosParam(anosDisponiveis.filter((a) => selecionados.has(a)).join(','))
+  }
+
+  /**
+   * Estágios considerados na aba. Com os anos sobrepostos, é a seleção de anos
+   * do seletor; sem sobreposição, o recorte é pelo ano de início selecionado
    * (eixo da aba — gráfico e coluna "Iniciados"); por isso um estágio iniciado
    * no ano filtrado pode aparecer com fechamento em ano subsequente.
    */
   const estagiosPeriodo = useMemo(() => {
+    if (sobrepor) {
+      const permitidos = new Set(anosSelecionados)
+      return filteredEstagios.filter((estagio) =>
+        permitidos.has((estagio.dataInicio ?? '').slice(0, 4)),
+      )
+    }
     if (ano === 'all') return filteredEstagios
     return filteredEstagios.filter((estagio) => (estagio.dataInicio ?? '').startsWith(ano))
-  }, [ano, filteredEstagios])
+  }, [ano, anosSelecionados, filteredEstagios, sobrepor])
 
   const data = useMemo<PeriodoRow[]>(() => {
     const iniciados = new Map<string, number>()
@@ -114,19 +169,24 @@ export function EstagiosPeriodo({ estagios, onRefresh, refreshing }: EstagiosPer
     const [ultimoAno, ultimoMes] = meses[meses.length - 1].split('-').map(Number)
 
     const linhas: PeriodoRow[] = []
+    // No modo sobreposto só entram meses dos anos marcados — exceto se houver
+    // fechamento de um estágio iniciado em ano selecionado, que é mantido.
+    const anosPermitidos = sobrepor ? new Set(anosSelecionados) : null
     let ano = primeiroAno
     let mes = primeiroMes
     while (ano < ultimoAno || (ano === ultimoAno && mes <= ultimoMes)) {
       const chave = `${ano}-${String(mes).padStart(2, '0')}`
       const iniciadosMes = iniciados.get(chave) ?? 0
       const finalizadosMes = finalizados.get(chave) ?? 0
-      linhas.push({
-        chave,
-        finalizados: finalizadosMes,
-        iniciados: iniciadosMes,
-        mes: rotuloMes(chave),
-        saldo: iniciadosMes - finalizadosMes,
-      })
+      if (anosPermitidos == null || anosPermitidos.has(String(ano)) || finalizadosMes > 0) {
+        linhas.push({
+          chave,
+          finalizados: finalizadosMes,
+          iniciados: iniciadosMes,
+          mes: rotuloMes(chave),
+          saldo: iniciadosMes - finalizadosMes,
+        })
+      }
       mes += 1
       if (mes > 12) {
         mes = 1
@@ -134,7 +194,7 @@ export function EstagiosPeriodo({ estagios, onRefresh, refreshing }: EstagiosPer
       }
     }
     return linhas.reverse() // mais recentes primeiro
-  }, [estagiosPeriodo])
+  }, [anosSelecionados, estagiosPeriodo, sobrepor])
 
   const stats = useMemo(() => {
     const totalIniciados = data.reduce((acc, linha) => acc + linha.iniciados, 0)
@@ -272,11 +332,37 @@ export function EstagiosPeriodo({ estagios, onRefresh, refreshing }: EstagiosPer
 
       <FadeIn delay={60}>
         <div className="rounded-xl border p-4">
-          <p className="text-muted-foreground mb-2 flex items-center gap-2 text-sm font-medium">
-            <CalendarDays className="size-4" />
-            Estágios iniciados por mês
-          </p>
-          <EstagiosPorMes estagios={estagiosPeriodo} />
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-muted-foreground flex items-center gap-2 text-sm font-medium">
+              <CalendarDays className="size-4" />
+              {sobrepor
+                ? 'Estágios iniciados por mês — anos sobrepostos'
+                : 'Estágios iniciados por mês'}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                className="gap-1.5 text-xs"
+                onClick={() => void setSobrepor(!sobrepor)}
+                size="sm"
+                variant={sobrepor ? 'default' : 'outline'}
+              >
+                <Layers className="size-3.5" />
+                Sobrepor anos
+              </Button>
+              {sobrepor && (
+                <Button
+                  className="gap-1.5 text-xs"
+                  onClick={() => setSeletorAnosAberto(true)}
+                  size="sm"
+                  variant="outline"
+                >
+                  <CalendarDays className="size-3.5" />
+                  Anos ({anosSelecionados.length})
+                </Button>
+              )}
+            </div>
+          </div>
+          <EstagiosPorMes estagios={estagiosPeriodo} sobreporAnos={sobrepor} />
         </div>
       </FadeIn>
 
@@ -284,14 +370,19 @@ export function EstagiosPeriodo({ estagios, onRefresh, refreshing }: EstagiosPer
         <FilterBar
           courseFilter={{ onChange: setCurso, options: cursoOptions, value: curso }}
           customFilters={[
-            {
-              icon: CalendarDays,
-              label: 'Ano',
-              onChange: (v) => setAno(v),
-              options: [{ label: 'Todos os anos', value: 'all' }, ...anoOptions],
-              placeholder: 'todos os anos',
-              value: ano,
-            },
+            // Com os anos sobrepostos, o recorte de anos vem do seletor de anos
+            ...(sobrepor
+              ? []
+              : [
+                  {
+                    icon: CalendarDays,
+                    label: 'Ano',
+                    onChange: (v: string) => void setAno(v),
+                    options: [{ label: 'Todos os anos', value: 'all' }, ...anoOptions],
+                    placeholder: 'todos os anos',
+                    value: ano,
+                  },
+                ]),
             {
               icon: CheckCircle2,
               label: 'Situação',
@@ -308,7 +399,7 @@ export function EstagiosPeriodo({ estagios, onRefresh, refreshing }: EstagiosPer
               value: tipo,
             },
           ]}
-          hasActiveFilters={hasActiveFilters || ano !== 'all'}
+          hasActiveFilters={hasActiveFilters || (!sobrepor && ano !== 'all')}
           onClear={() => {
             limpar()
             void setAno('all')
@@ -337,6 +428,47 @@ export function EstagiosPeriodo({ estagios, onRefresh, refreshing }: EstagiosPer
           pageSize={10}
         />
       </FadeIn>
+
+      <Dialog onOpenChange={setSeletorAnosAberto} open={seletorAnosAberto}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Anos sobrepostos</DialogTitle>
+            <DialogDescription>
+              Marque os anos que devem aparecer no gráfico, um por linha, comparando os mesmos
+              meses. Pelo menos um ano permanece selecionado.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="max-h-72 space-y-0.5 overflow-y-auto">
+            {[...anosDisponiveis].reverse().map((anoOpcao) => {
+              const marcado = anosSelecionados.includes(anoOpcao)
+              const id = `sobrepor-ano-${anoOpcao}`
+              return (
+                <div
+                  className="hover:bg-muted/60 flex items-center gap-2.5 rounded-md px-2 py-1.5"
+                  key={anoOpcao}
+                >
+                  <Checkbox
+                    checked={marcado}
+                    disabled={marcado && anosSelecionados.length === 1}
+                    id={id}
+                    onCheckedChange={() => alternarAnoSelecionado(anoOpcao)}
+                  />
+                  <label className="cursor-pointer text-sm select-none" htmlFor={id}>
+                    {anoOpcao}
+                  </label>
+                </div>
+              )
+            })}
+          </div>
+
+          <DialogFooter>
+            <Button onClick={() => setSeletorAnosAberto(false)} size="sm" variant="outline">
+              Concluir
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
