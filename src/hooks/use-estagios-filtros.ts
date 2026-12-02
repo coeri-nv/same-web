@@ -15,8 +15,22 @@ import { getRotuloPrazo, identificadorCurso } from '@/lib/estagios'
  *
  * Inclui o filtro por nome (do estudante), o filtro-mestre de curso e a
  * cascata prazo → situação → tipo aplicada sobre os estágios carregados.
+ *
+ * O filtro por ano de início é opcional (`comFiltroAno`) porque nem toda aba se
+ * beneficia dele: Cargas não varia por ano e Por Período já tem o seu próprio
+ * recorte (inclusive o modo de anos sobrepostos).
  */
-export function useEstagiosFiltros({ estagios }: { estagios: Estagio[] }) {
+export function useEstagiosFiltros({
+  comFiltroAno = false,
+  estagios,
+}: {
+  /** Habilita o filtro por ano de início (mesmo `ano` da URL usado em Por Período). */
+  comFiltroAno?: boolean
+  estagios: Estagio[]
+}) {
+  // Ano de início ("YYYY" ou "all"). Fora da cascata: reduz os dados, mas não
+  // deve apagar opções de tipo/situação/prazo.
+  const [ano, setAno] = useQueryState('ano', parseAsString.withDefault('all'))
   const [nome, setNome] = useQueryState('nome', parseAsString.withDefault(''))
   const [curso, setCurso] = useQueryState('curso', parseAsString.withDefault('all'))
   const [prazo, setPrazo] = useQueryState('prazo', parseAsString.withDefault('all'))
@@ -64,8 +78,24 @@ export function useEstagiosFiltros({ estagios }: { estagios: Estagio[] }) {
   }, [estagios])
 
   /** Aplica os filtros do usuário aos estágios */
+  /** Opções do filtro por ano de início (lista completa, mais recentes primeiro). */
+  const anoOptions = useMemo(() => {
+    const anos = new Set<string>()
+    for (const estagio of estagios) {
+      const anoInicio = estagio.dataInicio?.slice(0, 4)
+      if (anoInicio) anos.add(anoInicio)
+    }
+    return [...anos]
+      .sort()
+      .reverse()
+      .map((a) => ({ label: a, value: a }))
+  }, [estagios])
+
+  /** Aplica os filtros do usuário aos estágios */
   const filteredEstagios = useMemo(() => {
     return estagios.filter((estagio) => {
+      // Start-year filter (same axis as the Por Período tab)
+      if (comFiltroAno && ano !== 'all' && !(estagio.dataInicio ?? '').startsWith(ano)) return false
       // Name filter applies to the student
       if (nome && !(estagio.estudanteNome ?? '').toLowerCase().includes(nome.toLowerCase()))
         return false
@@ -79,15 +109,22 @@ export function useEstagiosFiltros({ estagios }: { estagios: Estagio[] }) {
       if (prazo !== 'all' && getRotuloPrazo(estagio) !== prazo) return false
       return true
     })
-  }, [estagios, curso, nome, prazo, situacao, tipo])
+  }, [estagios, ano, comFiltroAno, curso, nome, prazo, situacao, tipo])
 
   const hasActiveFilters = useMemo(
-    () => nome !== '' || curso !== 'all' || prazo !== 'all' || situacao !== 'all' || tipo !== 'all',
-    [nome, curso, prazo, situacao, tipo],
+    () =>
+      (comFiltroAno && ano !== 'all') ||
+      nome !== '' ||
+      curso !== 'all' ||
+      prazo !== 'all' ||
+      situacao !== 'all' ||
+      tipo !== 'all',
+    [ano, comFiltroAno, nome, curso, prazo, situacao, tipo],
   )
 
   /** Limpa todos os filtros de uma vez. */
   function limpar() {
+    if (comFiltroAno) void setAno('all')
     void setCurso('all')
     void setNome('')
     void setPrazo('all')
@@ -96,6 +133,8 @@ export function useEstagiosFiltros({ estagios }: { estagios: Estagio[] }) {
   }
 
   return {
+    ano,
+    anoOptions,
     curso,
     cursoOptions,
     filteredEstagios,
@@ -105,6 +144,7 @@ export function useEstagiosFiltros({ estagios }: { estagios: Estagio[] }) {
     nome,
     opcoesCascata,
     prazo,
+    setAno,
     setCurso,
     setNome,
     setPrazo,

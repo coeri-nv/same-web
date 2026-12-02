@@ -1,6 +1,6 @@
 'use client'
 
-import { Building2, CalendarClock, Hourglass, Users } from 'lucide-react'
+import { Building2, Calendar, CalendarClock, Hourglass, Users } from 'lucide-react'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
@@ -47,18 +47,21 @@ const SEM_CONVENIO = 'Sem convênio'
  */
 export function EstagiosConvenios({ estagios, onRefresh, refreshing }: EstagiosConveniosProps) {
   const {
+    ano,
+    anoOptions,
     curso,
     cursoOptions,
     filteredEstagios,
     hasActiveFilters,
     limpar,
     opcoesCascata,
+    setAno,
     setCurso,
     setSituacao,
     setTipo,
     situacao,
     tipo,
-  } = useEstagiosFiltros({ estagios })
+  } = useEstagiosFiltros({ comFiltroAno: true, estagios })
 
   const data = useMemo<ConvenioData[]>(() => {
     const map = new Map<
@@ -298,6 +301,14 @@ export function EstagiosConvenios({ estagios, onRefresh, refreshing }: EstagiosC
         <FilterBar
           courseFilter={{ onChange: setCurso, options: cursoOptions, value: curso }}
           customFilters={[
+            {
+              icon: Calendar,
+              label: 'Ano de início',
+              onChange: (v) => setAno(v),
+              options: [{ label: 'Todos os anos', value: 'all' }, ...anoOptions],
+              placeholder: 'todos os anos',
+              value: ano,
+            },
             {
               icon: CalendarClock,
               label: 'Situação',

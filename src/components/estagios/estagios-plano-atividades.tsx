@@ -1,6 +1,6 @@
 'use client'
 
-import { CalendarClock, CheckCircle2, ClipboardList, FileQuestion } from 'lucide-react'
+import { Calendar, CalendarClock, CheckCircle2, ClipboardList, FileQuestion } from 'lucide-react'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
@@ -35,6 +35,8 @@ export function EstagiosPlanoAtividades({
   refreshing,
 }: EstagiosPlanoAtividadesProps) {
   const {
+    ano,
+    anoOptions,
     curso,
     cursoOptions,
     filteredEstagios,
@@ -42,13 +44,14 @@ export function EstagiosPlanoAtividades({
     limpar,
     opcoesCascata,
     prazo,
+    setAno,
     setCurso,
     setPrazo,
     setSituacao,
     setTipo,
     situacao,
     tipo,
-  } = useEstagiosFiltros({ estagios })
+  } = useEstagiosFiltros({ comFiltroAno: true, estagios })
 
   const lancados = useMemo(
     () => filteredEstagios.filter((e) => e.planoAtividades === true),
@@ -209,6 +212,14 @@ export function EstagiosPlanoAtividades({
         <FilterBar
           courseFilter={{ onChange: setCurso, options: cursoOptions, value: curso }}
           customFilters={[
+            {
+              icon: Calendar,
+              label: 'Ano de início',
+              onChange: (v) => setAno(v),
+              options: [{ label: 'Todos os anos', value: 'all' }, ...anoOptions],
+              placeholder: 'todos os anos',
+              value: ano,
+            },
             {
               icon: CalendarClock,
               label: 'Prazo',

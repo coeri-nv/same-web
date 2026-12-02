@@ -1,6 +1,6 @@
 'use client'
 
-import { Activity, BookOpen, CalendarClock, GraduationCap, Hourglass } from 'lucide-react'
+import { Activity, BookOpen, Calendar, CalendarClock, GraduationCap, Hourglass } from 'lucide-react'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
@@ -45,18 +45,21 @@ interface EstagiosCursosProps {
 /** Aba "Cursos": agregação por curso do relatório de estágios. */
 export function EstagiosCursos({ estagios, onRefresh, refreshing }: EstagiosCursosProps) {
   const {
+    ano,
+    anoOptions,
     curso,
     cursoOptions,
     filteredEstagios,
     hasActiveFilters,
     limpar,
     opcoesCascata,
+    setAno,
     setCurso,
     setSituacao,
     setTipo,
     situacao,
     tipo,
-  } = useEstagiosFiltros({ estagios })
+  } = useEstagiosFiltros({ comFiltroAno: true, estagios })
 
   const data = useMemo<CursoData[]>(() => {
     const map = new Map<
@@ -345,6 +348,14 @@ export function EstagiosCursos({ estagios, onRefresh, refreshing }: EstagiosCurs
               options: [{ label: 'Todos os cursos', value: 'all' }, ...cursoOptions],
               placeholder: 'todos os cursos',
               value: curso,
+            },
+            {
+              icon: Calendar,
+              label: 'Ano de início',
+              onChange: (v) => setAno(v),
+              options: [{ label: 'Todos os anos', value: 'all' }, ...anoOptions],
+              placeholder: 'todos os anos',
+              value: ano,
             },
             {
               icon: Activity,

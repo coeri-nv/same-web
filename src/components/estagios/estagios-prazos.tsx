@@ -1,6 +1,13 @@
 'use client'
 
-import { CalendarClock, CalendarPlus, CheckCircle2, ListChecks, Timer } from 'lucide-react'
+import {
+  Calendar,
+  CalendarClock,
+  CalendarPlus,
+  CheckCircle2,
+  ListChecks,
+  Timer,
+} from 'lucide-react'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
@@ -70,6 +77,8 @@ interface VencimentoRow {
  */
 export function EstagiosPrazos({ estagios, onRefresh, refreshing }: EstagiosPrazosProps) {
   const {
+    ano,
+    anoOptions,
     curso,
     cursoOptions,
     filteredEstagios,
@@ -77,13 +86,14 @@ export function EstagiosPrazos({ estagios, onRefresh, refreshing }: EstagiosPraz
     limpar,
     opcoesCascata,
     prazo,
+    setAno,
     setCurso,
     setPrazo,
     setSituacao,
     setTipo,
     situacao,
     tipo,
-  } = useEstagiosFiltros({ estagios })
+  } = useEstagiosFiltros({ comFiltroAno: true, estagios })
 
   // Estágios atrasados (com previsão vencida e sem fechamento)
   const atrasados = useMemo(
@@ -334,6 +344,14 @@ export function EstagiosPrazos({ estagios, onRefresh, refreshing }: EstagiosPraz
         <FilterBar
           courseFilter={{ onChange: setCurso, options: cursoOptions, value: curso }}
           customFilters={[
+            {
+              icon: Calendar,
+              label: 'Ano de início',
+              onChange: (v) => setAno(v),
+              options: [{ label: 'Todos os anos', value: 'all' }, ...anoOptions],
+              placeholder: 'todos os anos',
+              value: ano,
+            },
             {
               icon: CalendarClock,
               label: 'Prazo',

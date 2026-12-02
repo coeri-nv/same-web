@@ -3,6 +3,7 @@
 import {
   Activity,
   Briefcase,
+  Calendar,
   CalendarClock,
   CalendarPlus,
   CheckCircle2,
@@ -39,6 +40,8 @@ interface EstagiosGeralProps {
 /** Aba "Geral": panorama da página — cards, filtros e tabela completa. */
 export function EstagiosGeral({ estagios, onRefresh, refreshing }: EstagiosGeralProps) {
   const {
+    ano,
+    anoOptions,
     curso,
     cursoOptions,
     filteredEstagios,
@@ -47,6 +50,7 @@ export function EstagiosGeral({ estagios, onRefresh, refreshing }: EstagiosGeral
     nome,
     opcoesCascata,
     prazo,
+    setAno,
     setCurso,
     setNome,
     setPrazo,
@@ -54,7 +58,7 @@ export function EstagiosGeral({ estagios, onRefresh, refreshing }: EstagiosGeral
     setTipo,
     situacao,
     tipo,
-  } = useEstagiosFiltros({ estagios })
+  } = useEstagiosFiltros({ comFiltroAno: true, estagios })
 
   // Tabela ordenada por nome do estudante
   const sortedEstagios = useMemo(
@@ -355,6 +359,14 @@ export function EstagiosGeral({ estagios, onRefresh, refreshing }: EstagiosGeral
               options: [{ label: 'Todos os cursos', value: 'all' }, ...cursoOptions],
               placeholder: 'todos os cursos',
               value: curso,
+            },
+            {
+              icon: Calendar,
+              label: 'Ano de início',
+              onChange: (v) => setAno(v),
+              options: [{ label: 'Todos os anos', value: 'all' }, ...anoOptions],
+              placeholder: 'todos os anos',
+              value: ano,
             },
             {
               icon: CalendarClock,

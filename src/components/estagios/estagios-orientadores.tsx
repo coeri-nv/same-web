@@ -1,6 +1,6 @@
 'use client'
 
-import { CalendarClock, ClipboardList, GraduationCap, Users } from 'lucide-react'
+import { Calendar, CalendarClock, ClipboardList, GraduationCap, Users } from 'lucide-react'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
@@ -45,6 +45,8 @@ export function EstagiosOrientadores({
   refreshing,
 }: EstagiosOrientadoresProps) {
   const {
+    ano,
+    anoOptions,
     curso,
     cursoOptions,
     filteredEstagios,
@@ -52,13 +54,14 @@ export function EstagiosOrientadores({
     limpar,
     opcoesCascata,
     prazo,
+    setAno,
     setCurso,
     setPrazo,
     setSituacao,
     setTipo,
     situacao,
     tipo,
-  } = useEstagiosFiltros({ estagios })
+  } = useEstagiosFiltros({ comFiltroAno: true, estagios })
 
   const data = useMemo<OrientadorData[]>(() => {
     const map = new Map<
@@ -250,6 +253,14 @@ export function EstagiosOrientadores({
         <FilterBar
           courseFilter={{ onChange: setCurso, options: cursoOptions, value: curso }}
           customFilters={[
+            {
+              icon: Calendar,
+              label: 'Ano de início',
+              onChange: (v) => setAno(v),
+              options: [{ label: 'Todos os anos', value: 'all' }, ...anoOptions],
+              placeholder: 'todos os anos',
+              value: ano,
+            },
             {
               icon: CalendarClock,
               label: 'Prazo',
