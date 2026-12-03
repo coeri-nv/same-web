@@ -1,7 +1,7 @@
 'use client'
 
 import { parseAsString, useQueryState } from 'nuqs'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 
 import type { FiltroCascataCampo } from '@/lib/cascata'
 import type { ApiEstagioDTO as Estagio } from '@/types/api'
@@ -14,7 +14,7 @@ import { getRotuloPrazo, identificadorCurso } from '@/lib/estagios'
  * URL (nuqs), no mesmo padrão dos filtros comuns de frequências.
  *
  * Inclui o filtro por nome (do estudante), o filtro-mestre de curso e a
- * cascata prazo → situação → tipo aplicada sobre os estágios carregados.
+ * cascata prazo → ano → situação → tipo aplicada sobre os estágios carregados.
  *
  * O filtro por ano de início é opcional (`comFiltroAno`) porque nem toda aba se
  * beneficia dele: Cargas não varia por ano e Por Período já tem o seu próprio
@@ -28,8 +28,8 @@ export function useEstagiosFiltros({
   comFiltroAno?: boolean
   estagios: Estagio[]
 }) {
-  // Ano de início ("YYYY" ou "all"). Fora da cascata: reduz os dados, mas não
-  // deve apagar opções de tipo/situação/prazo.
+  // Ano de início ("YYYY" ou "all"). Participa da cascata como os demais
+  // campos (sem virar filtro-mestre), mas cede lugar ao filtro recém-escolhido.
   const [ano, setAno] = useQueryState('ano', parseAsString.withDefault('all'))
   const [nome, setNome] = useQueryState('nome', parseAsString.withDefault(''))
   const [curso, setCurso] = useQueryState('curso', parseAsString.withDefault('all'))
@@ -38,28 +38,69 @@ export function useEstagiosFiltros({
   const [tipo, setTipo] = useQueryState('tipo', parseAsString.withDefault('all'))
 
   // Filtros em cascata: o curso é o filtro-mestre (lista completa, nunca
-  // sanitizado); prazo, situação e tipo mostram apenas valores que coexistem
-  // com a combinação atual, evitando combinações vazias.
+  // sanitizado); os demais campos mostram apenas valores que coexistem com a
+  // combinação atual, evitando combinações vazias. Quando o usuário escolhe um
+  // filtro, ele passa a ter prioridade (ver `settersUsuario`): o conflito é
+  // resolvido descartando os filtros anteriores, nunca a escolha feita agora.
   const campos = useMemo<Array<FiltroCascataCampo<Estagio>>>(
     () => [
       { getValue: identificadorCurso, key: 'curso' },
       { getValue: getRotuloPrazo, key: 'prazo' },
+      ...(comFiltroAno
+        ? [
+            {
+              getValue: (row: Estagio) => row.dataInicio?.slice(0, 4) ?? '',
+              key: 'ano',
+            },
+          ]
+        : []),
       { getValue: (row) => row.situacao, key: 'situacao' },
       { getValue: (row) => row.tipo, key: 'tipo' },
     ],
-    [],
+    [comFiltroAno],
   )
 
-  const filtros = useMemo(() => ({ curso, prazo, situacao, tipo }), [curso, prazo, situacao, tipo])
+  const filtros = useMemo(
+    () => ({ ano, curso, prazo, situacao, tipo }),
+    [ano, curso, prazo, situacao, tipo],
+  )
 
+  // Setters usados pela sanitização: não registram a alteração como uma escolha
+  // do usuário (por isso não alimentam `ultimoAlterado`).
   const setters = useMemo(
-    () => ({ curso: setCurso, prazo: setPrazo, situacao: setSituacao, tipo: setTipo }),
-    [setCurso, setPrazo, setSituacao, setTipo],
+    () => ({ ano: setAno, curso: setCurso, prazo: setPrazo, situacao: setSituacao, tipo: setTipo }),
+    [setAno, setCurso, setPrazo, setSituacao, setTipo],
   )
+
+  // Filtro escolhido mais recentemente: nunca é descartado pela cascata. Assim
+  // escolher "Futuro" com um ano incompatível limpa o ano em vez de a seleção
+  // voltar sozinha para "Todos os prazos", e vice-versa.
+  const [ultimoAlterado, setUltimoAlterado] = useState<null | string>(null)
+
+  const camposImutaveis = useMemo(
+    () => (ultimoAlterado && ultimoAlterado !== 'curso' ? ['curso', ultimoAlterado] : ['curso']),
+    [ultimoAlterado],
+  )
+
+  // Setters entregues às abas: registram a escolha do usuário.
+  const settersUsuario = useMemo(() => {
+    const marcar = (key: string, setter: (v: string) => void) => (valor: string) => {
+      setUltimoAlterado(key)
+      void setter(valor)
+    }
+
+    return {
+      ano: marcar('ano', setAno),
+      curso: marcar('curso', setCurso),
+      prazo: marcar('prazo', setPrazo),
+      situacao: marcar('situacao', setSituacao),
+      tipo: marcar('tipo', setTipo),
+    }
+  }, [setAno, setCurso, setPrazo, setSituacao, setTipo])
 
   const opcoesCascata = useFiltrosCascata({
     campos,
-    camposImutaveis: ['curso'],
+    camposImutaveis,
     filtros,
     registros: estagios,
     setters,
@@ -124,6 +165,7 @@ export function useEstagiosFiltros({
 
   /** Limpa todos os filtros de uma vez. */
   function limpar() {
+    setUltimoAlterado(null)
     if (comFiltroAno) void setAno('all')
     void setCurso('all')
     void setNome('')
@@ -144,12 +186,12 @@ export function useEstagiosFiltros({
     nome,
     opcoesCascata,
     prazo,
-    setAno,
-    setCurso,
+    setAno: settersUsuario.ano,
+    setCurso: settersUsuario.curso,
     setNome,
-    setPrazo,
-    setSituacao,
-    setTipo,
+    setPrazo: settersUsuario.prazo,
+    setSituacao: settersUsuario.situacao,
+    setTipo: settersUsuario.tipo,
     situacao,
     tipo,
   }

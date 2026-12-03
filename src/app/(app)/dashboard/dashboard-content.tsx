@@ -258,7 +258,7 @@ export function DashboardContent({
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm font-medium">
                 Estágios por Tipo
-                <InfoTooltip content="Obrigatório vs. Não Obrigatório" />
+                <InfoTooltip content="Obrigatório, Não Obrigatório, Equiparação e Convalidação" />
               </CardTitle>
             </CardHeader>
             <CardContent className="pb-12 md:pb-24 xl:pb-18 2xl:pb-14">

@@ -17,16 +17,28 @@ import type { ApiEstagioDTO as Estagio } from '@/types/api'
 
 import { EmptyState } from '@/components/ui/empty-state'
 
+const DEFAULT_TIPO_COLOR = '#6b7280'
+
 const TIPO_COLORS: Record<string, string> = {
   'Não Obrigatório': '#8b5cf6',
   Obrigatório: '#3b82f6',
 }
 
+/**
+ * Cores dos tipos que chegam do relatório como texto livre (equiparações e
+ * convalidações). A comparação é por trecho para cobrir variações vindas do
+ * relatório, como "Convalidação de Estágio" ou "Equiparação/Convalidação".
+ */
+const TIPO_COLORS_ESPECIAIS: Array<{ cor: string; trecho: string }> = [
+  { cor: '#f59e0b', trecho: 'Equiparação' },
+  { cor: '#10b981', trecho: 'Convalidação' },
+]
+
 interface EstagiosPorTipoProps {
   estagios: Estagio[]
 }
 
-/** Barras do tipo de estágio: Obrigatório vs. Não Obrigatório. */
+/** Barras do tipo de estágio: Obrigatório, Não Obrigatório, Equiparação e Convalidação. */
 export function EstagiosPorTipo({ estagios }: EstagiosPorTipoProps) {
   const [mounted, setMounted] = useState(false)
 
@@ -41,7 +53,7 @@ export function EstagiosPorTipo({ estagios }: EstagiosPorTipoProps) {
       counts[estagio.tipo] = (counts[estagio.tipo] || 0) + 1
     }
     return Object.entries(counts).map(([name, value]) => ({
-      color: TIPO_COLORS[name] ?? '#6b7280',
+      color: corDoTipo(name),
       name,
       value,
     }))
@@ -108,4 +120,16 @@ export function EstagiosPorTipo({ estagios }: EstagiosPorTipoProps) {
       </ResponsiveContainer>
     </div>
   )
+}
+
+/** Cor da barra de um tipo de estágio. */
+function corDoTipo(tipo: string): string {
+  const cor = TIPO_COLORS[tipo]
+  if (cor) return cor
+
+  const normalizado = tipo.trim().toLowerCase()
+  const especial = TIPO_COLORS_ESPECIAIS.find(({ trecho }) =>
+    normalizado.includes(trecho.toLowerCase()),
+  )
+  return especial?.cor ?? DEFAULT_TIPO_COLOR
 }

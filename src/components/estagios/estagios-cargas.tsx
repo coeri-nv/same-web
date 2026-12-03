@@ -1,6 +1,6 @@
 'use client'
 
-import { BarChart3, Clock, FileQuestion, Layers } from 'lucide-react'
+import { BarChart3, CalendarClock, Clock, FileQuestion, Layers } from 'lucide-react'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
@@ -56,7 +56,9 @@ export function EstagiosCargas({ estagios, onRefresh, refreshing }: EstagiosCarg
     hasActiveFilters,
     limpar,
     opcoesCascata,
+    prazo,
     setCurso,
+    setPrazo,
     setSituacao,
     setTipo,
     situacao,
@@ -256,6 +258,19 @@ export function EstagiosCargas({ estagios, onRefresh, refreshing }: EstagiosCarg
         <FilterBar
           courseFilter={{ onChange: setCurso, options: cursoOptions, value: curso }}
           customFilters={[
+            {
+              icon: CalendarClock,
+              label: 'Prazo',
+              onChange: (v) => setPrazo(v),
+              options: [
+                { label: 'Todos os prazos', value: 'all' },
+                { label: 'Em dia', value: 'Em dia' },
+                { label: 'Atrasado', value: 'Atrasado' },
+                { label: 'Futuro', value: 'Futuro' },
+              ],
+              placeholder: 'todos os prazos',
+              value: prazo,
+            },
             {
               icon: Layers,
               label: 'Situação',

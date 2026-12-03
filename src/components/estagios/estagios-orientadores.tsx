@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import type { Column } from '@/components/ui/data-table'
 import type { ApiEstagioDTO as Estagio } from '@/types/api'
 
+import { ObservationCard } from '@/components/observation-card'
 import { DataTable } from '@/components/ui/data-table'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
@@ -14,7 +15,11 @@ import { ImportEmptyState } from '@/components/ui/import-empty-state'
 import { StatsCard } from '@/components/ui/stats-card'
 import { useEstagiosFiltros } from '@/hooks/use-estagios-filtros'
 import { useExport } from '@/hooks/use-export'
-import { getRotuloPrazo } from '@/lib/estagios'
+import {
+  getRotuloPrazo,
+  textoEstagiosForaPlanosPendentes,
+  tipoIgnoradoOrientadoresConvenios,
+} from '@/lib/estagios'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { formatNumber } from '@/lib/utils'
 
@@ -63,6 +68,14 @@ export function EstagiosOrientadores({
     tipo,
   } = useEstagiosFiltros({ comFiltroAno: true, estagios })
 
+  // Equiparações e convalidações entram nesta aba, mas não na contagem de
+  // planos pendentes (ver ObservationCard)
+  const foraPlanosPendentes = useMemo(
+    () =>
+      filteredEstagios.filter((estagio) => tipoIgnoradoOrientadoresConvenios(estagio.tipo)).length,
+    [filteredEstagios],
+  )
+
   const data = useMemo<OrientadorData[]>(() => {
     const map = new Map<
       string,
@@ -88,7 +101,9 @@ export function EstagiosOrientadores({
       entry.total++
       if (estagio.dataFechamento) entry.finalizados++
       if (getRotuloPrazo(estagio) === 'Atrasado') entry.atrasados++
-      if (estagio.planoAtividades === false) entry.planosPendentes++
+      // Equiparação e Convalidação não somam em planos pendentes
+      if (estagio.planoAtividades === false && !tipoIgnoradoOrientadoresConvenios(estagio.tipo))
+        entry.planosPendentes++
       if (estagio.cargaHoraria != null) entry.cargas.push(estagio.cargaHoraria)
 
       map.set(nome, entry)
@@ -174,7 +189,8 @@ export function EstagiosOrientadores({
       header: 'Planos Pendentes',
       sortable: true,
       sortValue: (row) => row.planosPendentes,
-      tooltip: 'Estágios orientados com plano de atividades como “Não” no relatório',
+      tooltip:
+        'Estágios orientados com plano de atividades como “Não” no relatório (equiparação e convalidação não somam)',
     },
     {
       accessorKey: 'cargaTotal',
@@ -213,6 +229,17 @@ export function EstagiosOrientadores({
   return (
     <div className="space-y-6">
       <FadeIn>
+        <ObservationCard type="info">
+          <p>
+            Estágios do tipo <strong>Equiparação</strong> e <strong>Convalidação</strong> aparecem
+            nesta aba, mas <strong>não somam</strong> na contagem de{' '}
+            <strong>Planos Pendentes</strong>, pois não são acompanhados por plano de atividades.
+          </p>
+          <p>{textoEstagiosForaPlanosPendentes(foraPlanosPendentes)}</p>
+        </ObservationCard>
+      </FadeIn>
+
+      <FadeIn>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatsCard
             description={`${formatNumber(stats.totalOrientandos)} orientandos no total`}
@@ -242,7 +269,7 @@ export function EstagiosOrientadores({
             description="Plano de atividades = “Não”"
             icon={ClipboardList}
             title="Planos Pendentes"
-            tooltip="Total de estágios com plano de atividades não lançado no relatório"
+            tooltip="Total de estágios com plano de atividades não lançado no relatório (equiparação e convalidação não somam)"
             value={stats.planosPendentes}
             variant="amber"
           />

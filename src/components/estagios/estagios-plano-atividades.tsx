@@ -7,6 +7,7 @@ import type { Column } from '@/components/ui/data-table'
 import type { ApiEstagioDTO as Estagio } from '@/types/api'
 
 import { SituacaoEstagioBadge } from '@/components/estagios/situacao-estagio-badge'
+import { ObservationCard } from '@/components/observation-card'
 import { DataTable } from '@/components/ui/data-table'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
@@ -15,9 +16,14 @@ import { ImportEmptyState } from '@/components/ui/import-empty-state'
 import { StatsCard } from '@/components/ui/stats-card'
 import { useEstagiosFiltros } from '@/hooks/use-estagios-filtros'
 import { useExport } from '@/hooks/use-export'
-import { getRotuloPrazo, identificadorCurso } from '@/lib/estagios'
+import {
+  getRotuloPrazo,
+  identificadorCurso,
+  textoEstagiosForaPlanosPendentes,
+  tipoIgnoradoOrientadoresConvenios,
+} from '@/lib/estagios'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
-import { formatPercent, formatPercentValue } from '@/lib/utils'
+import { formatPercent } from '@/lib/utils'
 
 interface EstagiosPlanoAtividadesProps {
   estagios: Estagio[]
@@ -53,6 +59,16 @@ export function EstagiosPlanoAtividades({
     tipo,
   } = useEstagiosFiltros({ comFiltroAno: true, estagios })
 
+  // Equiparações e convalidações aparecem nesta aba, mas não são acompanhadas
+  // por plano de atividades: ficam fora das pendências (ver ObservationCard)
+  const tiposIgnorados = useMemo(() => {
+    const ignorados = filteredEstagios.filter((e) => tipoIgnoradoOrientadoresConvenios(e.tipo))
+    return {
+      pendentes: ignorados.filter((e) => e.planoAtividades === false).length,
+      total: ignorados.length,
+    }
+  }, [filteredEstagios])
+
   const lancados = useMemo(
     () => filteredEstagios.filter((e) => e.planoAtividades === true),
     [filteredEstagios],
@@ -60,7 +76,7 @@ export function EstagiosPlanoAtividades({
   const pendentes = useMemo(
     () =>
       filteredEstagios
-        .filter((e) => e.planoAtividades === false)
+        .filter((e) => e.planoAtividades === false && !tipoIgnoradoOrientadoresConvenios(e.tipo))
         .sort((a, b) => (a.estudanteNome ?? '').localeCompare(b.estudanteNome ?? '', 'pt-BR')),
     [filteredEstagios],
   )
@@ -75,9 +91,9 @@ export function EstagiosPlanoAtividades({
     [pendentes],
   )
 
-  const totalComLancamento = lancados.length + pendentes.length
-  const percentualLancados =
-    totalComLancamento > 0 ? (lancados.length / totalComLancamento) * 100 : null
+  // Base dos percentuais dos cards: total filtrado sem equiparações e
+  // convalidações (que não entram nas pendências)
+  const totalConsiderado = filteredEstagios.length - tiposIgnorados.total
 
   const columns: Column<Estagio>[] = [
     {
@@ -169,13 +185,20 @@ export function EstagiosPlanoAtividades({
   return (
     <div className="space-y-6">
       <FadeIn>
+        <ObservationCard type="info">
+          <p>
+            Estágios do tipo <strong>Equiparação</strong> e <strong>Convalidação</strong> não são
+            acompanhados por plano de atividades e, por isso, <strong>não somam</strong> nas
+            contagens de <strong>Pendentes</strong> e de <strong>Pendentes e Atrasados</strong>.
+          </p>
+          <p>{textoEstagiosForaPlanosPendentes(tiposIgnorados.pendentes)}</p>
+        </ObservationCard>
+      </FadeIn>
+
+      <FadeIn>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatsCard
-            description={
-              percentualLancados != null
-                ? `${formatPercentValue(percentualLancados, 1)} dos estágios com lançamento`
-                : undefined
-            }
+            description={`Lançamentos do relatório · ${formatPercent(lancados.length, totalConsiderado)} do total`}
             icon={CheckCircle2}
             title="Lançados"
             tooltip="Estágios com plano de atividades = “Sim” no relatório"
@@ -183,23 +206,23 @@ export function EstagiosPlanoAtividades({
             variant="emerald"
           />
           <StatsCard
-            description={`Pendências do relatório · ${formatPercent(pendentes.length, filteredEstagios.length)} do total`}
+            description={`Pendências do relatório · ${formatPercent(pendentes.length, totalConsiderado)} do total`}
             icon={ClipboardList}
             title="Pendentes"
-            tooltip="Estágios com plano de atividades = “Não” no relatório"
+            tooltip="Estágios com plano de atividades = “Não” no relatório (equiparação e convalidação não somam)"
             value={pendentes.length}
             variant="amber"
           />
           <StatsCard
-            description="Pendência grave: plano “Não” e prazo atrasado"
+            description={`Pendências em atraso · ${formatPercent(pendentesAtrasados.length, totalConsiderado)} do total`}
             icon={CalendarClock}
             title="Pendentes e Atrasados"
-            tooltip="Estágios com plano de atividades “Não” em atraso de encerramento"
+            tooltip="Estágios com plano de atividades “Não” em atraso de encerramento (equiparação e convalidação não somam)"
             value={pendentesAtrasados.length}
             variant="red"
           />
           <StatsCard
-            description="Relatório sem informação do plano"
+            description={`Sem informação no relatório · ${formatPercent(naoInformados.length, totalConsiderado)} do total`}
             icon={FileQuestion}
             title="Não Informados"
             tooltip="Estágios sem o campo plano de atividades preenchido na origem"

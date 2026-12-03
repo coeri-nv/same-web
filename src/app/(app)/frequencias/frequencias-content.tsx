@@ -24,6 +24,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useApiFrequencias } from '@/hooks/use-api-frequencias'
 import { handleApiError } from '@/lib/toast-errors'
 
+const TABS = ['disciplinas', 'faixas', 'geral', 'professores', 'ranking', 'turmas'] as const
+
 interface FrequenciasContentProps {
   cursos: Curso[]
   /** Structured API error from the initial fetch */
@@ -32,22 +34,33 @@ interface FrequenciasContentProps {
   students: Student[]
 }
 
+type TabFrequencias = (typeof TABS)[number]
+
+/** Descrição curta exibida no topo de cada aba. */
+const TAB_DESCRIPTIONS: Record<TabFrequencias, string> = {
+  disciplinas:
+    'Mostra as faltas por disciplina: quantos alunos foram acompanhados em cada uma, quantos registros existem e em quais disciplinas há mais alunos reprovados por falta.',
+  faixas:
+    'Separa os alunos em grupos conforme o quanto faltaram, de poucas faltas até a reprovação por frequência. Ajuda a ver quantos alunos estão em cada situação e quem são eles.',
+  geral:
+    'Reúne todas as frequências em uma única tabela. No topo você vê o resumo geral e pode filtrar por aluno, disciplina, turma, professor ou situação para encontrar um caso específico.',
+  professores:
+    'Mostra as faltas por professor: quantas disciplinas cada um acompanha, quantos registros de frequência existem e em quais disciplinas há mais reprovações por falta.',
+  ranking:
+    'Coloca os alunos em ordem de quem tem mais faltas, mostrando o percentual de faltas de cada um. Serve para identificar rapidamente os casos que precisam de atenção.',
+  turmas:
+    'Mostra as faltas por turma, para comparar como cada turma está e ver em quais há mais alunos acima do limite de faltas.',
+}
+
 export function FrequenciasContent({
   cursos,
   initialError,
   initialFrequencias,
   students,
 }: FrequenciasContentProps) {
-  const [tab, setTab] = useQueryState(
+  const [tab, setTab] = useQueryState<TabFrequencias>(
     'tab',
-    parseAsStringEnum([
-      'geral',
-      'ranking',
-      'faixas',
-      'disciplinas',
-      'turmas',
-      'professores',
-    ]).withDefault('geral'),
+    parseAsStringEnum<TabFrequencias>([...TABS]).withDefault('geral'),
   )
 
   const {
@@ -89,14 +102,7 @@ export function FrequenciasContent({
       )}
 
       <FadeIn delay={50}>
-        <Tabs
-          onValueChange={(value) =>
-            setTab(
-              value as 'disciplinas' | 'faixas' | 'geral' | 'professores' | 'ranking' | 'turmas',
-            )
-          }
-          value={tab}
-        >
+        <Tabs onValueChange={(value) => setTab(value as TabFrequencias)} value={tab}>
           <TabsList className="no-scrollbar mb-4 w-full flex-nowrap overflow-x-auto sm:w-fit">
             <TabsTrigger value="geral">
               <ListChecks className="size-3.5" />
@@ -123,6 +129,8 @@ export function FrequenciasContent({
               Professores
             </TabsTrigger>
           </TabsList>
+
+          <p className="text-muted-foreground mb-4 max-w-4xl text-sm">{TAB_DESCRIPTIONS[tab]}</p>
 
           <TabsContent className="mt-0 space-y-6" value="geral">
             <FadeIn delay={15} direction="up" duration={300}>

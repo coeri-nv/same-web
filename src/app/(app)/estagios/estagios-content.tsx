@@ -41,6 +41,26 @@ interface EstagiosContentProps {
 
 type TabEstagios = (typeof TABS)[number]
 
+/** Descrição curta exibida no topo de cada aba. */
+const TAB_DESCRIPTIONS: Record<TabEstagios, string> = {
+  cargas:
+    'Agrupa os estágios pela quantidade de horas que cada aluno precisa cumprir, separando os obrigatórios dos não obrigatórios. Ajuda a ver quantas horas os estágios costumam ter e quais não informam essa informação.',
+  convenios:
+    'Mostra os estágios por empresa parceira (convênio): quantos estágios cada uma recebeu, de quais cursos, quantas horas no total e quantos estão atrasados.',
+  cursos:
+    'Mostra como os estágios estão distribuídos entre os cursos: quantos estão em andamento, quantos já terminaram e quantos estão atrasados em cada curso.',
+  geral:
+    'Reúne todos os estágios em uma única tabela. No topo você vê o resumo geral e pode usar os filtros para encontrar um aluno, curso ou situação específica.',
+  orientadores:
+    'Mostra quantos estágios cada orientador acompanha, quantos já terminaram, quantos estão atrasados e em quantos falta entregar o plano de atividades.',
+  periodo:
+    'Mostra quantos estágios começaram e quantos terminaram em cada mês, ajudando a ver se o número de estágios está crescendo ou diminuindo ao longo do tempo.',
+  plano:
+    'Mostra quais estágios já têm o plano de atividades entregue e quais ainda estão pendentes, para saber com quem cobrar o documento.',
+  prazos:
+    'Mostra quais estágios estão dentro do prazo, quais já passaram da data prevista para terminar e quais ainda vão começar. Também lista os que estão atrasados e há quantos dias.',
+}
+
 export function EstagiosContent({ estagios: initialEstagios, initialError }: EstagiosContentProps) {
   const [tab, setTab] = useQueryState<TabEstagios>(
     'tab',
@@ -122,6 +142,8 @@ export function EstagiosContent({ estagios: initialEstagios, initialError }: Est
               Carga Horária
             </TabsTrigger>
           </TabsList>
+
+          <p className="text-muted-foreground mb-4 max-w-4xl text-sm">{TAB_DESCRIPTIONS[tab]}</p>
 
           <TabsContent className="mt-0 space-y-6" value="geral">
             <FadeIn delay={15} direction="up" duration={300}>

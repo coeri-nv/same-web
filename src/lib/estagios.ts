@@ -103,6 +103,51 @@ export function mediaArredondada(valores: readonly number[]): null | number {
   return Math.round(valores.reduce((acc, v) => acc + v, 0) / valores.length)
 }
 
+/**
+ * Texto do aviso com a quantidade de estágios deixados fora da contagem de
+ * planos pendentes (abas Orientadores e Plano de Atividades): equiparações e
+ * convalidações.
+ */
+export function textoEstagiosForaPlanosPendentes(quantidade: number): string {
+  if (quantidade === 0)
+    return 'Nenhum estágio do tipo Equiparação ou Convalidação ficou fora da contagem de planos pendentes com os filtros atuais.'
+
+  if (quantidade === 1)
+    return '1 estágio do tipo Equiparação ou Convalidação ficou fora da contagem de planos pendentes com os filtros atuais.'
+
+  return `${quantidade} estágios do tipo Equiparação ou Convalidação ficaram fora da contagem de planos pendentes com os filtros atuais.`
+}
+
+/**
+ * Texto do aviso com a quantidade de estágios deixados de fora da aba
+ * Convênios (equiparações e convalidações).
+ */
+export function textoEstagiosRemovidos(quantidade: number): string {
+  if (quantidade === 0)
+    return 'Nenhum estágio do tipo Equiparação ou Convalidação foi removido com os filtros atuais.'
+
+  return `${quantidade} estágio${quantidade !== 1 ? 's' : ''} do tipo Equiparação ou Convalidação removido${quantidade !== 1 ? 's' : ''} com os filtros atuais.`
+}
+
+/**
+ * Tipos de estágio que não entram na contagem de planos pendentes (abas
+ * Orientadores e Plano de Atividades) nem aparecem na aba Convênios:
+ * equiparações e convalidações não são acompanhadas por plano de atividades
+ * nem vinculadas a convênio.
+ */
+export const TIPOS_IGNORADOS_ORIENTADORES_CONVENIOS = ['Equiparação', 'Convalidação'] as const
+
+/**
+ * Indica se o tipo informado fica fora da contagem de planos pendentes (abas
+ * Orientadores e Plano de Atividades) e da aba Convênios.
+ */
+export function tipoIgnoradoOrientadoresConvenios(tipo: string): boolean {
+  const normalizado = tipo.trim().toLowerCase()
+  return TIPOS_IGNORADOS_ORIENTADORES_CONVENIOS.some((ignorado) =>
+    normalizado.includes(ignorado.toLowerCase()),
+  )
+}
+
 /** Converte uma data ISO "YYYY-MM-DD" em milissegundos UTC (início do dia). */
 function isoParaMs(value: string): number {
   const [ano, mes, dia] = value.split('-').map(Number)

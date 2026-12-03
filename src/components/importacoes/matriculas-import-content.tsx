@@ -62,7 +62,7 @@ const IMPORT_TIPS = [
   'Os dados existentes serão substituídos pelos novos dados importados.',
   'Todas as frequências existentes também serão apagadas durante a importação.',
   'Configurações de cursos, calendários e semestres não são afetadas.',
-  'Após a conclusão, você será redirecionado ao Dashboard.',
+  'Após a conclusão, você será redirecionado à página de Estudantes.',
   'Verifique se o relatório contém todas as colunas obrigatórias antes de importar.',
   'Mantenha esta página aberta até a importação ser finalizada.',
   'Se houver erros, você poderá visualizá-los no resumo da importação.',
@@ -354,7 +354,7 @@ export function MatriculasImportContent() {
           clearSelectedFile()
           // Deferred so the navigation guard's cleanup can remove the sentinel
           // history entry before the redirect is pushed onto the stack.
-          setTimeout(() => router.push(routes.dashboard), 0)
+          setTimeout(() => router.push(routes.estudantes), 0)
         }
       } else {
         // Show a persistent error state with retry (no toast — the inline UI
@@ -423,7 +423,7 @@ export function MatriculasImportContent() {
   }
 
   function handleSummaryConfirm() {
-    finishImport(routes.dashboard)
+    finishImport(routes.estudantes)
   }
 
   function handleRetry() {
@@ -691,17 +691,18 @@ export function MatriculasImportContent() {
             className="animate-in fade-in duration-500"
             style={{ animationDelay: '620ms', animationFillMode: 'both' }}
           >
-            <div className="flex w-full flex-col gap-2 sm:flex-row">
+            {/* Empilhado: rótulos longos em linha estouravam a largura do modal */}
+            <div className="flex w-full flex-col gap-2">
               <Button
-                className="flex-1 gap-2"
+                className="gap-2"
                 onClick={() => finishImport(`${routes.importacoes}?tab=frequencias`)}
               >
                 <CalendarClock className="size-3.5" />
-                Importar Frequências
+                Importar Frequências em seguida
               </Button>
               <DialogClose asChild>
-                <Button className="flex-1 gap-2" onClick={handleSummaryConfirm} variant="outline">
-                  Ir para Dashboard
+                <Button className="gap-2" onClick={handleSummaryConfirm} variant="outline">
+                  Ir para Estudantes
                   <svg
                     className="size-3.5"
                     fill="none"
@@ -731,8 +732,8 @@ export function MatriculasImportContent() {
           <strong>Configurações</strong>.
         </p>
         <p>
-          Após a conclusão, você será <strong>redirecionado ao Dashboard</strong> para acompanhar os
-          dados importados.
+          Após a conclusão, você será <strong>redirecionado à página de Estudantes</strong> para
+          acompanhar os dados importados.
         </p>
         <p>
           Durante o processamento, o servidor pode ficar{' '}

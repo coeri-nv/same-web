@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowDown, ArrowUp, CalendarDays, CheckCircle2, Layers } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarClock, CalendarDays, CheckCircle2, Layers } from 'lucide-react'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useMemo, useState } from 'react'
 
@@ -83,7 +83,9 @@ export function EstagiosPeriodo({ estagios, onRefresh, refreshing }: EstagiosPer
     hasActiveFilters,
     limpar,
     opcoesCascata,
+    prazo,
     setCurso,
+    setPrazo,
     setSituacao,
     setTipo,
     situacao,
@@ -383,6 +385,19 @@ export function EstagiosPeriodo({ estagios, onRefresh, refreshing }: EstagiosPer
                     value: ano,
                   },
                 ]),
+            {
+              icon: CalendarClock,
+              label: 'Prazo',
+              onChange: (v: string) => setPrazo(v),
+              options: [
+                { label: 'Todos os prazos', value: 'all' },
+                { label: 'Em dia', value: 'Em dia' },
+                { label: 'Atrasado', value: 'Atrasado' },
+                { label: 'Futuro', value: 'Futuro' },
+              ],
+              placeholder: 'todos os prazos',
+              value: prazo,
+            },
             {
               icon: CheckCircle2,
               label: 'Situação',

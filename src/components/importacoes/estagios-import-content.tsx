@@ -59,7 +59,7 @@ const IMPORT_TIPS = [
   'A importação pode levar alguns minutos dependendo do tamanho do arquivo.',
   'Todos os estágios existentes serão substituídos pelos novos dados importados.',
   'Estudantes, cursos, matrículas e frequências não são afetados.',
-  'Após a conclusão, você será redirecionado ao Dashboard.',
+  'Após a conclusão, você será redirecionado à página de Estágios.',
   'Verifique se o relatório contém todas as colunas obrigatórias antes de importar.',
   'Mantenha esta página aberta até a importação ser finalizada.',
   'Se houver erros, você poderá visualizá-los no resumo da importação.',
@@ -354,7 +354,7 @@ export function EstagiosImportContent() {
           clearSelectedFile()
           // Deferred so the navigation guard's cleanup can remove the sentinel
           // history entry before the redirect is pushed onto the stack.
-          setTimeout(() => router.push(routes.dashboard), 0)
+          setTimeout(() => router.push(routes.estagios), 0)
         }
       } else {
         // Show a persistent error state with retry (no toast — the inline UI
@@ -419,7 +419,7 @@ export function EstagiosImportContent() {
     clearSelectedFile()
     // Deferred so the navigation guard's cleanup can remove the sentinel
     // history entry before the redirect is pushed onto the stack.
-    setTimeout(() => router.push(routes.dashboard), 0)
+    setTimeout(() => router.push(routes.estagios), 0)
   }
 
   function handleRetry() {
@@ -691,7 +691,7 @@ export function EstagiosImportContent() {
           >
             <DialogClose asChild>
               <Button className="w-full gap-2" onClick={handleSummaryConfirm}>
-                Ir para Dashboard
+                Ir para Estágios
                 <svg
                   className="size-3.5"
                   fill="none"
@@ -724,8 +724,8 @@ export function EstagiosImportContent() {
           resumo da importação.
         </p>
         <p>
-          Após a conclusão, você será <strong>redirecionado ao Dashboard</strong> para acompanhar os
-          dados importados.
+          Após a conclusão, você será <strong>redirecionado à página de Estágios</strong> para
+          acompanhar os dados importados.
         </p>
         <p>
           Durante o processamento, o servidor pode ficar{' '}

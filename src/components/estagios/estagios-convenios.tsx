@@ -1,11 +1,12 @@
 'use client'
 
-import { Building2, Calendar, CalendarClock, Hourglass, Users } from 'lucide-react'
+import { Activity, Building2, Calendar, CalendarClock, Hourglass, Users } from 'lucide-react'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
 import type { ApiEstagioDTO as Estagio } from '@/types/api'
 
+import { ObservationCard } from '@/components/observation-card'
 import { DataTable } from '@/components/ui/data-table'
 import { ExportButton } from '@/components/ui/export-button'
 import { FadeIn } from '@/components/ui/fade-in'
@@ -19,6 +20,8 @@ import {
   getRotuloPrazo,
   identificadorCurso,
   mediaArredondada,
+  textoEstagiosRemovidos,
+  tipoIgnoradoOrientadoresConvenios,
 } from '@/lib/estagios'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { formatNumber, formatPercentValue } from '@/lib/utils'
@@ -55,13 +58,22 @@ export function EstagiosConvenios({ estagios, onRefresh, refreshing }: EstagiosC
     hasActiveFilters,
     limpar,
     opcoesCascata,
+    prazo,
     setAno,
     setCurso,
+    setPrazo,
     setSituacao,
     setTipo,
     situacao,
     tipo,
   } = useEstagiosFiltros({ comFiltroAno: true, estagios })
+
+  // Equiparações e convalidações ficam fora desta aba (ver ObservationCard)
+  const estagiosElegiveis = useMemo(
+    () => filteredEstagios.filter((estagio) => !tipoIgnoradoOrientadoresConvenios(estagio.tipo)),
+    [filteredEstagios],
+  )
+  const removidos = filteredEstagios.length - estagiosElegiveis.length
 
   const data = useMemo<ConvenioData[]>(() => {
     const map = new Map<
@@ -76,7 +88,7 @@ export function EstagiosConvenios({ estagios, onRefresh, refreshing }: EstagiosC
       }
     >()
 
-    for (const estagio of filteredEstagios) {
+    for (const estagio of estagiosElegiveis) {
       const convenio = estagio.convenio?.trim() || SEM_CONVENIO
       const entry = map.get(convenio) ?? {
         atrasados: 0,
@@ -115,7 +127,7 @@ export function EstagiosConvenios({ estagios, onRefresh, refreshing }: EstagiosC
           b.percentualAtrasados - a.percentualAtrasados ||
           a.convenio.localeCompare(b.convenio, 'pt-BR'),
       )
-  }, [filteredEstagios])
+  }, [estagiosElegiveis])
 
   const stats = useMemo(() => {
     const semConvenioData = data.find((c) => c.convenio === SEM_CONVENIO)
@@ -258,9 +270,20 @@ export function EstagiosConvenios({ estagios, onRefresh, refreshing }: EstagiosC
   return (
     <div className="space-y-6">
       <FadeIn>
+        <ObservationCard type="info">
+          <p>
+            Estágios do tipo <strong>Equiparação</strong> e <strong>Convalidação</strong> não
+            aparecem nesta aba, pois não são vinculados a convênio. Eles continuam disponíveis nas
+            outras abas.
+          </p>
+          <p>{textoEstagiosRemovidos(removidos)}</p>
+        </ObservationCard>
+      </FadeIn>
+
+      <FadeIn>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatsCard
-            description={`${formatNumber(filteredEstagios.length)} estágios registrados`}
+            description={`${formatNumber(estagiosElegiveis.length)} estágios registrados`}
             icon={Building2}
             title="Total de Convênios"
             tooltip="Quantidade de convênios distintos no relatório (sem convênio conta como um)"
@@ -311,6 +334,19 @@ export function EstagiosConvenios({ estagios, onRefresh, refreshing }: EstagiosC
             },
             {
               icon: CalendarClock,
+              label: 'Prazo',
+              onChange: (v) => setPrazo(v),
+              options: [
+                { label: 'Todos os prazos', value: 'all' },
+                { label: 'Em dia', value: 'Em dia' },
+                { label: 'Atrasado', value: 'Atrasado' },
+                { label: 'Futuro', value: 'Futuro' },
+              ],
+              placeholder: 'todos os prazos',
+              value: prazo,
+            },
+            {
+              icon: Activity,
               label: 'Situação',
               onChange: (v) => setSituacao(v),
               options: [{ label: 'Todas as situações', value: 'all' }, ...opcoesCascata.situacao],
@@ -320,7 +356,12 @@ export function EstagiosConvenios({ estagios, onRefresh, refreshing }: EstagiosC
             {
               label: 'Tipo',
               onChange: (v) => setTipo(v),
-              options: [{ label: 'Todos os tipos', value: 'all' }, ...opcoesCascata.tipo],
+              options: [
+                { label: 'Todos os tipos', value: 'all' },
+                ...opcoesCascata.tipo.filter(
+                  (opcao) => !tipoIgnoradoOrientadoresConvenios(opcao.value),
+                ),
+              ],
               placeholder: 'todos os tipos',
               value: tipo,
             },
