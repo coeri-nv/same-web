@@ -20,6 +20,7 @@ import {
   getRotuloPrazo,
   identificadorCurso,
   mediaArredondada,
+  PRAZO_FILTER_OPTIONS,
   textoEstagiosRemovidos,
   tipoIgnoradoOrientadoresConvenios,
 } from '@/lib/estagios'
@@ -336,12 +337,7 @@ export function EstagiosConvenios({ estagios, onRefresh, refreshing }: EstagiosC
               icon: CalendarClock,
               label: 'Prazo',
               onChange: (v) => setPrazo(v),
-              options: [
-                { label: 'Todos os prazos', value: 'all' },
-                { label: 'Em dia', value: 'Em dia' },
-                { label: 'Atrasado', value: 'Atrasado' },
-                { label: 'Futuro', value: 'Futuro' },
-              ],
+              options: PRAZO_FILTER_OPTIONS,
               placeholder: 'todos os prazos',
               value: prazo,
             },

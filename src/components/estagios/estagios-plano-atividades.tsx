@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import type { Column } from '@/components/ui/data-table'
 import type { ApiEstagioDTO as Estagio } from '@/types/api'
 
+import { PrazoEstagioBadge } from '@/components/estagios/prazo-estagio-badge'
 import { SituacaoEstagioBadge } from '@/components/estagios/situacao-estagio-badge'
 import { ObservationCard } from '@/components/observation-card'
 import { DataTable } from '@/components/ui/data-table'
@@ -19,6 +20,7 @@ import { useExport } from '@/hooks/use-export'
 import {
   getRotuloPrazo,
   identificadorCurso,
+  PRAZO_FILTER_OPTIONS,
   textoEstagiosForaPlanosPendentes,
   tipoIgnoradoOrientadoresConvenios,
 } from '@/lib/estagios'
@@ -144,12 +146,13 @@ export function EstagiosPlanoAtividades({
     },
     {
       accessorKey: 'prazo',
-      cell: (row) => <PrazoBadgeInline estagio={row} />,
+      cell: (row) => <PrazoEstagioBadge estagio={row} />,
       exportAccessor: (row) => getRotuloPrazo(row),
       header: 'Prazo',
       sortable: true,
       sortValue: (row) => getRotuloPrazo(row),
-      tooltip: 'Status de prazo: Atrasado (previsão vencida), Futuro (início futuro) ou Em dia',
+      tooltip:
+        'Status de prazo: Atrasado (previsão vencida), Finalizado com atraso, Sem previsão, No prazo, Finalizado no prazo ou Futuro (início futuro)',
     },
     {
       accessorKey: 'dataInicio',
@@ -247,12 +250,7 @@ export function EstagiosPlanoAtividades({
               icon: CalendarClock,
               label: 'Prazo',
               onChange: (v) => setPrazo(v),
-              options: [
-                { label: 'Todos os prazos', value: 'all' },
-                { label: 'Em dia', value: 'Em dia' },
-                { label: 'Atrasado', value: 'Atrasado' },
-                { label: 'Futuro', value: 'Futuro' },
-              ],
+              options: PRAZO_FILTER_OPTIONS,
               placeholder: 'todos os prazos',
               value: prazo,
             },
@@ -309,24 +307,6 @@ function DateCellInline({ value }: { value: null | string }) {
   return (
     <span className="text-muted-foreground text-xs">
       {new Date(y, m - 1, d).toLocaleDateString('pt-BR')}
-    </span>
-  )
-}
-
-/** Badge compacto do prazo (duplicado aqui para evitar dependência circular visual). */
-function PrazoBadgeInline({ estagio }: { estagio: Estagio }) {
-  const rotulo = getRotuloPrazo(estagio)
-  const classes =
-    rotulo === 'Atrasado'
-      ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
-      : rotulo === 'Futuro'
-        ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400'
-        : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400'
-  return (
-    <span
-      className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${classes}`}
-    >
-      {rotulo}
     </span>
   )
 }

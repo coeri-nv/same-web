@@ -17,6 +17,7 @@ import { useEstagiosFiltros } from '@/hooks/use-estagios-filtros'
 import { useExport } from '@/hooks/use-export'
 import {
   getRotuloPrazo,
+  PRAZO_FILTER_OPTIONS,
   textoEstagiosForaPlanosPendentes,
   tipoIgnoradoOrientadoresConvenios,
 } from '@/lib/estagios'
@@ -292,12 +293,7 @@ export function EstagiosOrientadores({
               icon: CalendarClock,
               label: 'Prazo',
               onChange: (v) => setPrazo(v),
-              options: [
-                { label: 'Todos os prazos', value: 'all' },
-                { label: 'Em dia', value: 'Em dia' },
-                { label: 'Atrasado', value: 'Atrasado' },
-                { label: 'Futuro', value: 'Futuro' },
-              ],
+              options: PRAZO_FILTER_OPTIONS,
               placeholder: 'todos os prazos',
               value: prazo,
             },

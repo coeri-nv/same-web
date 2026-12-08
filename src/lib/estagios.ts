@@ -6,29 +6,63 @@ import type { ApiEstagioDTO as Estagio } from '@/types/api'
  * - `futuro`: ainda não começou (data de início no futuro)
  * - `atrasado`: em andamento (sem data de fechamento) com a previsão de
  *   encerramento no passado
- * - `em_dia`: iniciado sem atraso, ou já finalizado
+ * - `no_prazo`: em andamento com previsão vigente
+ * - `finalizado_no_prazo`: fechado até a previsão de encerramento
+ * - `finalizado_com_atraso`: fechado depois da previsão de encerramento
+ * - `sem_previsao`: sem previsão de encerramento (não há como avaliar o prazo)
  */
-export type PrazoEstagio = 'atrasado' | 'em_dia' | 'futuro'
+export type PrazoEstagio =
+  | 'atrasado'
+  | 'finalizado_com_atraso'
+  | 'finalizado_no_prazo'
+  | 'futuro'
+  | 'no_prazo'
+  | 'sem_previsao'
 
 /** Rótulo exibido no filtro, badge e gráficos (cascata usa o rótulo como valor). */
 export const PRAZO_LABELS: Record<PrazoEstagio, string> = {
   atrasado: 'Atrasado',
-  em_dia: 'Em dia',
+  finalizado_com_atraso: 'Finalizado com atraso',
+  finalizado_no_prazo: 'Finalizado no prazo',
   futuro: 'Futuro',
+  no_prazo: 'No prazo',
+  sem_previsao: 'Sem previsão',
 }
 
-/** Ordenação estável para exibição (cards, donut): atrasados primeiro. */
-export const PRAZO_ORDEM: PrazoEstagio[] = ['em_dia', 'atrasado', 'futuro']
+/** Ordenação estável para exibição (cards, donut): o que exige atenção primeiro. */
+export const PRAZO_ORDEM: PrazoEstagio[] = [
+  'atrasado',
+  'finalizado_com_atraso',
+  'sem_previsao',
+  'no_prazo',
+  'finalizado_no_prazo',
+  'futuro',
+]
+
+/**
+ * Opções do filtro "Prazo" — o filtro compara o rótulo derivado de cada
+ * estágio, por isso `value` repete o rótulo (mesma regra da cascata).
+ */
+export const PRAZO_FILTER_OPTIONS: Array<{ label: string; value: string }> = [
+  { label: 'Todos os prazos', value: 'all' },
+  ...PRAZO_ORDEM.map((prazo) => ({ label: PRAZO_LABELS[prazo], value: PRAZO_LABELS[prazo] })),
+]
 
 /** Contagem por prazo de uma lista de estágios. */
-export function contarPorPrazo(estagios: readonly Estagio[]): Record<PrazoEstagio, number> {
+export function contarPorPrazo(
+  estagios: readonly Estagio[],
+  hoje = hojeISO(),
+): Record<PrazoEstagio, number> {
   const contagem: Record<PrazoEstagio, number> = {
     atrasado: 0,
-    em_dia: 0,
+    finalizado_com_atraso: 0,
+    finalizado_no_prazo: 0,
     futuro: 0,
+    no_prazo: 0,
+    sem_previsao: 0,
   }
   for (const estagio of estagios) {
-    contagem[getPrazoEstagio(estagio)]++
+    contagem[getPrazoEstagio(estagio, hoje)]++
   }
   return contagem
 }
@@ -37,12 +71,12 @@ export function contarPorPrazo(estagios: readonly Estagio[]): Record<PrazoEstagi
  * Dias de atraso de um estágio atrasado (dias entre a previsão de
  * encerramento e hoje). Retorna `null` quando o estágio não está atrasado.
  */
-export function diasAtrasoEstagio(estagio: Estagio): null | number {
-  if (getPrazoEstagio(estagio) !== 'atrasado' || !estagio.dataPrevisaoEncerramento) return null
+export function diasAtrasoEstagio(estagio: Estagio, hoje = hojeISO()): null | number {
+  if (getPrazoEstagio(estagio, hoje) !== 'atrasado' || !estagio.dataPrevisaoEncerramento)
+    return null
 
-  const hoje = isoParaMs(hojeISO())
   const previsao = isoParaMs(estagio.dataPrevisaoEncerramento)
-  return Math.max(1, Math.round((hoje - previsao) / 86_400_000))
+  return Math.max(1, Math.round((isoParaMs(hoje) - previsao) / 86_400_000))
 }
 
 /**
@@ -59,24 +93,31 @@ export function duracaoEstagioDias(estagio: Estagio): null | number {
 }
 
 /**
- * Classifica o prazo de um estágio. Estágio finalizado (com fechamento) ou em
- * andamento com previsão vigente é "Em dia"; previsão vencida é "Atrasado";
- * início no futuro é "Futuro" (independe do fechamento na origem).
+ * Classifica o prazo de um estágio a partir das datas do relatório:
+ *
+ * - início no futuro → "Futuro" (independe de fechamento na origem);
+ * - finalizado → compara o fechamento com a previsão (no prazo ou com atraso).
+ *   Sem previsão não há como afirmar que cumpriu o prazo: fica "Sem previsão";
+ * - em andamento sem previsão → "Sem previsão" (não há prazo para comparar);
+ * - em andamento com previsão vencida → "Atrasado";
+ * - em andamento com previsão vigente → "No prazo".
+ *
+ * A data de hoje é comparada em ISO `YYYY-MM-DD` no fuso local (ver
+ * `hojeISO`), e pode ser injetada para testes.
  */
-export function getPrazoEstagio(estagio: Estagio): PrazoEstagio {
-  const hoje = hojeISO()
+export function getPrazoEstagio(estagio: Estagio, hoje = hojeISO()): PrazoEstagio {
+  const previsao = estagio.dataPrevisaoEncerramento
 
-  if (estagio.dataInicio > hoje) return 'futuro'
+  if (estagio.dataInicio && estagio.dataInicio > hoje) return 'futuro'
 
-  if (
-    !estagio.dataFechamento &&
-    estagio.dataPrevisaoEncerramento &&
-    estagio.dataPrevisaoEncerramento < hoje
-  ) {
-    return 'atrasado'
+  if (estagio.dataFechamento) {
+    if (!previsao) return 'sem_previsao'
+    return estagio.dataFechamento > previsao ? 'finalizado_com_atraso' : 'finalizado_no_prazo'
   }
 
-  return 'em_dia'
+  if (!previsao) return 'sem_previsao'
+
+  return previsao < hoje ? 'atrasado' : 'no_prazo'
 }
 
 /** Rótulo do prazo de um estágio (para filtros em cascata e exportação). */
@@ -84,9 +125,20 @@ export function getRotuloPrazo(estagio: Estagio): string {
   return PRAZO_LABELS[getPrazoEstagio(estagio)]
 }
 
-/** Data de hoje em ISO YYYY-MM-DD (UTC, consistente entre servidor e cliente). */
-export function hojeISO(): string {
-  return new Date().toISOString().split('T')[0]
+/**
+ * Data de hoje em ISO `YYYY-MM-DD` no fuso local (navegador do usuário), para
+ * que o prazo vire no mesmo instante que o calendário que ele vê — em UTC o
+ * status mudava até 3h antes da meia-noite no horário de Brasília.
+ *
+ * Como no SSR o fuso é o do servidor, um deploy em UTC pode renderizar um
+ * rótulo diferente do cliente por poucas horas do dia; após a hidratação o
+ * valor do navegador prevalece.
+ */
+export function hojeISO(date = new Date()): string {
+  const ano = String(date.getFullYear())
+  const mes = String(date.getMonth() + 1).padStart(2, '0')
+  const dia = String(date.getDate()).padStart(2, '0')
+  return `${ano}-${mes}-${dia}`
 }
 
 /**

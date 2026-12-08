@@ -20,6 +20,7 @@ import {
   getRotuloPrazo,
   identificadorCurso,
   mediaArredondada,
+  PRAZO_FILTER_OPTIONS,
 } from '@/lib/estagios'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { formatNumber, formatPercentValue } from '@/lib/utils'
@@ -363,12 +364,7 @@ export function EstagiosCursos({ estagios, onRefresh, refreshing }: EstagiosCurs
               icon: CalendarClock,
               label: 'Prazo',
               onChange: (v) => setPrazo(v),
-              options: [
-                { label: 'Todos os prazos', value: 'all' },
-                { label: 'Em dia', value: 'Em dia' },
-                { label: 'Atrasado', value: 'Atrasado' },
-                { label: 'Futuro', value: 'Futuro' },
-              ],
+              options: PRAZO_FILTER_OPTIONS,
               placeholder: 'todos os prazos',
               value: prazo,
             },

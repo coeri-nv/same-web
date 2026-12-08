@@ -11,15 +11,21 @@ import { contarPorPrazo, PRAZO_LABELS, PRAZO_ORDEM } from '@/lib/estagios'
 
 const PRAZO_COLORS: Record<string, string> = {
   Atrasado: '#ef4444',
-  'Em dia': '#22c55e',
+  'Finalizado com atraso': '#f97316',
+  'Finalizado no prazo': '#14b8a6',
   Futuro: '#3b82f6',
+  'No prazo': '#22c55e',
+  'Sem previsão': '#94a3b8',
 }
 
 interface EstagiosPrazoProps {
   estagios: Estagio[]
 }
 
-/** Donut do status de prazo dos estágios: Em dia / Atrasados / Futuros. */
+/**
+ * Donut do status de prazo dos estágios: atrasados, finalizados com atraso,
+ * sem previsão, no prazo, finalizados no prazo e futuros.
+ */
 export function EstagiosPrazo({ estagios }: EstagiosPrazoProps) {
   const [mounted, setMounted] = useState(false)
 

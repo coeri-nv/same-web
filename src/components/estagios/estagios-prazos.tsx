@@ -2,9 +2,11 @@
 
 import {
   Calendar,
+  CalendarCheck,
   CalendarClock,
   CalendarPlus,
   CheckCircle2,
+  FileQuestion,
   ListChecks,
   Timer,
 } from 'lucide-react'
@@ -26,9 +28,11 @@ import { useExport } from '@/hooks/use-export'
 import {
   contarPorPrazo,
   diasAtrasoEstagio,
-  getRotuloPrazo,
+  getPrazoEstagio,
+  hojeISO,
   identificadorCurso,
   mediaArredondada,
+  PRAZO_FILTER_OPTIONS,
 } from '@/lib/estagios'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { formatNumber, formatPercent, formatPercentValue } from '@/lib/utils'
@@ -95,9 +99,9 @@ export function EstagiosPrazos({ estagios, onRefresh, refreshing }: EstagiosPraz
     tipo,
   } = useEstagiosFiltros({ comFiltroAno: true, estagios })
 
-  // Estágios atrasados (com previsão vencida e sem fechamento)
+  // Estágios atrasados (em andamento com previsão vencida)
   const atrasados = useMemo(
-    () => filteredEstagios.filter((estagio) => getRotuloPrazo(estagio) === 'Atrasado'),
+    () => filteredEstagios.filter((estagio) => getPrazoEstagio(estagio) === 'atrasado'),
     [filteredEstagios],
   )
 
@@ -115,15 +119,16 @@ export function EstagiosPrazos({ estagios, onRefresh, refreshing }: EstagiosPraz
   )
 
   /**
-   * Vencimentos futuros: previsões de encerramento de estágios "Em dia" ainda
-   * por fechar, agrupadas por mês — plano antecipado de encerramentos.
+   * Vencimentos futuros: previsões de encerramento de estágios "No prazo"
+   * (em andamento com previsão vigente), agrupadas por mês — plano antecipado
+   * de encerramentos.
    */
   const vencimentos = useMemo<VencimentoRow[]>(() => {
     const hoje = hojeData()
     const porMes = new Map<string, number>()
 
     for (const estagio of filteredEstagios) {
-      if (getRotuloPrazo(estagio) !== 'Em dia' || estagio.dataFechamento) continue
+      if (getPrazoEstagio(estagio) !== 'no_prazo') continue
       const previsao = estagio.dataPrevisaoEncerramento
       if (!previsao) continue
       const [ano, mes] = previsao.split('-').map(Number)
@@ -158,9 +163,11 @@ export function EstagiosPrazos({ estagios, onRefresh, refreshing }: EstagiosPraz
     const total = filteredEstagios.length
     return {
       atrasados: atrasados.length,
-      emDia: contagem.em_dia,
+      finalizadosComAtraso: contagem.finalizado_com_atraso,
       futuros: contagem.futuro,
+      noPrazo: contagem.no_prazo,
       percentualAtrasados: total > 0 ? (atrasados.length / total) * 100 : null,
+      semPrevisao: contagem.sem_previsao,
       total,
     }
   }, [atrasados.length, contagem, filteredEstagios.length])
@@ -290,7 +297,7 @@ export function EstagiosPrazos({ estagios, onRefresh, refreshing }: EstagiosPraz
   return (
     <div className="space-y-6">
       <FadeIn>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <StatsCard
             description={
               stats.percentualAtrasados != null
@@ -307,17 +314,33 @@ export function EstagiosPrazos({ estagios, onRefresh, refreshing }: EstagiosPraz
             description="Entre previsão vencida e hoje"
             icon={Timer}
             title="Atraso Médio"
-            tooltip="Dias médios de atraso dos estágios atrasados"
+            tooltip="Dias médios de atraso dos estágios atrasados (só em andamento)"
             value={diasAtrasoMedio != null ? `${formatNumber(diasAtrasoMedio)} dias` : '—'}
             variant="amber"
           />
           <StatsCard
-            description="Iniciados e sem atraso"
+            description="Em andamento com previsão vigente"
             icon={CheckCircle2}
-            title="Em Dia"
-            tooltip="Estágios iniciados com previsão vigente ou já finalizados"
-            value={stats.emDia}
+            title="No Prazo"
+            tooltip="Estágios em andamento cuja previsão de encerramento ainda não venceu"
+            value={stats.noPrazo}
             variant="emerald"
+          />
+          <StatsCard
+            description={`${formatPercent(stats.finalizadosComAtraso, stats.total)} do total`}
+            icon={CalendarCheck}
+            title="Finalizados com atraso"
+            tooltip="Estágios com data de fechamento posterior à previsão de encerramento"
+            value={stats.finalizadosComAtraso}
+            variant="default"
+          />
+          <StatsCard
+            description={`${formatPercent(stats.semPrevisao, stats.total)} do total`}
+            icon={FileQuestion}
+            title="Sem previsão"
+            tooltip="Estágios sem previsão de encerramento — não há como avaliar o prazo"
+            value={stats.semPrevisao}
+            variant="violet"
           />
           <StatsCard
             description={`Início futuro · ${formatPercent(stats.futuros, stats.total)} do total`}
@@ -356,12 +379,7 @@ export function EstagiosPrazos({ estagios, onRefresh, refreshing }: EstagiosPraz
               icon: CalendarClock,
               label: 'Prazo',
               onChange: (v) => setPrazo(v),
-              options: [
-                { label: 'Todos os prazos', value: 'all' },
-                { label: 'Em dia', value: 'Em dia' },
-                { label: 'Atrasado', value: 'Atrasado' },
-                { label: 'Futuro', value: 'Futuro' },
-              ],
+              options: PRAZO_FILTER_OPTIONS,
               placeholder: 'todos os prazos',
               value: prazo,
             },
@@ -436,8 +454,7 @@ function formatarDataBR(value: string): string {
 
 /** Data local de hoje (comparação com `new Date(ano, mes, 15)`). */
 function hojeData(): Date {
-  const iso = new Date().toISOString().split('T')[0]
-  const [ano, mes, dia] = iso.split('-').map(Number)
+  const [ano, mes, dia] = hojeISO().split('-').map(Number)
   return new Date(ano, mes - 1, dia)
 }
 

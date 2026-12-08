@@ -230,7 +230,7 @@ export function DashboardContent({
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm font-medium">
                 Estágios por Prazo
-                <InfoTooltip content="Em dia (em andamento ou finalizado), Atrasados (previsão vencida sem fechamento) e Futuros (início futuro)" />
+                <InfoTooltip content="Atrasados (previsão vencida sem fechamento), Finalizados com atraso, Sem previsão, No prazo (em andamento com previsão vigente), Finalizados no prazo e Futuros (início futuro)" />
               </CardTitle>
             </CardHeader>
             <CardContent className="pb-12 md:pb-24 xl:pb-18 2xl:pb-14">

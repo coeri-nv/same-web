@@ -146,7 +146,7 @@ export function useEstagiosFiltros({
       if (situacao !== 'all' && estagio.situacao !== situacao) return false
       // Type filter applies to the estágio type
       if (tipo !== 'all' && estagio.tipo !== tipo) return false
-      // Deadline filter applies to the derived prazo (Em dia/Atrasado/Futuro)
+      // Deadline filter applies to the derived prazo label (ver PRAZO_LABELS)
       if (prazo !== 'all' && getRotuloPrazo(estagio) !== prazo) return false
       return true
     })

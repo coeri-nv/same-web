@@ -2,6 +2,7 @@
 
 import {
   Activity,
+  BookOpen,
   Briefcase,
   Calendar,
   CalendarClock,
@@ -27,7 +28,7 @@ import { ImportEmptyState } from '@/components/ui/import-empty-state'
 import { StatsCard } from '@/components/ui/stats-card'
 import { useEstagiosFiltros } from '@/hooks/use-estagios-filtros'
 import { useExport } from '@/hooks/use-export'
-import { getRotuloPrazo, identificadorCurso } from '@/lib/estagios'
+import { getRotuloPrazo, identificadorCurso, PRAZO_FILTER_OPTIONS } from '@/lib/estagios'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { formatNumber, formatPercent } from '@/lib/utils'
 
@@ -74,6 +75,7 @@ export function EstagiosGeral({ estagios, onRefresh, refreshing }: EstagiosGeral
     const total = sortedEstagios.length
     let emAndamento = 0
     let finalizados = 0
+    let naoObrigatorios = 0
     let obrigatorios = 0
     let atrasados = 0
     let futuros = 0
@@ -85,6 +87,7 @@ export function EstagiosGeral({ estagios, onRefresh, refreshing }: EstagiosGeral
       else emAndamento++
 
       if (estagio.tipo === 'Obrigatório') obrigatorios++
+      else if (estagio.tipo === 'Não Obrigatório') naoObrigatorios++
 
       const rotuloPrazo = getRotuloPrazo(estagio)
       if (rotuloPrazo === 'Atrasado') atrasados++
@@ -104,6 +107,7 @@ export function EstagiosGeral({ estagios, onRefresh, refreshing }: EstagiosGeral
       emAndamento,
       finalizados,
       futuros,
+      naoObrigatorios,
       obrigatorios,
       total,
     }
@@ -173,7 +177,7 @@ export function EstagiosGeral({ estagios, onRefresh, refreshing }: EstagiosGeral
       sortable: true,
       sortValue: (row) => getRotuloPrazo(row),
       tooltip:
-        'Status de prazo: Atrasado (previsão vencida sem fechamento), Futuro (início futuro) ou Em dia',
+        'Status de prazo: Atrasado (previsão vencida sem fechamento), Finalizado com atraso, Sem previsão, No prazo, Finalizado no prazo ou Futuro (início futuro)',
     },
     {
       accessorKey: 'orientador',
@@ -290,7 +294,7 @@ export function EstagiosGeral({ estagios, onRefresh, refreshing }: EstagiosGeral
     <div className="space-y-6">
       {/* Stats cards */}
       <FadeIn>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatsCard
             description={`${formatNumber(stats.total)} estágio${stats.total !== 1 ? 's' : ''} registrado${stats.total !== 1 ? 's' : ''}`}
             icon={Briefcase}
@@ -337,6 +341,14 @@ export function EstagiosGeral({ estagios, onRefresh, refreshing }: EstagiosGeral
             title="Obrigatórios"
             tooltip="Estágios do tipo Obrigatório"
             value={stats.obrigatorios}
+            variant="blue"
+          />
+          <StatsCard
+            description={`${formatPercent(stats.naoObrigatorios, stats.total)} dos estágios`}
+            icon={BookOpen}
+            title="Não Obrigatórios"
+            tooltip="Estágios do tipo Não Obrigatório"
+            value={stats.naoObrigatorios}
             variant="violet"
           />
           <StatsCard
@@ -372,12 +384,7 @@ export function EstagiosGeral({ estagios, onRefresh, refreshing }: EstagiosGeral
               icon: CalendarClock,
               label: 'Prazo',
               onChange: (v) => setPrazo(v),
-              options: [
-                { label: 'Todos os prazos', value: 'all' },
-                { label: 'Em dia', value: 'Em dia' },
-                { label: 'Atrasado', value: 'Atrasado' },
-                { label: 'Futuro', value: 'Futuro' },
-              ],
+              options: PRAZO_FILTER_OPTIONS,
               placeholder: 'todos os prazos',
               value: prazo,
             },

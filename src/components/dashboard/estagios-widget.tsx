@@ -1,6 +1,14 @@
 'use client'
 
-import { ArrowRight, Briefcase, CalendarClock, CalendarPlus, CircleCheck } from 'lucide-react'
+import {
+  ArrowRight,
+  Briefcase,
+  CalendarCheck,
+  CalendarClock,
+  CalendarPlus,
+  CircleCheck,
+  CircleHelp,
+} from 'lucide-react'
 import Link from 'next/link'
 import { useMemo } from 'react'
 
@@ -19,16 +27,24 @@ interface EstagiosWidgetProps {
 }
 
 /**
- * Resumo de estágios para o dashboard, com foco no prazo:
- * Em dia / Atrasados / Futuros — em linha com a página /estagios.
+ * Resumo de estágios para o dashboard, com foco no prazo: atrasados, no prazo,
+ * sem previsão, futuros, finalizados e total — em linha com a página /estagios.
  */
 export function EstagiosWidget({ estagios }: EstagiosWidgetProps) {
   const stats = useMemo(() => {
     const total = estagios.length
-    const { atrasado: atrasados, em_dia: emDia, futuro: futuros } = contarPorPrazo(estagios)
-    const finalizados = estagios.filter((e) => e.dataFechamento).length
+    const contagem = contarPorPrazo(estagios)
+    const finalizados = contagem.finalizado_no_prazo + contagem.finalizado_com_atraso
 
-    return { atrasados, emDia, finalizados, futuros, total }
+    return {
+      atrasados: contagem.atrasado,
+      finalizados,
+      finalizadosComAtraso: contagem.finalizado_com_atraso,
+      futuros: contagem.futuro,
+      noPrazo: contagem.no_prazo,
+      semPrevisao: contagem.sem_previsao,
+      total,
+    }
   }, [estagios])
 
   if (estagios.length === 0) {
@@ -82,8 +98,10 @@ export function EstagiosWidget({ estagios }: EstagiosWidgetProps) {
                 <span className="text-muted-foreground cursor-help text-xs">ⓘ</span>
               </TooltipTrigger>
               <TooltipContent className="max-w-64 text-xs" side="top">
-                Em dia: em andamento ou finalizado; Atrasado: previsão de encerramento vencida sem
-                fechamento; Futuro: início no futuro (mesma regra da página /estagios)
+                Atrasado: previsão de encerramento vencida sem fechamento; No prazo: em andamento
+                com previsão vigente; Finalizados: fechamento comparado à previsão; Sem previsão:
+                registro sem previsão de encerramento; Futuro: início no futuro (mesma regra da
+                página /estagios)
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -96,20 +114,27 @@ export function EstagiosWidget({ estagios }: EstagiosWidgetProps) {
         </Button>
       </CardHeader>
       <CardContent>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <WidgetStat
-            description={`${formatPercent(stats.emDia, stats.total)} dos estágios`}
-            icon={CircleCheck}
-            label="Em dia"
-            value={stats.emDia}
-            variant="emerald"
-          />
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <WidgetStat
             description={`${formatPercent(stats.atrasados, stats.total)} com previsão vencida`}
             icon={CalendarClock}
             label="Atrasados"
             value={stats.atrasados}
             variant="red"
+          />
+          <WidgetStat
+            description={`${formatPercent(stats.noPrazo, stats.total)} em andamento no prazo`}
+            icon={CircleCheck}
+            label="No prazo"
+            value={stats.noPrazo}
+            variant="emerald"
+          />
+          <WidgetStat
+            description={`${formatPercent(stats.semPrevisao, stats.total)} sem previsão de encerramento`}
+            icon={CircleHelp}
+            label="Sem previsão"
+            value={stats.semPrevisao}
+            variant="amber"
           />
           <WidgetStat
             description={`${formatPercent(stats.futuros, stats.total)} com início no futuro`}
@@ -119,11 +144,18 @@ export function EstagiosWidget({ estagios }: EstagiosWidgetProps) {
             variant="blue"
           />
           <WidgetStat
+            description={`${formatPercent(stats.finalizadosComAtraso, stats.finalizados)} fecharam após a previsão`}
+            icon={CalendarCheck}
+            label="Finalizados"
+            value={stats.finalizados}
+            variant="violet"
+          />
+          <WidgetStat
             description="Estágios registrados no relatório"
             icon={Briefcase}
             label="Total"
             value={stats.total}
-            variant="violet"
+            variant="slate"
           />
         </div>
       </CardContent>
@@ -142,12 +174,14 @@ function WidgetStat({
   icon: React.ComponentType<{ className?: string }>
   label: string
   value: number
-  variant: 'blue' | 'emerald' | 'red' | 'violet'
+  variant: 'amber' | 'blue' | 'emerald' | 'red' | 'slate' | 'violet'
 }) {
   const variants = {
+    amber: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
     blue: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
     emerald: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
     red: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
+    slate: 'bg-slate-100 text-slate-700 dark:bg-slate-800/60 dark:text-slate-300',
     violet: 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400',
   }
 

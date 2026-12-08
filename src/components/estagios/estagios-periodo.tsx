@@ -26,7 +26,7 @@ import { ImportEmptyState } from '@/components/ui/import-empty-state'
 import { StatsCard } from '@/components/ui/stats-card'
 import { useEstagiosFiltros } from '@/hooks/use-estagios-filtros'
 import { useExport } from '@/hooks/use-export'
-import { mediaArredondada } from '@/lib/estagios'
+import { mediaArredondada, PRAZO_FILTER_OPTIONS } from '@/lib/estagios'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { formatNumber } from '@/lib/utils'
 
@@ -389,12 +389,7 @@ export function EstagiosPeriodo({ estagios, onRefresh, refreshing }: EstagiosPer
               icon: CalendarClock,
               label: 'Prazo',
               onChange: (v: string) => setPrazo(v),
-              options: [
-                { label: 'Todos os prazos', value: 'all' },
-                { label: 'Em dia', value: 'Em dia' },
-                { label: 'Atrasado', value: 'Atrasado' },
-                { label: 'Futuro', value: 'Futuro' },
-              ],
+              options: PRAZO_FILTER_OPTIONS,
               placeholder: 'todos os prazos',
               value: prazo,
             },
