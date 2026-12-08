@@ -1,13 +1,14 @@
 'use client'
 
 import {
+  Activity,
   Calendar,
   CalendarCheck,
   CalendarClock,
   CalendarPlus,
   CheckCircle2,
   FileQuestion,
-  ListChecks,
+  Tag,
   Timer,
 } from 'lucide-react'
 import { useMemo } from 'react'
@@ -26,13 +27,13 @@ import { StatsCard } from '@/components/ui/stats-card'
 import { useEstagiosFiltros } from '@/hooks/use-estagios-filtros'
 import { useExport } from '@/hooks/use-export'
 import {
-  contarPorPrazo,
   diasAtrasoEstagio,
   getPrazoEstagio,
   hojeISO,
   identificadorCurso,
   mediaArredondada,
   PRAZO_FILTER_OPTIONS,
+  resumirPrazosExibicao,
 } from '@/lib/estagios'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { formatNumber, formatPercent, formatPercentValue } from '@/lib/utils'
@@ -105,7 +106,8 @@ export function EstagiosPrazos({ estagios, onRefresh, refreshing }: EstagiosPraz
     [filteredEstagios],
   )
 
-  const contagem = useMemo(() => contarPorPrazo(filteredEstagios), [filteredEstagios])
+  // Mesmas categorias dos cards do dashboard e do gráfico "Situação dos prazos".
+  const resumo = useMemo(() => resumirPrazosExibicao(filteredEstagios), [filteredEstagios])
 
   const diasAtrasoMedio = useMemo(
     () =>
@@ -163,14 +165,14 @@ export function EstagiosPrazos({ estagios, onRefresh, refreshing }: EstagiosPraz
     const total = filteredEstagios.length
     return {
       atrasados: atrasados.length,
-      finalizadosComAtraso: contagem.finalizado_com_atraso,
-      futuros: contagem.futuro,
-      noPrazo: contagem.no_prazo,
+      finalizadosComAtraso: resumo.fechadosComAtraso,
+      futuros: resumo.futuros,
+      noPrazo: resumo.noPrazo,
       percentualAtrasados: total > 0 ? (atrasados.length / total) * 100 : null,
-      semPrevisao: contagem.sem_previsao,
+      semPrevisao: resumo.semPrevisao,
       total,
     }
-  }, [atrasados.length, contagem, filteredEstagios.length])
+  }, [atrasados.length, filteredEstagios.length, resumo])
 
   const colunasAtrasados: Column<AtrasadoRow>[] = [
     {
@@ -338,7 +340,7 @@ export function EstagiosPrazos({ estagios, onRefresh, refreshing }: EstagiosPraz
             description={`${formatPercent(stats.semPrevisao, stats.total)} do total`}
             icon={FileQuestion}
             title="Sem previsão"
-            tooltip="Estágios sem previsão de encerramento — não há como avaliar o prazo"
+            tooltip="Estágios em andamento sem previsão de encerramento — não há como avaliar o prazo"
             value={stats.semPrevisao}
             variant="violet"
           />
@@ -368,34 +370,39 @@ export function EstagiosPrazos({ estagios, onRefresh, refreshing }: EstagiosPraz
           courseFilter={{ onChange: setCurso, options: cursoOptions, value: curso }}
           customFilters={[
             {
+              allLabel: 'Todos os anos',
               icon: Calendar,
               label: 'Ano de início',
               onChange: (v) => setAno(v),
-              options: [{ label: 'Todos os anos', value: 'all' }, ...anoOptions],
-              placeholder: 'todos os anos',
+              options: anoOptions,
+              placeholder: 'Ano de início',
               value: ano,
             },
             {
+              allLabel: 'Todos os prazos',
               icon: CalendarClock,
               label: 'Prazo',
               onChange: (v) => setPrazo(v),
               options: PRAZO_FILTER_OPTIONS,
-              placeholder: 'todos os prazos',
+              placeholder: 'Prazo',
               value: prazo,
             },
             {
-              icon: ListChecks,
+              allLabel: 'Todas as situações',
+              icon: Activity,
               label: 'Situação',
               onChange: (v) => setSituacao(v),
-              options: [{ label: 'Todas as situações', value: 'all' }, ...opcoesCascata.situacao],
-              placeholder: 'todas as situações',
+              options: opcoesCascata.situacao,
+              placeholder: 'Situação',
               value: situacao,
             },
             {
+              allLabel: 'Todos os tipos',
+              icon: Tag,
               label: 'Tipo',
               onChange: (v) => setTipo(v),
-              options: [{ label: 'Todos os tipos', value: 'all' }, ...opcoesCascata.tipo],
-              placeholder: 'todos os tipos',
+              options: opcoesCascata.tipo,
+              placeholder: 'Tipo',
               value: tipo,
             },
           ]}

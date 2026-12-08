@@ -513,24 +513,23 @@ export function SuspensionTable({
           }}
           customFilters={[
             {
+              allLabel: 'Todos os semestres',
               icon: CalendarRange,
               label: 'Início do Trancamento',
               onChange: setSemestreFilter,
-              options: [{ label: 'Todos os semestres', value: 'all' }, ...semestreOptions],
+              options: semestreOptions,
               placeholder: 'Semestre inicial',
               value: semestreFilter,
             },
             {
+              allLabel: 'Todas as situações',
               icon: ListFilter,
               label: 'Situação',
               onChange: setStatusFilter,
-              options: [
-                { label: 'Todas as situações', value: 'all' },
-                ...opcoesCascata.status.map((opt) => ({
-                  label: STATUS_LABELS[opt.value as keyof typeof STATUS_LABELS] ?? opt.value,
-                  value: opt.value,
-                })),
-              ],
+              options: opcoesCascata.status.map((opt) => ({
+                label: STATUS_LABELS[opt.value as keyof typeof STATUS_LABELS] ?? opt.value,
+                value: opt.value,
+              })),
               placeholder: 'Situação do trancamento',
               value: statusFilter,
             },

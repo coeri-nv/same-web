@@ -259,11 +259,11 @@ export function CalendariosContent({ initialCalendarios, initialError }: Calenda
         <FilterBar
           customFilters={[
             {
+              allLabel: 'Todas as fases',
               icon: ListFilter,
               label: 'Fase',
               onChange: setStatusFilter,
               options: [
-                { label: 'Todas as fases', value: 'all' },
                 { label: 'Em andamento', value: 'active' },
                 { label: 'Futuro', value: 'upcoming' },
                 { label: 'Encerrado', value: 'past' },

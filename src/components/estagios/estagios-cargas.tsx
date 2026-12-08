@@ -1,6 +1,6 @@
 'use client'
 
-import { BarChart3, CalendarClock, Clock, FileQuestion, Layers } from 'lucide-react'
+import { Activity, BarChart3, CalendarClock, Clock, FileQuestion, Layers, Tag } from 'lucide-react'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
@@ -259,26 +259,30 @@ export function EstagiosCargas({ estagios, onRefresh, refreshing }: EstagiosCarg
           courseFilter={{ onChange: setCurso, options: cursoOptions, value: curso }}
           customFilters={[
             {
+              allLabel: 'Todos os prazos',
               icon: CalendarClock,
               label: 'Prazo',
               onChange: (v) => setPrazo(v),
               options: PRAZO_FILTER_OPTIONS,
-              placeholder: 'todos os prazos',
+              placeholder: 'Prazo',
               value: prazo,
             },
             {
-              icon: Layers,
+              allLabel: 'Todas as situações',
+              icon: Activity,
               label: 'Situação',
               onChange: (v) => setSituacao(v),
-              options: [{ label: 'Todas as situações', value: 'all' }, ...opcoesCascata.situacao],
-              placeholder: 'todas as situações',
+              options: opcoesCascata.situacao,
+              placeholder: 'Situação',
               value: situacao,
             },
             {
+              allLabel: 'Todos os tipos',
+              icon: Tag,
               label: 'Tipo',
               onChange: (v) => setTipo(v),
-              options: [{ label: 'Todos os tipos', value: 'all' }, ...opcoesCascata.tipo],
-              placeholder: 'todos os tipos',
+              options: opcoesCascata.tipo,
+              placeholder: 'Tipo',
               value: tipo,
             },
           ]}

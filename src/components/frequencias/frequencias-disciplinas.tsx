@@ -312,10 +312,11 @@ export function FrequenciasDisciplinas({
           courseFilter={{ onChange: setCursoFilter, options: cursoOptions, value: cursoFilter }}
           customFilters={[
             {
+              allLabel: 'Todas as situações',
               icon: AlertTriangle,
               label: 'Situação UC',
               onChange: setSituacaoFilter,
-              options: [{ label: 'Todas as situações', value: 'all' }, ...situacaoOptions],
+              options: situacaoOptions,
               placeholder: 'Situação',
               value: situacaoFilter,
             },

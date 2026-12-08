@@ -19,7 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ImportEmptyState } from '@/components/ui/import-empty-state'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { routes } from '@/config/routes'
-import { contarPorPrazo } from '@/lib/estagios'
+import { resumirPrazosExibicao } from '@/lib/estagios'
 import { formatPercent } from '@/lib/utils'
 
 interface EstagiosWidgetProps {
@@ -32,18 +32,17 @@ interface EstagiosWidgetProps {
  */
 export function EstagiosWidget({ estagios }: EstagiosWidgetProps) {
   const stats = useMemo(() => {
-    const total = estagios.length
-    const contagem = contarPorPrazo(estagios)
-    const finalizados = contagem.finalizado_no_prazo + contagem.finalizado_com_atraso
+    // Mesmas categorias do gráfico "Estágios por Prazo" — ver `resumirPrazosExibicao`.
+    const resumo = resumirPrazosExibicao(estagios)
 
     return {
-      atrasados: contagem.atrasado,
-      finalizados,
-      finalizadosComAtraso: contagem.finalizado_com_atraso,
-      futuros: contagem.futuro,
-      noPrazo: contagem.no_prazo,
-      semPrevisao: contagem.sem_previsao,
-      total,
+      atrasados: resumo.atrasados,
+      finalizados: resumo.finalizados,
+      finalizadosComAtraso: resumo.fechadosComAtraso,
+      futuros: resumo.futuros,
+      noPrazo: resumo.noPrazo,
+      semPrevisao: resumo.semPrevisao,
+      total: resumo.total,
     }
   }, [estagios])
 
@@ -99,9 +98,9 @@ export function EstagiosWidget({ estagios }: EstagiosWidgetProps) {
               </TooltipTrigger>
               <TooltipContent className="max-w-64 text-xs" side="top">
                 Atrasado: previsão de encerramento vencida sem fechamento; No prazo: em andamento
-                com previsão vigente; Finalizados: fechamento comparado à previsão; Sem previsão:
-                registro sem previsão de encerramento; Futuro: início no futuro (mesma regra da
-                página /estagios)
+                com previsão vigente; Finalizados: registros com data de fechamento; Sem previsão:
+                estágio em andamento sem previsão de encerramento; Futuro: início no futuro (mesma
+                regra da página /estagios)
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -130,7 +129,7 @@ export function EstagiosWidget({ estagios }: EstagiosWidgetProps) {
             variant="emerald"
           />
           <WidgetStat
-            description={`${formatPercent(stats.semPrevisao, stats.total)} sem previsão de encerramento`}
+            description={`${formatPercent(stats.semPrevisao, stats.total)} em andamento sem previsão`}
             icon={CircleHelp}
             label="Sem previsão"
             value={stats.semPrevisao}
@@ -144,7 +143,7 @@ export function EstagiosWidget({ estagios }: EstagiosWidgetProps) {
             variant="blue"
           />
           <WidgetStat
-            description={`${formatPercent(stats.finalizadosComAtraso, stats.finalizados)} fecharam após a previsão`}
+            description={`${formatPercent(stats.finalizadosComAtraso, stats.finalizados)} dos fechados fecharam após a previsão`}
             icon={CalendarCheck}
             label="Finalizados"
             value={stats.finalizados}

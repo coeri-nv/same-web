@@ -9,6 +9,7 @@ import {
   PRAZO_FILTER_OPTIONS,
   PRAZO_LABELS,
   PRAZO_ORDEM,
+  resumirPrazosExibicao,
 } from '@/lib/estagios'
 
 const HOJE = '2026-12-08'
@@ -120,6 +121,70 @@ describe('contarPorPrazo', () => {
   })
 })
 
+describe('resumirPrazosExibicao', () => {
+  it('conta fechado sem previsão como finalizado, não como sem previsão', () => {
+    const resumo = resumirPrazosExibicao(
+      [estagio({ dataFechamento: '2026-11-01', dataPrevisaoEncerramento: null })],
+      HOJE,
+    )
+
+    expect(resumo.finalizados).toBe(1)
+    expect(resumo.semPrevisao).toBe(0)
+    expect(resumo.fechadosComAtraso).toBe(0)
+  })
+
+  it('conta fechado com início futuro como futuro (início futuro vence fechamento)', () => {
+    const resumo = resumirPrazosExibicao(
+      [estagio({ dataFechamento: '2026-12-01', dataInicio: '2026-12-09' })],
+      HOJE,
+    )
+
+    expect(resumo.futuros).toBe(1)
+    expect(resumo.finalizados).toBe(0)
+    expect(resumo.fechadosComAtraso).toBe(0)
+  })
+
+  it('mede o atraso pela comparação de datas, sem depender do status', () => {
+    const noPrazo = resumirPrazosExibicao(
+      [estagio({ dataFechamento: '2026-12-01', dataPrevisaoEncerramento: '2026-12-01' })],
+      HOJE,
+    )
+    const comAtraso = resumirPrazosExibicao(
+      [estagio({ dataFechamento: '2026-12-02', dataPrevisaoEncerramento: '2026-12-01' })],
+      HOJE,
+    )
+
+    expect(noPrazo.fechadosComAtraso).toBe(0)
+    expect(comAtraso.fechadosComAtraso).toBe(1)
+  })
+
+  it('separa as categorias em andamento e soma exatamente o total', () => {
+    const resumo = resumirPrazosExibicao(
+      [
+        estagio({ dataPrevisaoEncerramento: '2026-12-07' }), // atrasado
+        estagio(), // no prazo (previsão padrão vigente)
+        estagio({ dataInicio: '2027-01-05', dataPrevisaoEncerramento: null }), // futuro
+        estagio({ dataPrevisaoEncerramento: null }), // em andamento sem previsão
+        estagio({ dataFechamento: '2026-12-10', dataPrevisaoEncerramento: '2026-12-01' }), // atraso
+      ],
+      HOJE,
+    )
+
+    expect(resumo).toMatchObject({
+      atrasados: 1,
+      fechadosComAtraso: 1,
+      finalizados: 1,
+      futuros: 1,
+      noPrazo: 1,
+      semPrevisao: 1,
+      total: 5,
+    })
+    expect(
+      resumo.atrasados + resumo.finalizados + resumo.futuros + resumo.noPrazo + resumo.semPrevisao,
+    ).toBe(resumo.total)
+  })
+})
+
 describe('catálogo de prazos', () => {
   it('tem rótulo para todas as categorias da ordem de exibição', () => {
     expect(PRAZO_ORDEM).toHaveLength(6)
@@ -128,9 +193,8 @@ describe('catálogo de prazos', () => {
     }
   })
 
-  it('expõe "Todos os prazos" mais uma opção por categoria, sem duplicatas', () => {
-    expect(PRAZO_FILTER_OPTIONS).toHaveLength(PRAZO_ORDEM.length + 1)
-    expect(PRAZO_FILTER_OPTIONS[0]).toEqual({ label: 'Todos os prazos', value: 'all' })
+  it('expõe uma opção por categoria, sem duplicatas ("todos" vem da FilterBar)', () => {
+    expect(PRAZO_FILTER_OPTIONS).toHaveLength(PRAZO_ORDEM.length)
 
     const valores = PRAZO_FILTER_OPTIONS.map((option) => option.value)
     expect(new Set(valores).size).toBe(valores.length)

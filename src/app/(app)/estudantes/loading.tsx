@@ -45,7 +45,7 @@ export default function StudentsLoading() {
           <Skeleton className="h-10 w-full rounded-lg" />
         </div>
 
-        {/* Situação filter (extraFilters) */}
+        {/* Situação filter */}
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center gap-1.5 px-1">
             <Skeleton className="size-3.5 shrink-0 rounded" />

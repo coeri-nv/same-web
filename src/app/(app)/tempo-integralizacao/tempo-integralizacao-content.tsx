@@ -111,18 +111,15 @@ export function TempoIntegralizacaoContent({
 
   const combinedError = error || calendariosError
 
-  // Opções do filtro-mestre curso (lista completa com a opção "Todos os cursos")
+  // Opções do filtro-mestre curso (lista completa, derivada dos vínculos)
   const courseOptions = useMemo(() => {
     const courseSet = new Set<string>()
     for (const row of flattenStudentVinculos(students)) {
       courseSet.add(row.vinculo.curso.nome)
     }
-    return [
-      { label: 'Todos os cursos', value: 'all' },
-      ...[...courseSet]
-        .sort((a, b) => a.localeCompare(b, 'pt-BR'))
-        .map((c) => ({ label: c, value: c })),
-    ]
+    return [...courseSet]
+      .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+      .map((c) => ({ label: c, value: c }))
   }, [students])
 
   const monitorData = useMemo(() => {
@@ -548,37 +545,37 @@ export function TempoIntegralizacaoContent({
         <FilterBar
           customFilters={[
             {
+              allLabel: 'Todos os cursos',
               icon: BookOpen,
               label: 'Curso',
               onChange: setCourseFilter,
               options: courseOptions,
-              placeholder: 'todos os cursos',
+              placeholder: 'Curso',
               value: courseFilter,
             },
             {
+              allLabel: 'Todas as situações',
               icon: UserCheck,
               label: 'Situação',
               onChange: setSituacaoFilter,
-              options: [{ label: 'Todas as situações', value: 'all' }, ...opcoesCascata.situacao],
+              options: opcoesCascata.situacao,
               placeholder: 'Situação',
               value: situacaoFilter,
             },
             {
+              allLabel: 'Todos os níveis',
               icon: Signal,
               label: 'Nível',
               onChange: setLevelFilter,
-              options: [
-                { label: 'Todos os níveis', value: 'all' },
-                ...opcoesCascata.nivel.map((opt) => ({
-                  label:
-                    opt.value === 'normal'
-                      ? 'Normal (Abaixo de 50%)'
-                      : opt.value === 'atencao'
-                        ? 'Atenção (Entre 50% e 75%)'
-                        : 'Crítico (Acima de 75%)',
-                  value: opt.value,
-                })),
-              ],
+              options: opcoesCascata.nivel.map((opt) => ({
+                label:
+                  opt.value === 'normal'
+                    ? 'Normal (Abaixo de 50%)'
+                    : opt.value === 'atencao'
+                      ? 'Atenção (Entre 50% e 75%)'
+                      : 'Crítico (Acima de 75%)',
+                value: opt.value,
+              })),
               placeholder: 'Nível',
               value: levelFilter,
             },

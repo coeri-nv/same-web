@@ -1,7 +1,6 @@
 'use client'
 
 import type { LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
 
 import { BookOpen, Calendar, RotateCcw, Search } from 'lucide-react'
 import { useMemo } from 'react'
@@ -19,6 +18,12 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { cn } from '@/lib/utils'
 
 interface CustomFilter {
+  /**
+   * Rótulo da opção "todos" (valor `all`) injetada automaticamente como
+   * primeiro item. Padrão: "Todos". Ignorado se `options` já trouxer uma
+   * opção com valor `all`.
+   */
+  allLabel?: string
   icon?: LucideIcon
   label?: string
   onChange: (value: string) => void
@@ -36,10 +41,6 @@ interface FilterBarProps {
     value: string
   }
   customFilters?: CustomFilter[]
-  /**
-   * Additional filter components to render after the default ones
-   */
-  extraFilters?: ReactNode
   /**
    * Whether any filter is active (shows clear button)
    */
@@ -72,7 +73,6 @@ export function FilterBar({
   className,
   courseFilter,
   customFilters,
-  extraFilters,
   hasActiveFilters,
   nameFilter,
   onClear,
@@ -212,6 +212,9 @@ export function FilterBar({
                 <SelectValue className="truncate" placeholder={filter.placeholder} />
               </SelectTrigger>
               <SelectContent>
+                {!filter.options.some((opt) => opt.value === 'all') && (
+                  <SelectItem value="all">{filter.allLabel ?? 'Todos'}</SelectItem>
+                )}
                 {filter.options.map((opt) => (
                   <SelectItem key={opt.value} value={opt.value}>
                     {opt.label}
@@ -222,9 +225,6 @@ export function FilterBar({
           </div>
         )
       })}
-
-      {/* Extra filters slot */}
-      {extraFilters}
 
       {/* Clear filters button */}
       {onClear && hasActiveFilters && (

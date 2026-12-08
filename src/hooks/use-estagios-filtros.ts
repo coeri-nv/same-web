@@ -107,9 +107,8 @@ export function useEstagiosFiltros({
   })
 
   // Opções do filtro-mestre curso (lista completa, derivada de todos os estágios).
-  // Sem o placeholder "Todos os cursos": a FilterBar já injeta esse item quando o
-  // filtro usa a prop courseFilter (mesma convenção de use-frequencias-filtros-comuns).
-  // Abas que passam o curso via customFilters precisam adicionar o placeholder manualmente.
+  // Sem a opção "Todos os cursos": a FilterBar injeta esse item automaticamente,
+  // tanto na prop courseFilter quanto nos customFilters (via `allLabel`).
   const cursoOptions = useMemo(() => {
     const cursoSet = new Set(estagios.map(identificadorCurso))
     return [...cursoSet]

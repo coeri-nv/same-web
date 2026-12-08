@@ -42,11 +42,11 @@ export const PRAZO_ORDEM: PrazoEstagio[] = [
 /**
  * Opções do filtro "Prazo" — o filtro compara o rótulo derivado de cada
  * estágio, por isso `value` repete o rótulo (mesma regra da cascata).
+ * A opção "todos" fica a cargo da FilterBar, via `allLabel`.
  */
-export const PRAZO_FILTER_OPTIONS: Array<{ label: string; value: string }> = [
-  { label: 'Todos os prazos', value: 'all' },
-  ...PRAZO_ORDEM.map((prazo) => ({ label: PRAZO_LABELS[prazo], value: PRAZO_LABELS[prazo] })),
-]
+export const PRAZO_FILTER_OPTIONS: Array<{ label: string; value: string }> = PRAZO_ORDEM.map(
+  (prazo) => ({ label: PRAZO_LABELS[prazo], value: PRAZO_LABELS[prazo] }),
+)
 
 /** Contagem por prazo de uma lista de estágios. */
 export function contarPorPrazo(
@@ -153,6 +153,72 @@ export function identificadorCurso(estagio: Estagio): string {
 export function mediaArredondada(valores: readonly number[]): null | number {
   if (valores.length === 0) return null
   return Math.round(valores.reduce((acc, v) => acc + v, 0) / valores.length)
+}
+
+/**
+ * Resumo de exibição dos prazos, usado pelos cards e pelo gráfico "Estágios por
+ * Prazo". As categorias somam o total (nenhum registro conta duas vezes) e
+ * diferem de `contarPorPrazo` em dois pontos, de propósito:
+ *
+ * - **início futuro vence fechamento**: um registro com início no futuro conta
+ *   como futuro mesmo que tenha `dataFechamento` (dado inconsistente do
+ *   relatório) — ele ainda não começou, então não pode estar concluído;
+ * - **fechados sem previsão entram em `finalizados`**, não em `semPrevisao`, que
+ *   fica só com os estágios em andamento;
+ * - **`fechadosComAtraso` compara as datas direto** (`dataFechamento`
+ *   posterior a `dataPrevisaoEncerramento`), e não o status de
+ *   `getPrazoEstagio`: assim a proporção é sempre "atrasados / fechados com
+ *   data de fechamento", inclusive para o registro inconsistentemente fechado
+ *   com início no futuro.
+ */
+export function resumirPrazosExibicao(estagios: readonly Estagio[], hoje = hojeISO()) {
+  const resumo = {
+    atrasados: 0,
+    fechadosComAtraso: 0,
+    finalizados: 0,
+    futuros: 0,
+    noPrazo: 0,
+    semPrevisao: 0,
+    total: estagios.length,
+  }
+
+  for (const estagio of estagios) {
+    const prazo = getPrazoEstagio(estagio, hoje)
+
+    // Início no futuro vem antes de fechamento: registro fechado com início
+    // futuro (data inconsistente do relatório) aparece como futuro.
+    if (prazo === 'futuro') {
+      resumo.futuros++
+      continue
+    }
+
+    if (estagio.dataFechamento) {
+      resumo.finalizados++
+      if (
+        estagio.dataPrevisaoEncerramento &&
+        estagio.dataFechamento > estagio.dataPrevisaoEncerramento
+      )
+        resumo.fechadosComAtraso++
+      continue
+    }
+
+    switch (prazo) {
+      case 'atrasado':
+        resumo.atrasados++
+        break
+      case 'no_prazo':
+        resumo.noPrazo++
+        break
+      case 'sem_previsao':
+        resumo.semPrevisao++
+        break
+      default:
+        // Inalcançável: sem `dataFechamento` não existe status finalizado.
+        resumo.finalizados++
+    }
+  }
+
+  return resumo
 }
 
 /**

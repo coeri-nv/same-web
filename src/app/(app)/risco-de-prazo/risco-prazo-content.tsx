@@ -525,10 +525,11 @@ export function RiscoPrazoContent({
           }}
           customFilters={[
             {
+              allLabel: 'Todas as situações',
               icon: UserCheck,
               label: 'Situação',
               onChange: setSituacaoFilter,
-              options: [{ label: 'Todas as situações', value: 'all' }, ...opcoesCascata.situacao],
+              options: opcoesCascata.situacao,
               placeholder: 'Situação',
               value: situacaoFilter,
             },

@@ -11,6 +11,7 @@ import {
   Clock,
   GraduationCap,
   ListChecks,
+  Tag,
 } from 'lucide-react'
 import { useMemo } from 'react'
 
@@ -83,15 +84,19 @@ export function EstagiosGeral({ estagios, onRefresh, refreshing }: EstagiosGeral
     let cargaComDados = 0
 
     for (const estagio of sortedEstagios) {
-      if (estagio.dataFechamento) finalizados++
+      const rotuloPrazo = getRotuloPrazo(estagio)
+
+      // Início no futuro vence fechamento: registro fechado com início futuro
+      // (data inconsistente) conta como futuro, não como finalizado — mesma
+      // regra do dashboard (ver `resumirPrazosExibicao`).
+      if (rotuloPrazo === 'Futuro') futuros++
+      else if (estagio.dataFechamento) finalizados++
       else emAndamento++
 
       if (estagio.tipo === 'Obrigatório') obrigatorios++
       else if (estagio.tipo === 'Não Obrigatório') naoObrigatorios++
 
-      const rotuloPrazo = getRotuloPrazo(estagio)
       if (rotuloPrazo === 'Atrasado') atrasados++
-      else if (rotuloPrazo === 'Futuro') futuros++
 
       if (estagio.cargaHoraria != null) {
         cargaTotal += estagio.cargaHoraria
@@ -315,7 +320,7 @@ export function EstagiosGeral({ estagios, onRefresh, refreshing }: EstagiosGeral
             description={`${formatPercent(stats.finalizados, stats.total)} dos estágios`}
             icon={CheckCircle2}
             title="Finalizados"
-            tooltip="Estágios com data de fechamento registrada"
+            tooltip="Estágios com data de fechamento registrada (exceto os de início futuro, que contam como Futuros)"
             value={stats.finalizados}
             variant="emerald"
           />
@@ -364,43 +369,48 @@ export function EstagiosGeral({ estagios, onRefresh, refreshing }: EstagiosGeral
         <FilterBar
           customFilters={[
             {
-              icon: GraduationCap,
+              allLabel: 'Todos os cursos',
+              icon: BookOpen,
               label: 'Curso',
               onChange: (v) => setCurso(v),
-              // customFilters não injeta o placeholder — vem explícito aqui
-              options: [{ label: 'Todos os cursos', value: 'all' }, ...cursoOptions],
-              placeholder: 'todos os cursos',
+              options: cursoOptions,
+              placeholder: 'Curso',
               value: curso,
             },
             {
+              allLabel: 'Todos os anos',
               icon: Calendar,
               label: 'Ano de início',
               onChange: (v) => setAno(v),
-              options: [{ label: 'Todos os anos', value: 'all' }, ...anoOptions],
-              placeholder: 'todos os anos',
+              options: anoOptions,
+              placeholder: 'Ano de início',
               value: ano,
             },
             {
+              allLabel: 'Todos os prazos',
               icon: CalendarClock,
               label: 'Prazo',
               onChange: (v) => setPrazo(v),
               options: PRAZO_FILTER_OPTIONS,
-              placeholder: 'todos os prazos',
+              placeholder: 'Prazo',
               value: prazo,
             },
             {
+              allLabel: 'Todas as situações',
               icon: Activity,
               label: 'Situação',
               onChange: (v) => setSituacao(v),
-              options: [{ label: 'Todas as situações', value: 'all' }, ...opcoesCascata.situacao],
-              placeholder: 'todas as situações',
+              options: opcoesCascata.situacao,
+              placeholder: 'Situação',
               value: situacao,
             },
             {
+              allLabel: 'Todos os tipos',
+              icon: Tag,
               label: 'Tipo',
               onChange: (v) => setTipo(v),
-              options: [{ label: 'Todos os tipos', value: 'all' }, ...opcoesCascata.tipo],
-              placeholder: 'todos os tipos',
+              options: opcoesCascata.tipo,
+              placeholder: 'Tipo',
               value: tipo,
             },
           ]}

@@ -1,6 +1,16 @@
 'use client'
 
-import { ArrowDown, ArrowUp, CalendarClock, CalendarDays, CheckCircle2, Layers } from 'lucide-react'
+import {
+  Activity,
+  ArrowDown,
+  ArrowUp,
+  Calendar,
+  CalendarClock,
+  CalendarDays,
+  CheckCircle2,
+  Layers,
+  Tag,
+} from 'lucide-react'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useMemo, useState } from 'react'
 
@@ -377,35 +387,40 @@ export function EstagiosPeriodo({ estagios, onRefresh, refreshing }: EstagiosPer
               ? []
               : [
                   {
-                    icon: CalendarDays,
-                    label: 'Ano',
+                    allLabel: 'Todos os anos',
+                    icon: Calendar,
+                    label: 'Ano de início',
                     onChange: (v: string) => void setAno(v),
-                    options: [{ label: 'Todos os anos', value: 'all' }, ...anoOptions],
-                    placeholder: 'todos os anos',
+                    options: anoOptions,
+                    placeholder: 'Ano de início',
                     value: ano,
                   },
                 ]),
             {
+              allLabel: 'Todos os prazos',
               icon: CalendarClock,
               label: 'Prazo',
               onChange: (v: string) => setPrazo(v),
               options: PRAZO_FILTER_OPTIONS,
-              placeholder: 'todos os prazos',
+              placeholder: 'Prazo',
               value: prazo,
             },
             {
-              icon: CheckCircle2,
+              allLabel: 'Todas as situações',
+              icon: Activity,
               label: 'Situação',
               onChange: (v) => setSituacao(v),
-              options: [{ label: 'Todas as situações', value: 'all' }, ...opcoesCascata.situacao],
-              placeholder: 'todas as situações',
+              options: opcoesCascata.situacao,
+              placeholder: 'Situação',
               value: situacao,
             },
             {
+              allLabel: 'Todos os tipos',
+              icon: Tag,
               label: 'Tipo',
               onChange: (v) => setTipo(v),
-              options: [{ label: 'Todos os tipos', value: 'all' }, ...opcoesCascata.tipo],
-              placeholder: 'todos os tipos',
+              options: opcoesCascata.tipo,
+              placeholder: 'Tipo',
               value: tipo,
             },
           ]}

@@ -425,11 +425,11 @@ export function ConcluintesContent({
           }}
           customFilters={[
             {
+              allLabel: 'Todas as faixas',
               icon: Percent,
               label: 'Integralização',
               onChange: setIntegralizacaoFilter,
               options: [
-                { label: 'Todas as faixas', value: 'all' },
                 { label: '≥ 75% de integralização', value: '75' },
                 { label: '≥ 80% de integralização', value: '80' },
                 { label: '≥ 85% de integralização', value: '85' },
@@ -441,10 +441,11 @@ export function ConcluintesContent({
               value: integralizacaoFilter,
             },
             {
+              allLabel: 'Todas as situações',
               icon: UserCheck,
               label: 'Situação',
               onChange: setSituacaoFilter,
-              options: [{ label: 'Todas as situações', value: 'all' }, ...opcoesCascata.situacao],
+              options: opcoesCascata.situacao,
               placeholder: 'Situação',
               value: situacaoFilter,
             },
@@ -452,13 +453,10 @@ export function ConcluintesContent({
               icon: FileText,
               label: 'TCC',
               onChange: setTccFilter,
-              options: [
-                { label: 'Todos', value: 'all' },
-                ...opcoesCascata.tcc.map((opt) => ({
-                  label: opt.value,
-                  value: opt.value,
-                })),
-              ],
+              options: opcoesCascata.tcc.map((opt) => ({
+                label: opt.value,
+                value: opt.value,
+              })),
               placeholder: 'TCC',
               value: tccFilter,
             },
@@ -466,13 +464,10 @@ export function ConcluintesContent({
               icon: Briefcase,
               label: 'Estágio',
               onChange: setEstagioFilter,
-              options: [
-                { label: 'Todos', value: 'all' },
-                ...opcoesCascata.estagio.map((opt) => ({
-                  label: opt.value,
-                  value: opt.value,
-                })),
-              ],
+              options: opcoesCascata.estagio.map((opt) => ({
+                label: opt.value,
+                value: opt.value,
+              })),
               placeholder: 'Estágio',
               value: estagioFilter,
             },
@@ -480,13 +475,10 @@ export function ConcluintesContent({
               icon: Sparkles,
               label: 'Ativ. Complementar',
               onChange: setAtividadeFilter,
-              options: [
-                { label: 'Todos', value: 'all' },
-                ...opcoesCascata.atividade.map((opt) => ({
-                  label: opt.value,
-                  value: opt.value,
-                })),
-              ],
+              options: opcoesCascata.atividade.map((opt) => ({
+                label: opt.value,
+                value: opt.value,
+              })),
               placeholder: 'Ativ. Complementar',
               value: atividadeFilter,
             },

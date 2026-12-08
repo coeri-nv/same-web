@@ -7,12 +7,11 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import type { ApiEstagioDTO as Estagio } from '@/types/api'
 
 import { EmptyState } from '@/components/ui/empty-state'
-import { contarPorPrazo, PRAZO_LABELS, PRAZO_ORDEM } from '@/lib/estagios'
+import { resumirPrazosExibicao } from '@/lib/estagios'
 
-const PRAZO_COLORS: Record<string, string> = {
+const GRUPO_COLORS: Record<string, string> = {
   Atrasado: '#ef4444',
-  'Finalizado com atraso': '#f97316',
-  'Finalizado no prazo': '#14b8a6',
+  Finalizado: '#14b8a6',
   Futuro: '#3b82f6',
   'No prazo': '#22c55e',
   'Sem previsão': '#94a3b8',
@@ -23,8 +22,9 @@ interface EstagiosPrazoProps {
 }
 
 /**
- * Donut do status de prazo dos estágios: atrasados, finalizados com atraso,
- * sem previsão, no prazo, finalizados no prazo e futuros.
+ * Donut do status de prazo dos estágios, com as mesmas categorias dos cards
+ * (ver `resumirPrazosExibicao`): atrasados, finalizados (todo estágio com data
+ * de fechamento), sem previsão (só em andamento), no prazo e futuros.
  */
 export function EstagiosPrazo({ estagios }: EstagiosPrazoProps) {
   const [mounted, setMounted] = useState(false)
@@ -35,12 +35,16 @@ export function EstagiosPrazo({ estagios }: EstagiosPrazoProps) {
   }, [])
 
   const data = useMemo(() => {
-    const contagem = contarPorPrazo(estagios)
-    return PRAZO_ORDEM.map((prazo) => ({
-      color: PRAZO_COLORS[PRAZO_LABELS[prazo]] ?? '#6b7280',
-      name: PRAZO_LABELS[prazo],
-      value: contagem[prazo],
-    })).filter((item) => item.value > 0)
+    const resumo = resumirPrazosExibicao(estagios)
+    // Ordem fixa das fatias: o que exige atenção primeiro. Categorias zeradas
+    // não aparecem no donut nem na legenda.
+    return [
+      { color: GRUPO_COLORS.Atrasado, name: 'Atrasado', value: resumo.atrasados },
+      { color: GRUPO_COLORS.Finalizado, name: 'Finalizado', value: resumo.finalizados },
+      { color: GRUPO_COLORS['Sem previsão'], name: 'Sem previsão', value: resumo.semPrevisao },
+      { color: GRUPO_COLORS['No prazo'], name: 'No prazo', value: resumo.noPrazo },
+      { color: GRUPO_COLORS.Futuro, name: 'Futuro', value: resumo.futuros },
+    ].filter((item) => item.value > 0)
   }, [estagios])
 
   if (!mounted) {

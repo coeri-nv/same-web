@@ -29,15 +29,7 @@ import { FadeIn } from '@/components/ui/fade-in'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { ImportEmptyState } from '@/components/ui/import-empty-state'
 import { PageHeader } from '@/components/ui/page-header'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { StatsCard } from '@/components/ui/stats-card'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { ViewStudentButton } from '@/components/ui/view-student-button'
 import { useApiStudents } from '@/hooks/use-api-students'
 import { useExport } from '@/hooks/use-export'
@@ -126,12 +118,9 @@ export function StudentsContent({ initialError, students: initialStudents }: Stu
   // Opções do filtro-mestre curso (lista completa, derivada de todas as matrículas)
   const cursoOptions = useMemo(() => {
     const cursoSet = new Set(allRows.map((row) => row.matricula.curso.nome))
-    return [
-      { label: 'Todos os cursos', value: 'all' },
-      ...[...cursoSet]
-        .sort((a, b) => a.localeCompare(b, 'pt-BR'))
-        .map((c) => ({ label: c, value: c })),
-    ]
+    return [...cursoSet]
+      .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+      .map((c) => ({ label: c, value: c }))
   }, [allRows])
 
   /** Aplica os filtros do usuário às linhas (uma por matrícula) */
@@ -412,46 +401,24 @@ export function StudentsContent({ initialError, students: initialStudents }: Stu
         <FilterBar
           customFilters={[
             {
+              allLabel: 'Todos os cursos',
               icon: BookOpen,
               label: 'Curso',
               onChange: (v) => setCurso(v),
               options: cursoOptions,
-              placeholder: 'todos os cursos',
+              placeholder: 'Curso',
               value: curso,
             },
+            {
+              allLabel: 'Todas as situações',
+              icon: UserCheck,
+              label: 'Situação',
+              onChange: (v) => setSituacao(v),
+              options: opcoesCascata.situacao,
+              placeholder: 'Situação',
+              value: situacao,
+            },
           ]}
-          extraFilters={
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center gap-1.5 px-1">
-                <UserCheck className="text-foreground/60 size-3.5 shrink-0" />
-                <TooltipProvider delayDuration={300}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="text-foreground/70 text-xs font-semibold tracking-wider uppercase">
-                        Situação
-                      </span>
-                    </TooltipTrigger>
-                    <TooltipContent className="text-xs" side="top">
-                      Filtrar por situação da matrícula (Em curso, Trancado, Integralizado, etc.)
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              </div>
-              <Select onValueChange={(v) => setSituacao(v)} value={situacao}>
-                <SelectTrigger className="h-10 w-full max-w-full min-w-0">
-                  <SelectValue className="truncate" placeholder="Situação" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todas as situações</SelectItem>
-                  {opcoesCascata.situacao.map((opt) => (
-                    <SelectItem className="truncate" key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          }
           hasActiveFilters={
             nome !== '' || curso !== 'all' || periodo !== 'all' || situacao !== 'all'
           }
