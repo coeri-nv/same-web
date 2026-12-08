@@ -46,7 +46,6 @@ beforeEach(() => {
 // =========================================================================
 describe('resetSistemaAction', () => {
   const data = {
-    totalCursos: 12,
     totalEstagios: 200,
     totalEstudantes: 30,
     totalFrequencias: 90,

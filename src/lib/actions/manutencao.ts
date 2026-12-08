@@ -14,7 +14,6 @@ import { type ActionResult, createCatchErrorResult, createErrorResult } from './
 export type ManutencaoFeedback = SistemaManutencaoFeedback
 
 export interface SistemaManutencaoData {
-  totalCursos: number
   totalEstagios: number
   totalEstudantes: number
   totalFrequencias: number
@@ -34,7 +33,7 @@ export interface SistemaManutencaoFeedback extends SistemaManutencaoData {
 /**
  * Server Action that performs a full system reset via the backend API.
  * Apaga todos os dados operacionais em uma única transação no backend;
- * calendários, usuários, sessões e convites são preservados.
+ * cursos, calendários, usuários, sessões e convites são preservados.
  */
 export async function resetSistemaAction(): Promise<ActionResult<SistemaManutencaoData>> {
   try {

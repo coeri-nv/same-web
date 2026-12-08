@@ -96,7 +96,7 @@ export function ManutencaoContent() {
       if (result.success) {
         setFeedback({
           message:
-            'Reset completo executado. Frequências, estágios, matrículas, estudantes e cursos foram apagados. Calendários, usuários, sessões e convites foram preservados.',
+            'Reset completo executado. Frequências, estágios, matrículas e estudantes foram apagados. Cursos, calendários, usuários, sessões e convites foram preservados.',
           type: 'sistema',
           ...result.data,
         })
@@ -129,7 +129,7 @@ export function ManutencaoContent() {
         {/* Lista de ações, da menos crítica para a mais crítica */}
         <div className="space-y-4">
           <DangerRow
-            description="Apaga TODO o sistema — frequências, estágios, matrículas, estudantes e cursos — em uma única transação. Calendários, usuários, sessões e convites são preservados."
+            description="Apaga todos os dados operacionais — frequências, estágios, matrículas e estudantes — em uma única transação. Cursos, calendários, usuários, sessões e convites são preservados."
             icon={AlertTriangle}
             label="Resetar Sistema Completo"
             loading={loadingId === 'sistema'}

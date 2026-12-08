@@ -1,6 +1,6 @@
 'use client'
 
-import { BookOpen, CalendarRange, Database, Hash, X } from 'lucide-react'
+import { CalendarRange, Database, Hash, X } from 'lucide-react'
 
 import type { ManutencaoFeedback } from '@/lib/actions/manutencao'
 
@@ -73,7 +73,6 @@ export function ManutencaoFeedbackDialog({ data, onClose }: ManutencaoFeedbackDi
               value={data.totalFrequencias}
             />
             <StatCard icon={Database} label="Estágios apagados" value={data.totalEstagios} />
-            <StatCard icon={BookOpen} label="Cursos apagados" value={data.totalCursos} />
           </div>
 
           {/* Message from API */}
