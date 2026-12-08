@@ -1,6 +1,6 @@
 'use client'
 
-import { AlertTriangle, BookOpen, CalendarRange, Loader2, Trash2 } from 'lucide-react'
+import { AlertTriangle, Loader2, Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 
@@ -20,14 +20,8 @@ import {
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { FadeIn } from '@/components/ui/fade-in'
-import { Input } from '@/components/ui/input'
 import { PageHeader } from '@/components/ui/page-header'
-import {
-  deleteAllCalendariosAction,
-  deleteAllCursosAction,
-  type ManutencaoFeedback,
-  resetSistemaAction,
-} from '@/lib/actions/manutencao'
+import { type ManutencaoFeedback, resetSistemaAction } from '@/lib/actions/manutencao'
 import { handleApiError } from '@/lib/toast-errors'
 
 // ---------------------------------------------------------------------------
@@ -76,19 +70,11 @@ const RISK_CONFIG = {
 } as const
 
 interface DangerRowProps {
-  /**
-   * Quando definido, exige digitar esta palavra no dialog (ex.: "CONFIRMAR").
-   * Combinável com `requirePassword`.
-   */
-  confirmWord?: string
   description: string
   icon: React.ComponentType<{ className?: string }>
   label: string
   loading?: boolean
-  /** `senha` é a senha digitada quando `requirePassword` está ativo (senão ''). */
-  onConfirm: (senha: string) => void
-  /** Quando true, exige a senha do admin logado no dialog (reset do sistema). */
-  requirePassword?: boolean
+  onConfirm: () => void
   risk: RiskLevel
   /** Texto do botão que abre a confirmação. */
   triggerLabel: string
@@ -103,56 +89,14 @@ export function ManutencaoContent() {
   const [loadingId, setLoadingId] = useState<null | string>(null)
   const [feedback, setFeedback] = useState<ManutencaoFeedback | null>(null)
 
-  async function handleDeleteCursos() {
-    setLoadingId('cursos')
-    try {
-      const result = await deleteAllCursosAction()
-      if (result.success) {
-        setFeedback({
-          message: 'Cursos sem matrículas deletados com sucesso.',
-          type: 'cursos',
-          ...result.data,
-        })
-        router.refresh()
-      } else {
-        handleApiError(result.error, {
-          fallbackMessage: result.errorMessage ?? 'Erro ao apagar cursos',
-        })
-      }
-    } finally {
-      setLoadingId(null)
-    }
-  }
-
-  async function handleDeleteCalendarios() {
-    setLoadingId('calendarios')
-    try {
-      const result = await deleteAllCalendariosAction()
-      if (result.success) {
-        setFeedback({
-          message: 'Semestres do calendário acadêmico deletados com sucesso.',
-          type: 'calendarios',
-          ...result.data,
-        })
-        router.refresh()
-      } else {
-        handleApiError(result.error, {
-          fallbackMessage: result.errorMessage ?? 'Erro ao apagar calendários',
-        })
-      }
-    } finally {
-      setLoadingId(null)
-    }
-  }
-
-  async function handleResetSistema(senha: string) {
+  async function handleResetSistema() {
     setLoadingId('sistema')
     try {
-      const result = await resetSistemaAction(senha)
+      const result = await resetSistemaAction()
       if (result.success) {
         setFeedback({
           message:
-            'Reset completo executado. Frequências, estágios, matrículas, estudantes, cursos e calendários foram apagados. Usuários, sessões e convites foram preservados.',
+            'Reset completo executado. Frequências, estágios, matrículas, estudantes e cursos foram apagados. Calendários, usuários, sessões e convites foram preservados.',
           type: 'sistema',
           ...result.data,
         })
@@ -185,30 +129,11 @@ export function ManutencaoContent() {
         {/* Lista de ações, da menos crítica para a mais crítica */}
         <div className="space-y-4">
           <DangerRow
-            description="Remove apenas cursos sem alunos vinculados. Cursos com matrículas ativas não serão apagados."
-            icon={BookOpen}
-            label="Apagar Todos os Cursos"
-            loading={loadingId === 'cursos'}
-            onConfirm={handleDeleteCursos}
-            risk="moderado"
-            triggerLabel="Apagar Cursos"
-          />
-          <DangerRow
-            description="Remove todos os semestres do calendário acadêmico."
-            icon={CalendarRange}
-            label="Apagar Todos os Calendários"
-            loading={loadingId === 'calendarios'}
-            onConfirm={handleDeleteCalendarios}
-            risk="alto"
-            triggerLabel="Apagar Calendários"
-          />
-          <DangerRow
-            description="Apaga TODO o sistema — frequências, estágios, matrículas, estudantes, cursos e calendários — em uma única transação. Usuários, sessões e convites são preservados. Confirma com a senha do admin logado."
+            description="Apaga TODO o sistema — frequências, estágios, matrículas, estudantes e cursos — em uma única transação. Calendários, usuários, sessões e convites são preservados."
             icon={AlertTriangle}
             label="Resetar Sistema Completo"
             loading={loadingId === 'sistema'}
             onConfirm={handleResetSistema}
-            requirePassword
             risk="extremo"
             triggerLabel="Resetar Sistema"
           />
@@ -225,44 +150,33 @@ export function ManutencaoContent() {
 // ---------------------------------------------------------------------------
 
 function DangerRow({
-  confirmWord,
   description,
   icon: Icon,
   label,
   loading,
   onConfirm,
-  requirePassword = false,
   risk,
   triggerLabel,
 }: DangerRowProps) {
   const styles = RISK_CONFIG[risk]
-  const [confirmText, setConfirmText] = useState('')
-  const [senha, setSenha] = useState('')
   const [open, setOpen] = useState(false)
   const confirmedRef = useRef(false)
-
-  const podeConfirmar =
-    (!confirmWord || confirmText === confirmWord) && (!requirePassword || senha.length > 0)
 
   // Close dialog when loading finishes after a confirm action
   useEffect(() => {
     if (!loading && confirmedRef.current) {
       confirmedRef.current = false
-      setConfirmText('')
-      setSenha('')
       setOpen(false)
     }
   }, [loading])
 
   const handleConfirm = () => {
-    if (!podeConfirmar || loading) return
+    if (loading) return
     confirmedRef.current = true
-    onConfirm(senha)
+    onConfirm()
   }
 
   const handleCancel = () => {
-    setConfirmText('')
-    setSenha('')
     setOpen(false)
   }
 
@@ -316,58 +230,12 @@ function DangerRow({
                 <AlertDialogDescription>{description}</AlertDialogDescription>
               </AlertDialogHeader>
 
-              {confirmWord && (
-                <div className="space-y-2">
-                  <p className="text-destructive text-xs font-semibold">
-                    Digite <span className="font-mono tracking-widest">{confirmWord}</span> para
-                    prosseguir:
-                  </p>
-                  <Input
-                    className="font-mono tracking-widest"
-                    disabled={loading}
-                    onChange={(e) => setConfirmText(e.target.value)}
-                    placeholder={confirmWord}
-                    value={confirmText}
-                  />
-                </div>
-              )}
-
-              {requirePassword && (
-                <div className="space-y-2">
-                  <p className="text-destructive text-xs font-semibold">
-                    Senha do admin logado para confirmar:
-                  </p>
-                  {/* Username oculto para o gerenciador de senhas: sem campo
-                      de username próximo, o Chrome elege o primeiro campo de
-                      texto livre da página (a barra de busca) como destino
-                      do e-mail salvo. sr-only: invisível, fora da tabulação. */}
-                  <input
-                    aria-hidden="true"
-                    autoComplete="username"
-                    className="sr-only"
-                    tabIndex={-1}
-                    type="text"
-                  />
-                  <Input
-                    // Confirmação da senha ATUAL do admin: current-password
-                    // em vez de new-password (ver profile-content.tsx).
-                    autoComplete="current-password"
-                    className="font-mono"
-                    disabled={loading}
-                    onChange={(e) => setSenha(e.target.value)}
-                    placeholder="Senha do admin"
-                    type="password"
-                    value={senha}
-                  />
-                </div>
-              )}
-
               <AlertDialogFooter>
                 <AlertDialogCancel disabled={loading} onClick={handleCancel} size="sm">
                   Cancelar
                 </AlertDialogCancel>
                 <Button
-                  disabled={!podeConfirmar || loading}
+                  disabled={loading}
                   onClick={handleConfirm}
                   size="sm"
                   type="button"
