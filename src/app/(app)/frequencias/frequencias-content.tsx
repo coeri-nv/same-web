@@ -11,12 +11,12 @@ import type {
   ApiEstudanteDTO as Student,
 } from '@/types/api'
 
+import { FrequenciasClasses } from '@/components/frequencias/frequencias-classes'
 import { FrequenciasDisciplinas } from '@/components/frequencias/frequencias-disciplinas'
 import { FrequenciasFaixas } from '@/components/frequencias/frequencias-faixas'
 import { FrequenciasGeral } from '@/components/frequencias/frequencias-geral'
 import { FrequenciasProfessores } from '@/components/frequencias/frequencias-professores'
 import { FrequenciasRanking } from '@/components/frequencias/frequencias-ranking'
-import { FrequenciasTurmas } from '@/components/frequencias/frequencias-turmas'
 import { ErrorBanner } from '@/components/ui/error-banner'
 import { FadeIn } from '@/components/ui/fade-in'
 import { PageHeader } from '@/components/ui/page-header'
@@ -24,7 +24,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useApiFrequencias } from '@/hooks/use-api-frequencias'
 import { handleApiError } from '@/lib/toast-errors'
 
-const TABS = ['disciplinas', 'faixas', 'geral', 'professores', 'ranking', 'turmas'] as const
+const TABS = ['disciplinas', 'faixas', 'geral', 'professores', 'ranking', 'classes'] as const
 
 interface FrequenciasContentProps {
   cursos: Curso[]
@@ -38,18 +38,18 @@ type TabFrequencias = (typeof TABS)[number]
 
 /** Descrição curta exibida no topo de cada aba. */
 const TAB_DESCRIPTIONS: Record<TabFrequencias, string> = {
+  classes:
+    'Mostra as faltas por classe, para comparar como cada classe está e ver em quais há mais alunos acima do limite de faltas.',
   disciplinas:
     'Mostra as faltas por disciplina: quantos alunos foram acompanhados em cada uma, quantos registros existem e em quais disciplinas há mais alunos reprovados por falta.',
   faixas:
     'Separa os alunos em grupos conforme o quanto faltaram, de poucas faltas até a reprovação por frequência. Ajuda a ver quantos alunos estão em cada situação e quem são eles.',
   geral:
-    'Reúne todas as frequências em uma única tabela. No topo você vê o resumo geral e pode filtrar por aluno, disciplina, turma, professor ou situação para encontrar um caso específico.',
+    'Reúne todas as frequências em uma única tabela. No topo você vê o resumo geral e pode filtrar por aluno, disciplina, classe, professor ou situação para encontrar um caso específico.',
   professores:
     'Mostra as faltas por professor: quantas disciplinas cada um acompanha, quantos registros de frequência existem e em quais disciplinas há mais reprovações por falta.',
   ranking:
     'Coloca os alunos em ordem de quem tem mais faltas, mostrando o percentual de faltas de cada um. Serve para identificar rapidamente os casos que precisam de atenção.',
-  turmas:
-    'Mostra as faltas por turma, para comparar como cada turma está e ver em quais há mais alunos acima do limite de faltas.',
 }
 
 export function FrequenciasContent({
@@ -88,7 +88,7 @@ export function FrequenciasContent({
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Acompanhamento de frequências dos estudantes por disciplina, turma e professor"
+        description="Acompanhamento de frequências dos estudantes por disciplina, classe e professor"
         title="Frequências"
       />
 
@@ -120,9 +120,9 @@ export function FrequenciasContent({
               <BookOpen className="size-3.5" />
               Disciplinas
             </TabsTrigger>
-            <TabsTrigger value="turmas">
+            <TabsTrigger value="classes">
               <Users className="size-3.5" />
-              Turmas
+              Classes
             </TabsTrigger>
             <TabsTrigger value="professores">
               <GraduationCap className="size-3.5" />
@@ -180,9 +180,9 @@ export function FrequenciasContent({
             </FadeIn>
           </TabsContent>
 
-          <TabsContent className="mt-0" value="turmas">
+          <TabsContent className="mt-0" value="classes">
             <FadeIn delay={60} direction="up" duration={300}>
-              <FrequenciasTurmas
+              <FrequenciasClasses
                 cursos={cursos}
                 frequencias={frequencias}
                 onRefresh={refetch}

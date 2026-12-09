@@ -31,7 +31,7 @@
 | **📊 Dashboard**               | Indicadores gerais, cards de estatísticas e gráficos                               | `/dashboard`                    |
 | **👤 Estudantes**              | Listagem, perfil com integralização, situação e histórico                          | `/estudantes` `/estudantes/:id` |
 | **📚 Cursos**                  | Cadastro de cursos com prazos de integralização                                    | `/cursos`                       |
-| **📊 Frequências**             | Análises com filtros em cascata, ranking, turmas, professores e UC                 | `/frequencias`                  |
+| **📊 Frequências**             | Análises com filtros em cascata, ranking, classes, professores e UC                | `/frequencias`                  |
 | **🎓 Estágios**                | Análises de relatórios de estágio: geral, cursos, prazos, orientadores e convênios | `/estagios`                     |
 | **📅 Calendários**             | Períodos letivos com datas de início/fim por semestre                              | `/calendarios`                  |
 | **📥 Importações**             | Importação em lote de matrículas, frequências e estágios via `.xlsx` com progresso | `/importacoes`                  |

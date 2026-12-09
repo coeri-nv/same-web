@@ -104,21 +104,21 @@ export type CampoDistintoPorCurso = 'classe' | 'professor' | 'unidadeCurricular'
  * cascata. O valor `'all'` representa "sem filtro" para cada campo.
  */
 export type FrequenciasFiltrosCascataInput = {
+  classe: string
   curso: string
   disciplina: string
   periodo: string
   professor: string
   situacao: string
-  turma: string
 }
 
 /** Conjuntos de valores válidos para cada filtro (exceto curso) sob a combinação atual. */
 export type FrequenciasFiltrosCascataOptions = {
+  classe: Set<string>
   disciplina: Set<string>
   periodo: Set<string>
   professor: Set<string>
   situacao: Set<string>
-  turma: Set<string>
 }
 
 /**
@@ -132,7 +132,7 @@ export function countReprovadoPorFalta(frequencias: ReadonlyArray<ApiFrequenciaD
 
 /**
  * Conta disciplinas reprovadas por frequência agrupadas por uma chave
- * (ex.: turma, professor, disciplina), usando a mesma regra de reprovação.
+ * (ex.: classe, professor, disciplina), usando a mesma regra de reprovação.
  *
  * @returns Mapa chave → quantidade de disciplinas reprovadas por frequência naquele grupo.
  */
@@ -150,6 +150,14 @@ export function countReprovadoPorFaltaPorChave<K extends string>(
   return map
 }
 
+/** Classes distintas de um curso. */
+export function getClassesPorCurso(
+  frequencias: ReadonlyArray<ApiFrequenciaDTO>,
+  cursoId: string,
+): Set<string> {
+  return getValoresDistintosPorCurso(frequencias, cursoId, 'classe')
+}
+
 /** Disciplinas (unidades curriculares) distintas de um curso. */
 export function getDisciplinasPorCurso(
   frequencias: ReadonlyArray<ApiFrequenciaDTO>,
@@ -161,7 +169,7 @@ export function getDisciplinasPorCurso(
 /**
  * Campos da página de Frequências para o núcleo genérico de cascata. A ordem
  * define a precedência de descarte na sanitização: o curso é o filtro-mestre
- * (imutável) e os demais seguem período → disciplina → turma → professor →
+ * (imutável) e os demais seguem período → disciplina → classe → professor →
  * situação. O período de entrada é resolvido via `getPeriodo(matriculaId)`, pois
  * não faz parte do contrato da frequência.
  */
@@ -172,8 +180,8 @@ export function getFrequenciasCascataCampos(
     { getValue: (f) => f.cursoId, key: 'curso' },
     { getValue: (f) => getPeriodo(f.matriculaId), key: 'periodo' },
     { getValue: (f) => f.unidadeCurricular, key: 'disciplina' },
-    // `classe` é null-ável no contrato — null não entra nas opções de turma
-    { getValue: (f) => f.classe, key: 'turma' },
+    // `classe` é null-ável no contrato — null não entra nas opções de classe
+    { getValue: (f) => f.classe, key: 'classe' },
     { getValue: (f) => f.professor, key: 'professor' },
     { getValue: (f) => f.situacaoUC, key: 'situacao' },
   ]
@@ -200,11 +208,11 @@ export function getFrequenciasFiltrosCascata(
     filtros,
   )
   return {
+    classe: opcoes.classe,
     disciplina: opcoes.disciplina,
     periodo: opcoes.periodo,
     professor: opcoes.professor,
     situacao: opcoes.situacao,
-    turma: opcoes.turma,
   }
 }
 
@@ -223,14 +231,6 @@ export function getSituacoesUC(frequencias: ReadonlyArray<ApiFrequenciaDTO>): Se
     set.add(f.situacaoUC)
   }
   return set
-}
-
-/** Turmas (classes) distintas de um curso. */
-export function getTurmasPorCurso(
-  frequencias: ReadonlyArray<ApiFrequenciaDTO>,
-  cursoId: string,
-): Set<string> {
-  return getValoresDistintosPorCurso(frequencias, cursoId, 'classe')
 }
 
 /**
@@ -300,11 +300,11 @@ export function sanitizeFrequenciasFiltrosCascata(
     ['curso'],
   )
   return {
+    classe: sanitizados.classe ?? 'all',
     curso: sanitizados.curso ?? 'all',
     disciplina: sanitizados.disciplina ?? 'all',
     periodo: sanitizados.periodo ?? 'all',
     professor: sanitizados.professor ?? 'all',
     situacao: sanitizados.situacao ?? 'all',
-    turma: sanitizados.turma ?? 'all',
   }
 }

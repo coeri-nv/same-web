@@ -13,14 +13,15 @@ interface FilterOption {
 }
 
 interface FrequenciasFiltrosCascataResult {
+  classeOptions: FilterOption[]
   disciplinaOptions: FilterOption[]
   periodoOptions: FilterOption[]
   professorOptions: FilterOption[]
   situacaoOptions: FilterOption[]
-  turmaOptions: FilterOption[]
 }
 
 interface UseFrequenciasFiltrosCascataOptions {
+  classe?: string
   /** Curso selecionado — filtro-mestre, sempre aplicado e nunca restringido. */
   curso: string
   disciplina?: string
@@ -32,38 +33,37 @@ interface UseFrequenciasFiltrosCascataOptions {
   matriculaPeriodMap: Map<string, string>
   periodo?: string
   professor?: string
+  setClasse?: (value: string) => void
   /** Setters opcionais: campos sem setter não participam da sanitização. */
   setDisciplina?: (value: string) => void
   setPeriodo?: (value: string) => void
   setProfessor?: (value: string) => void
   setSituacao?: (value: string) => void
-  setTurma?: (value: string) => void
   situacao?: string
-  turma?: string
 }
 
 /**
  * Hook dos filtros em cascata da página de Frequências — wrapper fino sobre o
  * hook genérico `useFiltrosCascata` com os campos específicos de frequência
- * (curso-mestre, período via matrícula, disciplina, turma, professor, situação).
+ * (curso-mestre, período via matrícula, disciplina, classe, professor, situação).
  *
  * Períodos são ordenados em ordem decrescente (ex.: 2024.1 antes de 2023.2) e
  * os demais campos em ordem alfabética, de forma consistente entre as abas.
  */
 export function useFrequenciasFiltrosCascata({
+  classe = 'all',
   curso,
   disciplina = 'all',
   frequencias,
   matriculaPeriodMap,
   periodo = 'all',
   professor = 'all',
+  setClasse,
   setDisciplina,
   setPeriodo,
   setProfessor,
   setSituacao,
-  setTurma,
   situacao = 'all',
-  turma = 'all',
 }: UseFrequenciasFiltrosCascataOptions): FrequenciasFiltrosCascataResult {
   const getPeriodo = useCallback(
     (matriculaId: string) => matriculaPeriodMap.get(matriculaId),
@@ -73,19 +73,19 @@ export function useFrequenciasFiltrosCascata({
   const campos = useMemo(() => getFrequenciasCascataCampos(getPeriodo), [getPeriodo])
 
   const filtros = useMemo(
-    () => ({ curso, disciplina, periodo, professor, situacao, turma }),
-    [curso, disciplina, periodo, professor, situacao, turma],
+    () => ({ classe, curso, disciplina, periodo, professor, situacao }),
+    [curso, disciplina, periodo, professor, situacao, classe],
   )
 
   const setters = useMemo(
     () => ({
+      classe: setClasse,
       disciplina: setDisciplina,
       periodo: setPeriodo,
       professor: setProfessor,
       situacao: setSituacao,
-      turma: setTurma,
     }),
-    [setDisciplina, setPeriodo, setProfessor, setSituacao, setTurma],
+    [setDisciplina, setPeriodo, setProfessor, setSituacao, setClasse],
   )
 
   const opcoes = useFiltrosCascata({
@@ -98,10 +98,10 @@ export function useFrequenciasFiltrosCascata({
   })
 
   return {
+    classeOptions: opcoes.classe,
     disciplinaOptions: opcoes.disciplina,
     periodoOptions: opcoes.periodo,
     professorOptions: opcoes.professor,
     situacaoOptions: opcoes.situacao,
-    turmaOptions: opcoes.turma,
   }
 }

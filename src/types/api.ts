@@ -93,7 +93,7 @@ export interface ApiEstudanteDTO {
 
 export interface ApiFrequenciaDTO {
   aulasPeriodo: number
-  /** Nullable conforme o contrato da API — turma pode não existir */
+  /** Nullable conforme o contrato da API — classe pode não existir */
   classe: null | string
   createdAt: string
   cursoId: string

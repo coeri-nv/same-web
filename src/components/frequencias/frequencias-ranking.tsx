@@ -171,8 +171,8 @@ export function FrequenciasRanking({
       ),
       className: 'hidden sm:table-cell',
       exportAccessor: (row) => row.registro.classe,
-      header: 'Turma',
-      tooltip: 'Turma/classe da disciplina',
+      header: 'Classe',
+      tooltip: 'Classe da disciplina',
     },
     {
       accessorKey: 'registro.professor',

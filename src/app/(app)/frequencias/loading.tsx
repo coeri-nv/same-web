@@ -35,7 +35,7 @@ export default function FrequenciasLoading() {
         ))}
       </div>
 
-      {/* Filters Skeleton — nome + curso + disciplina + turma + professor + situação + período */}
+      {/* Filters Skeleton — nome + curso + disciplina + classe + professor + situação + período */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {/* Nome filter */}
         <div className="flex flex-col gap-1.5">
@@ -64,7 +64,7 @@ export default function FrequenciasLoading() {
           <Skeleton className="h-10 w-full rounded-lg" />
         </div>
 
-        {/* Turma filter */}
+        {/* Classe filter */}
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center gap-1.5 px-1">
             <Skeleton className="size-3.5 shrink-0 rounded" />

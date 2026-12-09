@@ -59,12 +59,12 @@ const matriculaPeriodMap = new Map([
 ])
 
 const all: FrequenciasFiltrosCascataInput = {
+  classe: 'all',
   curso: 'all',
   disciplina: 'all',
   periodo: 'all',
   professor: 'all',
   situacao: 'all',
-  turma: 'all',
 }
 
 function useHarness(initial: FrequenciasFiltrosCascataInput) {
@@ -73,25 +73,25 @@ function useHarness(initial: FrequenciasFiltrosCascataInput) {
   const [periodo, setPeriodo] = useState(initial.periodo)
   const [professor, setProfessor] = useState(initial.professor)
   const [situacao, setSituacao] = useState(initial.situacao)
-  const [turma, setTurma] = useState(initial.turma)
+  const [classe, setClasse] = useState(initial.classe)
 
   const result = useFrequenciasFiltrosCascata({
+    classe,
     curso,
     disciplina,
     frequencias,
     matriculaPeriodMap,
     periodo,
     professor,
+    setClasse,
     setDisciplina,
     setPeriodo,
     setProfessor,
     setSituacao,
-    setTurma,
     situacao,
-    turma,
   })
 
-  return { ...result, curso, disciplina, periodo, professor, setCurso, situacao, turma }
+  return { ...result, classe, curso, disciplina, periodo, professor, setCurso, situacao }
 }
 
 function values(options: { value: string }[]): string[] {
@@ -107,7 +107,7 @@ describe('useFrequenciasFiltrosCascata', () => {
       'Matemática',
       'Português',
     ])
-    expect(values(result.current.turmaOptions)).toEqual(['A1', 'B2', 'C3'])
+    expect(values(result.current.classeOptions)).toEqual(['A1', 'B2', 'C3'])
     expect(values(result.current.professorOptions)).toEqual([
       'Prof. Ana',
       'Prof. Bruno',
@@ -126,63 +126,63 @@ describe('useFrequenciasFiltrosCascata', () => {
     const { result } = renderHook(() => useHarness({ ...all, curso: 'c1' }))
 
     expect(values(result.current.disciplinaOptions)).toEqual(['Matemática', 'Português'])
-    expect(values(result.current.turmaOptions)).toEqual(['A1', 'B2'])
+    expect(values(result.current.classeOptions)).toEqual(['A1', 'B2'])
     expect(values(result.current.professorOptions)).toEqual(['Prof. Ana', 'Prof. Bruno'])
     expect(values(result.current.periodoOptions)).toEqual(['2024.1', '2023.2'])
   })
 
-  it('should cross-constrain filters (disciplina limita turma, professor, situação e período)', () => {
+  it('should cross-constrain filters (disciplina limita classe, professor, situação e período)', () => {
     const { result } = renderHook(() =>
       useHarness({ ...all, curso: 'c1', disciplina: 'Matemática' }),
     )
 
-    expect(values(result.current.turmaOptions)).toEqual(['A1'])
+    expect(values(result.current.classeOptions)).toEqual(['A1'])
     expect(values(result.current.professorOptions)).toEqual(['Prof. Ana'])
     expect(values(result.current.situacaoOptions)).toEqual(['Aprovado por Nota', 'Em curso'])
     expect(values(result.current.periodoOptions)).toEqual(['2024.1'])
   })
 
-  it('should ignore registros sem turma (classe null) nas opções de turma', () => {
+  it('should ignore registros sem classe (classe null) nas opções de classe', () => {
     const { result } = renderHook(() => useHarness({ ...all, curso: 'c2' }))
 
-    expect(values(result.current.turmaOptions)).toEqual(['C3'])
-    // O período do registro sem turma continua contabilizado
+    expect(values(result.current.classeOptions)).toEqual(['C3'])
+    // O período do registro sem classe continua contabilizado
     expect(values(result.current.periodoOptions)).toEqual(['2023.2', '2022.2'])
   })
 
   it('should keep the selected value in its own option set (exclude-self)', () => {
     const { result } = renderHook(() =>
-      useHarness({ ...all, curso: 'c1', disciplina: 'Matemática', turma: 'A1' }),
+      useHarness({ ...all, classe: 'A1', curso: 'c1', disciplina: 'Matemática' }),
     )
 
     expect(result.current.disciplinaOptions).toContainEqual({
       label: 'Matemática',
       value: 'Matemática',
     })
-    expect(result.current.turmaOptions).toContainEqual({ label: 'A1', value: 'A1' })
+    expect(result.current.classeOptions).toContainEqual({ label: 'A1', value: 'A1' })
   })
 
   it('should not reset valid selections', () => {
     const { result } = renderHook(() =>
-      useHarness({ ...all, curso: 'c1', disciplina: 'Matemática', turma: 'A1' }),
+      useHarness({ ...all, classe: 'A1', curso: 'c1', disciplina: 'Matemática' }),
     )
 
     expect(result.current.curso).toBe('c1')
     expect(result.current.disciplina).toBe('Matemática')
-    expect(result.current.turma).toBe('A1')
+    expect(result.current.classe).toBe('A1')
   })
 
   it('should sanitize conflicting selections on mount (deep link)', async () => {
     const { result } = renderHook(() =>
-      useHarness({ ...all, curso: 'c1', disciplina: 'Biologia', turma: 'C3' }),
+      useHarness({ ...all, classe: 'C3', curso: 'c1', disciplina: 'Biologia' }),
     )
 
-    // Biologia não existe em c1 → disciplina cai; C3 também não existe em c1 → turma cai
+    // Biologia não existe em c1 → disciplina cai; C3 também não existe em c1 → classe cai
     await waitFor(() => {
       expect(result.current.disciplina).toBe('all')
     })
     await waitFor(() => {
-      expect(result.current.turma).toBe('all')
+      expect(result.current.classe).toBe('all')
     })
     expect(result.current.curso).toBe('c1')
   })
@@ -202,15 +202,15 @@ describe('useFrequenciasFiltrosCascata', () => {
   })
 
   it('should drop selections that do not exist in the new curso', async () => {
-    const { result } = renderHook(() => useHarness({ ...all, curso: 'c1', turma: 'A1' }))
+    const { result } = renderHook(() => useHarness({ ...all, classe: 'A1', curso: 'c1' }))
 
-    // A1 existe apenas em c1 → ao trocar para c2, a turma cai
+    // A1 existe apenas em c1 → ao trocar para c2, a classe cai
     act(() => {
       result.current.setCurso('c2')
     })
 
     await waitFor(() => {
-      expect(result.current.turma).toBe('all')
+      expect(result.current.classe).toBe('all')
     })
     expect(result.current.curso).toBe('c2')
   })

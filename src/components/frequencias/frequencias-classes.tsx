@@ -29,7 +29,18 @@ import {
 } from '@/lib/frequencias'
 import { formatNumber, formatPercentValue } from '@/lib/utils'
 
-interface FrequenciasTurmasProps {
+interface ClasseData {
+  classe: string
+  /** Média do percentual de faltas no período (exibição) */
+  mediaPercentual: number
+  /** Média do percentual de faltas acumulado total — base para a regra de reprovação */
+  mediaPercentualTotal: number
+  registros: number
+  /** Disciplinas reprovadas por falta dentro da classe */
+  reprovados: number
+}
+
+interface FrequenciasClassesProps {
   cursos: Curso[]
   frequencias: Frequencia[]
   onRefresh: () => Promise<void>
@@ -37,24 +48,13 @@ interface FrequenciasTurmasProps {
   students: Student[]
 }
 
-interface TurmaData {
-  classe: string
-  /** Média do percentual de faltas no período (exibição) */
-  mediaPercentual: number
-  /** Média do percentual de faltas acumulado total — base para a regra de reprovação */
-  mediaPercentualTotal: number
-  registros: number
-  /** Disciplinas reprovadas por falta dentro da turma */
-  reprovados: number
-}
-
-export function FrequenciasTurmas({
+export function FrequenciasClasses({
   cursos,
   frequencias,
   onRefresh,
   refreshing,
   students,
-}: FrequenciasTurmasProps) {
+}: FrequenciasClassesProps) {
   const {
     clearFiltrosComuns,
     cursoFilter,
@@ -92,14 +92,14 @@ export function FrequenciasTurmas({
       : filteredFrequencias.filter((f) => f.situacaoUC === situacaoFilter)
   }, [filteredFrequencias, situacaoFilter])
 
-  const data = useMemo<TurmaData[]>(() => {
+  const data = useMemo<ClasseData[]>(() => {
     const map = new Map<
       string,
       { registros: number; somaPercentual: number; somaPercentualTotal: number }
     >()
 
     for (const f of dadosFiltrados) {
-      const classe = f.classe ?? 'Sem turma'
+      const classe = f.classe ?? 'Sem classe'
       const entry = map.get(classe) ?? {
         registros: 0,
         somaPercentual: 0,
@@ -111,9 +111,9 @@ export function FrequenciasTurmas({
       map.set(classe, entry)
     }
 
-    const reprovadosPorTurma = countReprovadoPorFaltaPorChave(
+    const reprovadosPorClasse = countReprovadoPorFaltaPorChave(
       dadosFiltrados,
-      (f) => f.classe ?? 'Sem turma',
+      (f) => f.classe ?? 'Sem classe',
     )
 
     return [...map.entries()]
@@ -126,27 +126,27 @@ export function FrequenciasTurmas({
             ? Number((entry.somaPercentualTotal / entry.registros).toFixed(1))
             : 0,
         registros: entry.registros,
-        reprovados: reprovadosPorTurma.get(classe) ?? 0,
+        reprovados: reprovadosPorClasse.get(classe) ?? 0,
       }))
       .sort((a, b) => b.mediaPercentualTotal - a.mediaPercentualTotal)
   }, [dadosFiltrados])
 
   const stats = useMemo(() => {
-    const totalTurmas = data.length
-    const turmasRisco = data.filter((t) => isReprovadoPorFalta(t.mediaPercentualTotal)).length
+    const totalClasses = data.length
+    const classesRisco = data.filter((t) => isReprovadoPorFalta(t.mediaPercentualTotal)).length
     const totalRegistros = data.reduce((acc, t) => acc + t.registros, 0)
     const reprovados = data.reduce((acc, t) => acc + t.reprovados, 0)
-    return { reprovados, totalRegistros, totalTurmas, turmasRisco }
+    return { classesRisco, reprovados, totalClasses, totalRegistros }
   }, [data])
 
-  const columns: Column<TurmaData>[] = [
+  const columns: Column<ClasseData>[] = [
     {
       accessorKey: 'classe',
       cell: (row) => <span className="font-mono font-medium">{row.classe}</span>,
-      header: 'Turma',
+      header: 'Classe',
       sortable: true,
       sortValue: (row) => row.classe,
-      tooltip: 'Turma/classe da disciplina',
+      tooltip: 'Classe da disciplina',
     },
     {
       accessorKey: 'registros',
@@ -155,7 +155,7 @@ export function FrequenciasTurmas({
       header: 'Registros',
       sortable: true,
       sortValue: (row) => row.registros,
-      tooltip: 'Quantidade de registros de frequência da turma',
+      tooltip: 'Quantidade de registros de frequência da classe',
     },
     {
       accessorKey: 'reprovados',
@@ -165,7 +165,7 @@ export function FrequenciasTurmas({
       header: 'Reprovados',
       sortable: true,
       sortValue: (row) => row.reprovados,
-      tooltip: `Registros desta turma com mais de ${FALTAS_LIMIT_PERCENT}% de faltas acumuladas — reprovados por frequência (25% exato não reprova)`,
+      tooltip: `Registros desta classe com mais de ${FALTAS_LIMIT_PERCENT}% de faltas acumuladas — reprovados por frequência (25% exato não reprova)`,
     },
     {
       accessorKey: 'mediaPercentual',
@@ -180,7 +180,7 @@ export function FrequenciasTurmas({
       header: 'Média % Período',
       sortable: true,
       sortValue: (row) => row.mediaPercentual,
-      tooltip: 'Média do percentual de faltas no período da turma',
+      tooltip: 'Média do percentual de faltas no período da classe',
     },
     {
       accessorKey: 'mediaPercentualTotal',
@@ -193,21 +193,21 @@ export function FrequenciasTurmas({
       header: 'Média % Total',
       sortable: true,
       sortValue: (row) => row.mediaPercentualTotal,
-      tooltip: `Média do percentual de faltas acumulado (total) dos registros da turma — indicador agregado; a reprovação por frequência é avaliada por registro (${FALTAS_LIMIT_PERCENT}% exato não reprova)`,
+      tooltip: `Média do percentual de faltas acumulado (total) dos registros da classe — indicador agregado; a reprovação por frequência é avaliada por registro (${FALTAS_LIMIT_PERCENT}% exato não reprova)`,
     },
   ]
 
   const { handleExport, loading: exportLoading } = useExport({
     columns: columnsToExportColumns(columns),
     data,
-    reportKey: 'frequencias-turmas',
-    title: 'Turmas',
+    reportKey: 'frequencias-classes',
+    title: 'Classes',
   })
 
   if (frequencias.length === 0) {
     return (
       <ImportEmptyState
-        description="Nenhuma frequência encontrada para exibir o panorama por turma."
+        description="Nenhuma frequência encontrada para exibir o panorama por classe."
         icon={Users}
         tab="frequencias"
         title="Nenhum dado disponível"
@@ -220,34 +220,34 @@ export function FrequenciasTurmas({
       <FadeIn delay={50}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatsCard
-            description="Turmas com frequência registrada"
+            description="Classes com frequência registrada"
             icon={Users}
-            title="Total de Turmas"
-            tooltip="Quantidade de turmas (classes) com registros de frequência"
-            value={stats.totalTurmas}
+            title="Total de Classes"
+            tooltip="Quantidade de classes com registros de frequência"
+            value={stats.totalClasses}
             variant="blue"
           />
           <StatsCard
             description="Registros de frequência no total"
             icon={Users}
             title="Total de Registros"
-            tooltip="Quantidade total de registros distribuídos entre as turmas"
+            tooltip="Quantidade total de registros distribuídos entre as classes"
             value={stats.totalRegistros}
             variant="violet"
           />
           <StatsCard
             description={`Média de faltas acima de ${FALTAS_LIMIT_PERCENT}%`}
             icon={AlertTriangle}
-            title="Turmas em Risco"
-            tooltip={`Turmas cuja média de faltas acumulada (total) ultrapassa ${FALTAS_LIMIT_PERCENT}% — indicador agregado; a reprovação por frequência é avaliada por registro (25% exato não reprova)`}
-            value={stats.turmasRisco}
+            title="Classes em Risco"
+            tooltip={`Classes cuja média de faltas acumulada (total) ultrapassa ${FALTAS_LIMIT_PERCENT}% — indicador agregado; a reprovação por frequência é avaliada por registro (25% exato não reprova)`}
+            value={stats.classesRisco}
             variant="amber"
           />
           <StatsCard
             description="Disciplinas reprovadas por frequência no total"
             icon={AlertTriangle}
             title="Reprovados por Frequência"
-            tooltip={`Total de disciplinas (registros) reprovadas por frequência em todas as turmas — mais de ${FALTAS_LIMIT_PERCENT}% de faltas acumuladas (25% exato não reprova)`}
+            tooltip={`Total de disciplinas (registros) reprovadas por frequência em todas as classes — mais de ${FALTAS_LIMIT_PERCENT}% de faltas acumuladas (25% exato não reprova)`}
             value={stats.reprovados}
             variant="red"
           />
@@ -285,7 +285,7 @@ export function FrequenciasTurmas({
       <FadeIn delay={150}>
         <div className="flex items-center justify-end">
           <ExportButton
-            fileName="frequencias-turmas"
+            fileName="frequencias-classes"
             loading={exportLoading}
             onExport={handleExport}
             onRefresh={onRefresh}

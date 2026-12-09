@@ -209,7 +209,7 @@ export function StudentFrequencias({ cursoId, cursoNome, frequencias }: StudentF
                 <ThWithTooltip tooltip="Unidade curricular cursada pelo estudante">
                   Disciplina
                 </ThWithTooltip>
-                <ThWithTooltip tooltip="Turma/classe da disciplina">Turma</ThWithTooltip>
+                <ThWithTooltip tooltip="Classe da disciplina">Classe</ThWithTooltip>
                 <ThWithTooltip
                   className="hidden sm:table-cell"
                   tooltip="Professor responsável pela disciplina"

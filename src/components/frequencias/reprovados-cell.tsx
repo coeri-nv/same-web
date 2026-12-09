@@ -6,7 +6,7 @@ import { cn, formatNumber } from '@/lib/utils'
 
 /**
  * Célula compartilhada que exibe a quantidade de disciplinas reprovadas por
- * frequência em um grupo (turma, professor, disciplina), destacando em vermelho
+ * frequência em um grupo (classe, professor, disciplina), destacando em vermelho
  * quando há ao menos uma reprovação.
  */
 export function ReprovadosCell({ count }: { count: number }) {

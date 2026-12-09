@@ -47,7 +47,7 @@ export function FrequenciasGeral({
     'disciplina',
     parseAsString.withDefault('all'),
   )
-  const [turmaFilter, setTurmaFilter] = useQueryState('turma', parseAsString.withDefault('all'))
+  const [classeFilter, setClasseFilter] = useQueryState('classe', parseAsString.withDefault('all'))
   const [professorFilter, setProfessorFilter] = useQueryState(
     'professor',
     parseAsString.withDefault('all'),
@@ -73,21 +73,21 @@ export function FrequenciasGeral({
   // Opções em cascata + sanitização automática (ver hook compartilhado): cada
   // filtro mostra apenas valores que coexistem com a combinação atual de TODOS
   // os demais filtros, e valores que deixaram de existir voltam para "Todas".
-  const { disciplinaOptions, periodoOptions, professorOptions, situacaoOptions, turmaOptions } =
+  const { classeOptions, disciplinaOptions, periodoOptions, professorOptions, situacaoOptions } =
     useFrequenciasFiltrosCascata({
+      classe: classeFilter,
       curso: cursoFilter,
       disciplina: disciplinaFilter,
       frequencias,
       matriculaPeriodMap,
       periodo: periodoFilter,
       professor: professorFilter,
+      setClasse: setClasseFilter,
       setDisciplina: setDisciplinaFilter,
       setPeriodo: setPeriodoFilter,
       setProfessor: setProfessorFilter,
       setSituacao: setSituacaoFilter,
-      setTurma: setTurmaFilter,
       situacao: situacaoFilter,
-      turma: turmaFilter,
     })
 
   // Curso e período já foram aplicados em filteredFrequencias (hook comum);
@@ -96,12 +96,12 @@ export function FrequenciasGeral({
     return filteredFrequencias.filter((f) => {
       if (search && !f.estudante.nome.toLowerCase().includes(search.toLowerCase())) return false
       if (disciplinaFilter !== 'all' && f.unidadeCurricular !== disciplinaFilter) return false
-      if (turmaFilter !== 'all' && f.classe !== turmaFilter) return false
+      if (classeFilter !== 'all' && f.classe !== classeFilter) return false
       if (professorFilter !== 'all' && f.professor !== professorFilter) return false
       if (situacaoFilter !== 'all' && f.situacaoUC !== situacaoFilter) return false
       return true
     })
-  }, [disciplinaFilter, filteredFrequencias, professorFilter, search, situacaoFilter, turmaFilter])
+  }, [disciplinaFilter, filteredFrequencias, professorFilter, search, situacaoFilter, classeFilter])
 
   // Stats acompanham os filtros (mesmo padrão das outras páginas: calculados sobre filteredData)
   const stats = useMemo(() => {
@@ -162,10 +162,10 @@ export function FrequenciasGeral({
       cell: (row) => <span className="font-mono text-xs font-medium">{row.classe ?? '—'}</span>,
       className: 'hidden md:table-cell',
       exportAccessor: (row) => row.classe,
-      header: 'Turma',
+      header: 'Classe',
       sortable: true,
       sortValue: (row) => row.classe ?? '',
-      tooltip: 'Turma/classe da disciplina',
+      tooltip: 'Classe da disciplina',
     },
     {
       accessorKey: 'professor',
@@ -334,13 +334,13 @@ export function FrequenciasGeral({
               value: disciplinaFilter,
             },
             {
-              allLabel: 'Todas as turmas',
+              allLabel: 'Todas as classes',
               icon: GraduationCap,
-              label: 'Turma',
-              onChange: setTurmaFilter,
-              options: turmaOptions,
-              placeholder: 'Turma',
-              value: turmaFilter,
+              label: 'Classe',
+              onChange: setClasseFilter,
+              options: classeOptions,
+              placeholder: 'Classe',
+              value: classeFilter,
             },
             {
               allLabel: 'Todos os professores',
@@ -365,7 +365,7 @@ export function FrequenciasGeral({
             hasActiveFilters ||
             search !== '' ||
             disciplinaFilter !== 'all' ||
-            turmaFilter !== 'all' ||
+            classeFilter !== 'all' ||
             professorFilter !== 'all' ||
             situacaoFilter !== 'all'
           }
@@ -374,7 +374,7 @@ export function FrequenciasGeral({
             clearFiltrosComuns()
             setSearch('')
             setDisciplinaFilter('all')
-            setTurmaFilter('all')
+            setClasseFilter('all')
             setProfessorFilter('all')
             setSituacaoFilter('all')
           }}
