@@ -42,6 +42,7 @@ import {
   formatDays,
   formatNumber,
   formatPercent,
+  rotuloCursoComMatriz,
 } from '@/lib/utils'
 
 const EXPIRING_SOON_DAYS = 30
@@ -119,15 +120,16 @@ export function SuspensionTable({
       })
   }, [semestres, students])
 
-  // Opções do filtro-mestre curso (lista completa, derivada de todos os vínculos)
+  // Opções do filtro-mestre curso (lista completa, derivada de todos os
+  // vínculos). Cada matriz do mesmo curso é uma opção separada, identificada
+  // pelo código da matriz no rótulo.
   const courseOptions = useMemo(() => {
-    const courseSet = new Set<string>()
-    for (const row of flattenStudentVinculos(students)) {
-      courseSet.add(row.vinculo.curso.nome)
-    }
-    return [...courseSet]
-      .sort((a, b) => a.localeCompare(b, 'pt-BR'))
-      .map((c) => ({ label: c, value: c }))
+    const cursos = new Map(
+      flattenStudentVinculos(students).map((row) => [row.vinculo.curso.id, row.vinculo.curso]),
+    )
+    return [...cursos.values()]
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR') || a.matrizVinculo - b.matrizVinculo)
+      .map((c) => ({ label: rotuloCursoComMatriz(c), value: c.id }))
   }, [students])
 
   // Filtros em cascata: o curso é o filtro-mestre (sempre listado por completo);
@@ -135,7 +137,7 @@ export function SuspensionTable({
   // combinação atual entre os trancamentos, evitando combinações vazias.
   const campos = useMemo<Array<FiltroCascataCampo<SuspensionVinculoRow>>>(
     () => [
-      { getValue: (row) => row.vinculo.curso.nome, key: 'curso' },
+      { getValue: (row) => row.vinculo.curso.id, key: 'curso' },
       { getValue: (row) => row.vinculo.periodoEntrada, key: 'periodo' },
       { getValue: (row) => row.semestreInicio, key: 'semestre' },
       { getValue: (row) => row.status, key: 'status' },
@@ -184,7 +186,7 @@ export function SuspensionTable({
       }
       if (semestreFilter !== 'all' && info.semestreInicio !== semestreFilter) return false
       if (statusFilter !== 'all' && info.status !== statusFilter) return false
-      if (courseFilter !== 'all' && info.vinculo.curso.nome !== courseFilter) return false
+      if (courseFilter !== 'all' && info.vinculo.curso.id !== courseFilter) return false
       if (periodFilter !== 'all' && info.vinculo.periodoEntrada !== periodFilter) return false
       return true
     })

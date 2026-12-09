@@ -218,6 +218,19 @@ export function isStatusConcluido(value: null | string | undefined): boolean {
 }
 
 /**
+ * Rótulo de um curso nos seletores de filtro, incluindo o código da matriz de
+ * vínculo. O mesmo curso pode ter várias matrizes (projeto pedagógico
+ * atualizado), e o código é o que as distingue.
+ *
+ * @example
+ * rotuloCursoComMatriz({ nome: 'Direito', matrizVinculo: 12424 })
+ * // "Direito (Matriz 12424)"
+ */
+export function rotuloCursoComMatriz(curso: Pick<Curso, 'matrizVinculo' | 'nome'>): string {
+  return `${curso.nome} (Matriz ${curso.matrizVinculo})`
+}
+
+/**
  * Checks if a student has any matrícula that matches the given course name.
  * If courseName is 'all', always returns true.
  */

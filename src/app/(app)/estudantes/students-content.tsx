@@ -35,7 +35,7 @@ import { useApiStudents } from '@/hooks/use-api-students'
 import { useExport } from '@/hooks/use-export'
 import { ORDENACAO_PERIODO_DESC, useFiltrosCascata } from '@/hooks/use-filtros-cascata'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
-import { formatNumber, formatPercent } from '@/lib/utils'
+import { formatNumber, formatPercent, rotuloCursoComMatriz } from '@/lib/utils'
 
 /**
  * Each row in the student listing represents a single academic bond (matrícula/vínculo).
@@ -92,7 +92,7 @@ export function StudentsContent({ initialError, students: initialStudents }: Stu
   // combinação atual (curso + um do outro), evitando combinações vazias.
   const campos = useMemo<Array<FiltroCascataCampo<StudentMatriculaRow>>>(
     () => [
-      { getValue: (row) => row.matricula.curso.nome, key: 'curso' },
+      { getValue: (row) => row.matricula.curso.id, key: 'curso' },
       { getValue: (row) => row.matricula.periodoEntrada, key: 'periodo' },
       { getValue: (row) => row.matricula.situacao, key: 'situacao' },
     ],
@@ -115,12 +115,14 @@ export function StudentsContent({ initialError, students: initialStudents }: Stu
     setters,
   })
 
-  // Opções do filtro-mestre curso (lista completa, derivada de todas as matrículas)
+  // Opções do filtro-mestre curso (lista completa, derivada de todas as
+  // matrículas). Cada matriz do mesmo curso é uma opção separada, identificada
+  // pelo código da matriz no rótulo.
   const cursoOptions = useMemo(() => {
-    const cursoSet = new Set(allRows.map((row) => row.matricula.curso.nome))
-    return [...cursoSet]
-      .sort((a, b) => a.localeCompare(b, 'pt-BR'))
-      .map((c) => ({ label: c, value: c }))
+    const cursos = new Map(allRows.map((row) => [row.matricula.curso.id, row.matricula.curso]))
+    return [...cursos.values()]
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR') || a.matrizVinculo - b.matrizVinculo)
+      .map((c) => ({ label: rotuloCursoComMatriz(c), value: c.id }))
   }, [allRows])
 
   /** Aplica os filtros do usuário às linhas (uma por matrícula) */
@@ -128,8 +130,8 @@ export function StudentsContent({ initialError, students: initialStudents }: Stu
     return allRows.filter((row) => {
       // Name filter applies to the student
       if (nome && !row.student.nome.toLowerCase().includes(nome.toLowerCase())) return false
-      // Course filter applies to the matrícula's course name
-      if (curso !== 'all' && row.matricula.curso.nome !== curso) return false
+      // Course filter applies to the matrícula's course (matriz de vínculo)
+      if (curso !== 'all' && row.matricula.curso.id !== curso) return false
       // Situation filter applies to the matrícula's situation
       if (situacao !== 'all' && row.matricula.situacao !== situacao) return false
       // Period filter applies to the matrícula's period

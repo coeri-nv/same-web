@@ -53,6 +53,7 @@ import {
   formatDays,
   formatPercent,
   formatPercentValue,
+  rotuloCursoComMatriz,
 } from '@/lib/utils'
 
 const MIN_INTEGRALIZATION = 50
@@ -130,15 +131,16 @@ export function RiscoPrazoContent({
     return new Map(cursos.map((c) => [c.id, c]))
   }, [cursos])
 
-  // Opções do filtro-mestre curso (lista completa, derivada de todos os vínculos)
+  // Opções do filtro-mestre curso (lista completa, derivada de todos os
+  // vínculos). Cada matriz do mesmo curso é uma opção separada, identificada
+  // pelo código da matriz no rótulo.
   const courseOptions = useMemo(() => {
-    const courseSet = new Set<string>()
-    for (const row of flattenStudentVinculos(students)) {
-      courseSet.add(row.vinculo.curso.nome)
-    }
-    return [...courseSet]
-      .sort((a, b) => a.localeCompare(b, 'pt-BR'))
-      .map((c) => ({ label: c, value: c }))
+    const cursos = new Map(
+      flattenStudentVinculos(students).map((row) => [row.vinculo.curso.id, row.vinculo.curso]),
+    )
+    return [...cursos.values()]
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR') || a.matrizVinculo - b.matrizVinculo)
+      .map((c) => ({ label: rotuloCursoComMatriz(c), value: c.id }))
   }, [students])
 
   /**
@@ -238,7 +240,7 @@ export function RiscoPrazoContent({
   // entre os estudantes em risco, evitando combinações vazias.
   const campos = useMemo<Array<FiltroCascataCampo<PrazoRiscoInfo>>>(
     () => [
-      { getValue: (row) => row.vinculo.curso.nome, key: 'curso' },
+      { getValue: (row) => row.vinculo.curso.id, key: 'curso' },
       { getValue: (row) => row.periodoEntrada, key: 'periodo' },
       { getValue: (row) => row.vinculo.situacao, key: 'situacao' },
     ],
@@ -269,7 +271,7 @@ export function RiscoPrazoContent({
       if (search && !info.student.nome.toLowerCase().includes(search.toLowerCase())) {
         return false
       }
-      if (courseFilter !== 'all' && info.vinculo.curso.nome !== courseFilter) return false
+      if (courseFilter !== 'all' && info.vinculo.curso.id !== courseFilter) return false
       if (periodFilter !== 'all' && info.periodoEntrada !== periodFilter) return false
       if (situacaoFilter !== 'all' && info.vinculo.situacao !== situacaoFilter) return false
       return true

@@ -16,8 +16,8 @@ vi.mock('nuqs', () => ({
 import { useFrequenciasFiltrosComuns } from '../use-frequencias-filtros-comuns'
 
 const cursos = [
-  { id: 'c2', nome: 'Direito' },
-  { id: 'c1', nome: 'Engenharia' },
+  { id: 'c2', matrizVinculo: 20231, nome: 'Direito' },
+  { id: 'c1', matrizVinculo: 20221, nome: 'Engenharia' },
 ] as Curso[]
 
 const students = [
@@ -82,14 +82,14 @@ describe('useFrequenciasFiltrosComuns', () => {
     expect(result.current.filteredFrequencias).toHaveLength(3)
   })
 
-  it('should sort curso options by name (pt-BR) with id as value', () => {
+  it('should sort curso options by name (pt-BR), include the matriz and use id as value', () => {
     setupQueryState()
 
     const { result } = renderHook(() => useFrequenciasFiltrosComuns(props))
 
     expect(result.current.cursoOptions).toEqual([
-      { label: 'Direito', value: 'c2' },
-      { label: 'Engenharia', value: 'c1' },
+      { label: 'Direito (Matriz 20231)', value: 'c2' },
+      { label: 'Engenharia (Matriz 20221)', value: 'c1' },
     ])
   })
 

@@ -48,7 +48,14 @@ import {
   TOOLTIP_FALLBACK_MATRICULA,
   TOOLTIP_TOLERANCIA_MATRICULA,
 } from '@/lib/fallback-messages'
-import { cn, flattenStudentVinculos, formatDate, formatDays, formatPercentValue } from '@/lib/utils'
+import {
+  cn,
+  flattenStudentVinculos,
+  formatDate,
+  formatDays,
+  formatPercentValue,
+  rotuloCursoComMatriz,
+} from '@/lib/utils'
 
 interface TempoIntegralizacaoContentProps {
   initialCalendarios: CalendarioSemestre[]
@@ -111,15 +118,16 @@ export function TempoIntegralizacaoContent({
 
   const combinedError = error || calendariosError
 
-  // Opções do filtro-mestre curso (lista completa, derivada dos vínculos)
+  // Opções do filtro-mestre curso (lista completa, derivada dos vínculos). Cada
+  // matriz do mesmo curso é uma opção separada, identificada pelo código da
+  // matriz no rótulo.
   const courseOptions = useMemo(() => {
-    const courseSet = new Set<string>()
-    for (const row of flattenStudentVinculos(students)) {
-      courseSet.add(row.vinculo.curso.nome)
-    }
-    return [...courseSet]
-      .sort((a, b) => a.localeCompare(b, 'pt-BR'))
-      .map((c) => ({ label: c, value: c }))
+    const cursos = new Map(
+      flattenStudentVinculos(students).map((row) => [row.vinculo.curso.id, row.vinculo.curso]),
+    )
+    return [...cursos.values()]
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR') || a.matrizVinculo - b.matrizVinculo)
+      .map((c) => ({ label: rotuloCursoComMatriz(c), value: c.id }))
   }, [students])
 
   const monitorData = useMemo(() => {
@@ -222,7 +230,7 @@ export function TempoIntegralizacaoContent({
   // combinação atual, evitando combinações vazias.
   const campos = useMemo<Array<FiltroCascataCampo<TimeMonitorInfo>>>(
     () => [
-      { getValue: (row) => row.vinculo.curso.nome, key: 'curso' },
+      { getValue: (row) => row.vinculo.curso.id, key: 'curso' },
       { getValue: (row) => row.periodoEntrada, key: 'periodo' },
       { getValue: (row) => row.vinculo.situacao, key: 'situacao' },
       { getValue: (row) => getLevelFromPercent(row.elapsedPercent), key: 'nivel' },
@@ -259,7 +267,7 @@ export function TempoIntegralizacaoContent({
       if (search && !info.student.nome.toLowerCase().includes(search.toLowerCase())) {
         return false
       }
-      if (courseFilter !== 'all' && info.vinculo.curso.nome !== courseFilter) return false
+      if (courseFilter !== 'all' && info.vinculo.curso.id !== courseFilter) return false
       if (periodFilter !== 'all' && info.periodoEntrada !== periodFilter) return false
       if (levelFilter !== 'all' && getLevelFromPercent(info.elapsedPercent) !== levelFilter)
         return false

@@ -34,7 +34,12 @@ import { useApiStudents } from '@/hooks/use-api-students'
 import { useExport } from '@/hooks/use-export'
 import { ORDENACAO_PERIODO_DESC, useFiltrosCascata } from '@/hooks/use-filtros-cascata'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
-import { flattenStudentVinculos, formatNumber, isStatusConcluido } from '@/lib/utils'
+import {
+  flattenStudentVinculos,
+  formatNumber,
+  isStatusConcluido,
+  rotuloCursoComMatriz,
+} from '@/lib/utils'
 
 interface ConcluintesContentProps {
   /** Structured API error from the initial fetch */
@@ -91,7 +96,7 @@ export function ConcluintesContent({
         if (nameFilter && !row.student.nome.toLowerCase().includes(nameFilter.toLowerCase())) {
           return false
         }
-        if (courseFilter !== 'all' && row.vinculo.curso.nome !== courseFilter) return false
+        if (courseFilter !== 'all' && row.vinculo.curso.id !== courseFilter) return false
         if (periodFilter !== 'all' && row.vinculo.periodoEntrada !== periodFilter) return false
         if (tccFilter !== 'all' && row.vinculo.tcc !== tccFilter) return false
         if (estagioFilter !== 'all' && row.vinculo.estagio !== estagioFilter) return false
@@ -125,7 +130,7 @@ export function ConcluintesContent({
   // restrição dos demais campos e nunca é sanitizada (não há setter).
   const campos = useMemo<Array<FiltroCascataCampo<StudentVinculoRow>>>(
     () => [
-      { getValue: (row) => row.vinculo.curso.nome, key: 'curso' },
+      { getValue: (row) => row.vinculo.curso.id, key: 'curso' },
       { getValue: (row) => row.vinculo.periodoEntrada, key: 'periodo' },
       { getValue: (row) => row.vinculo.situacao, key: 'situacao' },
       { getValue: (row) => row.vinculo.tcc, key: 'tcc' },
@@ -190,12 +195,14 @@ export function ConcluintesContent({
     setters,
   })
 
-  // Opções do filtro-mestre curso (lista completa, derivada dos vínculos concluintes)
+  // Opções do filtro-mestre curso (lista completa, derivada dos vínculos
+  // concluintes). Cada matriz do mesmo curso é uma opção separada, identificada
+  // pelo código da matriz no rótulo.
   const courseOptions = useMemo(() => {
-    const courseSet = new Set(allConcluintes.map((row) => row.vinculo.curso.nome))
-    return [...courseSet]
-      .sort((a, b) => a.localeCompare(b, 'pt-BR'))
-      .map((c) => ({ label: c, value: c }))
+    const cursos = new Map(allConcluintes.map((row) => [row.vinculo.curso.id, row.vinculo.curso]))
+    return [...cursos.values()]
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR') || a.matrizVinculo - b.matrizVinculo)
+      .map((c) => ({ label: rotuloCursoComMatriz(c), value: c.id }))
   }, [allConcluintes])
 
   // Stats based on filtered rows (counting matrículas, not students)

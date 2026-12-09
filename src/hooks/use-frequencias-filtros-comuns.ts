@@ -9,6 +9,8 @@ import type {
   ApiEstudanteDTO as Student,
 } from '@/types/api'
 
+import { rotuloCursoComMatriz } from '@/lib/utils'
+
 interface UseFrequenciasFiltrosComunsOptions {
   cursos: Curso[]
   frequencias: Frequencia[]
@@ -39,8 +41,8 @@ export function useFrequenciasFiltrosComuns({
 
   const cursoOptions = useMemo(() => {
     return [...cursos]
-      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
-      .map((curso) => ({ label: curso.nome, value: curso.id }))
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR') || a.matrizVinculo - b.matrizVinculo)
+      .map((curso) => ({ label: rotuloCursoComMatriz(curso), value: curso.id }))
   }, [cursos])
 
   // Map matrícula → período de entrada para o filtro de período
