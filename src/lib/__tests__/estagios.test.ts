@@ -4,12 +4,12 @@ import type { ApiEstagioDTO } from '@/types/api'
 
 import {
   contarPorPrazo,
+  diasAtrasoEstagio,
   getPrazoEstagio,
   hojeISO,
   PRAZO_FILTER_OPTIONS,
   PRAZO_LABELS,
   PRAZO_ORDEM,
-  resumirPrazosExibicao,
 } from '@/lib/estagios'
 
 const HOJE = '2026-12-08'
@@ -37,13 +37,43 @@ function estagio(overrides: Partial<ApiEstagioDTO> = {}): ApiEstagioDTO {
 }
 
 describe('getPrazoEstagio', () => {
-  it('classifica como futuro quando o início é depois de hoje', () => {
-    expect(getPrazoEstagio(estagio({ dataInicio: '2026-12-09' }), HOJE)).toBe('futuro')
+  it('classifica como finalizado todo estágio com data de fechamento', () => {
+    expect(getPrazoEstagio(estagio({ dataFechamento: '2026-11-01' }), HOJE)).toBe('finalizado')
+
+    expect(
+      getPrazoEstagio(
+        estagio({ dataFechamento: '2026-11-01', dataPrevisaoEncerramento: '2026-12-01' }),
+        HOJE,
+      ),
+    ).toBe('finalizado')
+
+    expect(
+      getPrazoEstagio(
+        estagio({ dataFechamento: '2026-12-05', dataPrevisaoEncerramento: '2026-12-01' }),
+        HOJE,
+      ),
+    ).toBe('finalizado')
   })
 
-  it('mantém futuro mesmo com data de fechamento', () => {
+  it('considera finalizado mesmo sem previsão de encerramento', () => {
+    expect(
+      getPrazoEstagio(
+        estagio({ dataFechamento: '2026-11-01', dataPrevisaoEncerramento: null }),
+        HOJE,
+      ),
+    ).toBe('finalizado')
+  })
+
+  it('dá prioridade a finalizado sobre futuro (fechamento com início futuro)', () => {
     expect(
       getPrazoEstagio(estagio({ dataFechamento: '2026-12-01', dataInicio: '2026-12-09' }), HOJE),
+    ).toBe('finalizado')
+  })
+
+  it('classifica como futuro quando o início é depois de hoje e não há fechamento', () => {
+    expect(getPrazoEstagio(estagio({ dataInicio: '2026-12-09' }), HOJE)).toBe('futuro')
+    expect(
+      getPrazoEstagio(estagio({ dataInicio: '2026-12-09', dataPrevisaoEncerramento: null }), HOJE),
     ).toBe('futuro')
   })
 
@@ -60,39 +90,21 @@ describe('getPrazoEstagio', () => {
   it('classifica como sem previsão o estágio em andamento sem previsão', () => {
     expect(getPrazoEstagio(estagio({ dataPrevisaoEncerramento: null }), HOJE)).toBe('sem_previsao')
   })
+})
 
-  it('classifica como finalizado no prazo quando fecha até a previsão', () => {
-    expect(
-      getPrazoEstagio(
-        estagio({ dataFechamento: '2026-11-01', dataPrevisaoEncerramento: '2026-12-01' }),
-        HOJE,
-      ),
-    ).toBe('finalizado_no_prazo')
-
-    expect(
-      getPrazoEstagio(
-        estagio({ dataFechamento: '2026-12-01', dataPrevisaoEncerramento: '2026-12-01' }),
-        HOJE,
-      ),
-    ).toBe('finalizado_no_prazo')
+describe('diasAtrasoEstagio', () => {
+  it('conta os dias entre a previsão vencida e hoje', () => {
+    expect(diasAtrasoEstagio(estagio({ dataPrevisaoEncerramento: '2026-12-01' }), HOJE)).toBe(7)
   })
 
-  it('classifica como finalizado com atraso quando fecha depois da previsão', () => {
+  it('é nulo quando o estágio não está atrasado', () => {
+    expect(diasAtrasoEstagio(estagio(), HOJE)).toBeNull()
     expect(
-      getPrazoEstagio(
-        estagio({ dataFechamento: '2026-12-05', dataPrevisaoEncerramento: '2026-12-01' }),
+      diasAtrasoEstagio(
+        estagio({ dataFechamento: '2026-12-10', dataPrevisaoEncerramento: '2026-12-01' }),
         HOJE,
       ),
-    ).toBe('finalizado_com_atraso')
-  })
-
-  it('classifica como sem previsão o estágio finalizado sem previsão', () => {
-    expect(
-      getPrazoEstagio(
-        estagio({ dataFechamento: '2026-11-01', dataPrevisaoEncerramento: null }),
-        HOJE,
-      ),
-    ).toBe('sem_previsao')
+    ).toBeNull()
   })
 })
 
@@ -100,94 +112,50 @@ describe('contarPorPrazo', () => {
   it('conta cada categoria e zera as ausentes', () => {
     const contagem = contarPorPrazo(
       [
-        estagio(),
-        estagio({ dataPrevisaoEncerramento: '2026-12-07' }),
-        estagio({ dataPrevisaoEncerramento: null }),
-        estagio({ dataInicio: '2027-01-01' }),
-        estagio({ dataFechamento: '2026-12-05', dataPrevisaoEncerramento: '2026-12-01' }),
-        estagio({ dataFechamento: '2026-11-01', dataPrevisaoEncerramento: '2026-12-01' }),
+        estagio(), // no prazo (previsão padrão vigente)
+        estagio({ dataPrevisaoEncerramento: '2026-12-07' }), // atrasado
+        estagio({ dataPrevisaoEncerramento: null }), // sem previsão
+        estagio({ dataInicio: '2027-01-01' }), // futuro
+        estagio({ dataFechamento: '2026-11-01' }), // finalizado
+        estagio({ dataFechamento: '2026-12-05', dataPrevisaoEncerramento: '2026-12-01' }), // finalizado
       ],
       HOJE,
     )
 
     expect(contagem).toEqual({
       atrasado: 1,
-      finalizado_com_atraso: 1,
-      finalizado_no_prazo: 1,
+      finalizado: 2,
       futuro: 1,
       no_prazo: 1,
       sem_previsao: 1,
     })
   })
-})
 
-describe('resumirPrazosExibicao', () => {
-  it('conta fechado sem previsão como finalizado, não como sem previsão', () => {
-    const resumo = resumirPrazosExibicao(
-      [estagio({ dataFechamento: '2026-11-01', dataPrevisaoEncerramento: null })],
-      HOJE,
-    )
+  it('soma exatamente o total de estágios', () => {
+    const estagios = [
+      estagio({ dataPrevisaoEncerramento: '2026-12-07' }),
+      estagio(),
+      estagio({ dataInicio: '2027-01-05', dataPrevisaoEncerramento: null }),
+      estagio({ dataPrevisaoEncerramento: null }),
+      estagio({ dataFechamento: '2026-12-10', dataPrevisaoEncerramento: null }),
+    ]
 
-    expect(resumo.finalizados).toBe(1)
-    expect(resumo.semPrevisao).toBe(0)
-    expect(resumo.fechadosComAtraso).toBe(0)
-  })
+    const contagem = contarPorPrazo(estagios, HOJE)
 
-  it('conta fechado com início futuro como futuro (início futuro vence fechamento)', () => {
-    const resumo = resumirPrazosExibicao(
-      [estagio({ dataFechamento: '2026-12-01', dataInicio: '2026-12-09' })],
-      HOJE,
-    )
-
-    expect(resumo.futuros).toBe(1)
-    expect(resumo.finalizados).toBe(0)
-    expect(resumo.fechadosComAtraso).toBe(0)
-  })
-
-  it('mede o atraso pela comparação de datas, sem depender do status', () => {
-    const noPrazo = resumirPrazosExibicao(
-      [estagio({ dataFechamento: '2026-12-01', dataPrevisaoEncerramento: '2026-12-01' })],
-      HOJE,
-    )
-    const comAtraso = resumirPrazosExibicao(
-      [estagio({ dataFechamento: '2026-12-02', dataPrevisaoEncerramento: '2026-12-01' })],
-      HOJE,
-    )
-
-    expect(noPrazo.fechadosComAtraso).toBe(0)
-    expect(comAtraso.fechadosComAtraso).toBe(1)
-  })
-
-  it('separa as categorias em andamento e soma exatamente o total', () => {
-    const resumo = resumirPrazosExibicao(
-      [
-        estagio({ dataPrevisaoEncerramento: '2026-12-07' }), // atrasado
-        estagio(), // no prazo (previsão padrão vigente)
-        estagio({ dataInicio: '2027-01-05', dataPrevisaoEncerramento: null }), // futuro
-        estagio({ dataPrevisaoEncerramento: null }), // em andamento sem previsão
-        estagio({ dataFechamento: '2026-12-10', dataPrevisaoEncerramento: '2026-12-01' }), // atraso
-      ],
-      HOJE,
-    )
-
-    expect(resumo).toMatchObject({
-      atrasados: 1,
-      fechadosComAtraso: 1,
-      finalizados: 1,
-      futuros: 1,
-      noPrazo: 1,
-      semPrevisao: 1,
-      total: 5,
+    expect(contagem).toMatchObject({
+      atrasado: 1,
+      finalizado: 1,
+      futuro: 1,
+      no_prazo: 1,
+      sem_previsao: 1,
     })
-    expect(
-      resumo.atrasados + resumo.finalizados + resumo.futuros + resumo.noPrazo + resumo.semPrevisao,
-    ).toBe(resumo.total)
+    expect(Object.values(contagem).reduce((acc, v) => acc + v, 0)).toBe(estagios.length)
   })
 })
 
 describe('catálogo de prazos', () => {
   it('tem rótulo para todas as categorias da ordem de exibição', () => {
-    expect(PRAZO_ORDEM).toHaveLength(6)
+    expect(PRAZO_ORDEM).toHaveLength(5)
     for (const prazo of PRAZO_ORDEM) {
       expect(PRAZO_LABELS[prazo]).toBeTruthy()
     }

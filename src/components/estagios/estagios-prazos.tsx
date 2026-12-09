@@ -27,13 +27,13 @@ import { StatsCard } from '@/components/ui/stats-card'
 import { useEstagiosFiltros } from '@/hooks/use-estagios-filtros'
 import { useExport } from '@/hooks/use-export'
 import {
+  contarPorPrazo,
   diasAtrasoEstagio,
   getPrazoEstagio,
   hojeISO,
   identificadorCurso,
   mediaArredondada,
   PRAZO_FILTER_OPTIONS,
-  resumirPrazosExibicao,
 } from '@/lib/estagios'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { formatNumber, formatPercent, formatPercentValue } from '@/lib/utils'
@@ -107,7 +107,7 @@ export function EstagiosPrazos({ estagios, onRefresh, refreshing }: EstagiosPraz
   )
 
   // Mesmas categorias dos cards do dashboard e do gráfico "Situação dos prazos".
-  const resumo = useMemo(() => resumirPrazosExibicao(filteredEstagios), [filteredEstagios])
+  const contagem = useMemo(() => contarPorPrazo(filteredEstagios), [filteredEstagios])
 
   const diasAtrasoMedio = useMemo(
     () =>
@@ -165,14 +165,14 @@ export function EstagiosPrazos({ estagios, onRefresh, refreshing }: EstagiosPraz
     const total = filteredEstagios.length
     return {
       atrasados: atrasados.length,
-      finalizadosComAtraso: resumo.fechadosComAtraso,
-      futuros: resumo.futuros,
-      noPrazo: resumo.noPrazo,
+      finalizados: contagem.finalizado,
+      futuros: contagem.futuro,
+      noPrazo: contagem.no_prazo,
       percentualAtrasados: total > 0 ? (atrasados.length / total) * 100 : null,
-      semPrevisao: resumo.semPrevisao,
+      semPrevisao: contagem.sem_previsao,
       total,
     }
-  }, [atrasados.length, filteredEstagios.length, resumo])
+  }, [atrasados.length, contagem, filteredEstagios.length])
 
   const colunasAtrasados: Column<AtrasadoRow>[] = [
     {
@@ -329,11 +329,11 @@ export function EstagiosPrazos({ estagios, onRefresh, refreshing }: EstagiosPraz
             variant="emerald"
           />
           <StatsCard
-            description={`${formatPercent(stats.finalizadosComAtraso, stats.total)} do total`}
+            description={`${formatPercent(stats.finalizados, stats.total)} do total`}
             icon={CalendarCheck}
-            title="Finalizados com atraso"
-            tooltip="Estágios com data de fechamento posterior à previsão de encerramento"
-            value={stats.finalizadosComAtraso}
+            title="Finalizados"
+            tooltip="Estágios com data de fechamento registrada, no prazo ou com atraso"
+            value={stats.finalizados}
             variant="default"
           />
           <StatsCard

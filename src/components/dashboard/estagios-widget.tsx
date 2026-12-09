@@ -19,7 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ImportEmptyState } from '@/components/ui/import-empty-state'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { routes } from '@/config/routes'
-import { resumirPrazosExibicao } from '@/lib/estagios'
+import { contarPorPrazo } from '@/lib/estagios'
 import { formatPercent } from '@/lib/utils'
 
 interface EstagiosWidgetProps {
@@ -32,17 +32,16 @@ interface EstagiosWidgetProps {
  */
 export function EstagiosWidget({ estagios }: EstagiosWidgetProps) {
   const stats = useMemo(() => {
-    // Mesmas categorias do gráfico "Estágios por Prazo" — ver `resumirPrazosExibicao`.
-    const resumo = resumirPrazosExibicao(estagios)
+    // Mesmas categorias do gráfico "Estágios por Prazo" — ver `contarPorPrazo`.
+    const contagem = contarPorPrazo(estagios)
 
     return {
-      atrasados: resumo.atrasados,
-      finalizados: resumo.finalizados,
-      finalizadosComAtraso: resumo.fechadosComAtraso,
-      futuros: resumo.futuros,
-      noPrazo: resumo.noPrazo,
-      semPrevisao: resumo.semPrevisao,
-      total: resumo.total,
+      atrasados: contagem.atrasado,
+      finalizados: contagem.finalizado,
+      futuros: contagem.futuro,
+      noPrazo: contagem.no_prazo,
+      semPrevisao: contagem.sem_previsao,
+      total: estagios.length,
     }
   }, [estagios])
 
@@ -143,7 +142,7 @@ export function EstagiosWidget({ estagios }: EstagiosWidgetProps) {
             variant="blue"
           />
           <WidgetStat
-            description={`${formatPercent(stats.finalizadosComAtraso, stats.finalizados)} dos fechados fecharam após a previsão`}
+            description={`${formatPercent(stats.finalizados, stats.total)} do total`}
             icon={CalendarCheck}
             label="Finalizados"
             value={stats.finalizados}

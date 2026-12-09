@@ -7,7 +7,7 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import type { ApiEstagioDTO as Estagio } from '@/types/api'
 
 import { EmptyState } from '@/components/ui/empty-state'
-import { resumirPrazosExibicao } from '@/lib/estagios'
+import { contarPorPrazo } from '@/lib/estagios'
 
 const GRUPO_COLORS: Record<string, string> = {
   Atrasado: '#ef4444',
@@ -23,8 +23,8 @@ interface EstagiosPrazoProps {
 
 /**
  * Donut do status de prazo dos estágios, com as mesmas categorias dos cards
- * (ver `resumirPrazosExibicao`): atrasados, finalizados (todo estágio com data
- * de fechamento), sem previsão (só em andamento), no prazo e futuros.
+ * (ver `contarPorPrazo`): atrasados, sem previsão (só em andamento), no prazo,
+ * futuros e finalizados (todo estágio com data de fechamento).
  */
 export function EstagiosPrazo({ estagios }: EstagiosPrazoProps) {
   const [mounted, setMounted] = useState(false)
@@ -35,15 +35,15 @@ export function EstagiosPrazo({ estagios }: EstagiosPrazoProps) {
   }, [])
 
   const data = useMemo(() => {
-    const resumo = resumirPrazosExibicao(estagios)
+    const contagem = contarPorPrazo(estagios)
     // Ordem fixa das fatias: o que exige atenção primeiro. Categorias zeradas
     // não aparecem no donut nem na legenda.
     return [
-      { color: GRUPO_COLORS.Atrasado, name: 'Atrasado', value: resumo.atrasados },
-      { color: GRUPO_COLORS.Finalizado, name: 'Finalizado', value: resumo.finalizados },
-      { color: GRUPO_COLORS['Sem previsão'], name: 'Sem previsão', value: resumo.semPrevisao },
-      { color: GRUPO_COLORS['No prazo'], name: 'No prazo', value: resumo.noPrazo },
-      { color: GRUPO_COLORS.Futuro, name: 'Futuro', value: resumo.futuros },
+      { color: GRUPO_COLORS.Atrasado, name: 'Atrasado', value: contagem.atrasado },
+      { color: GRUPO_COLORS['Sem previsão'], name: 'Sem previsão', value: contagem.sem_previsao },
+      { color: GRUPO_COLORS['No prazo'], name: 'No prazo', value: contagem.no_prazo },
+      { color: GRUPO_COLORS.Futuro, name: 'Futuro', value: contagem.futuro },
+      { color: GRUPO_COLORS.Finalizado, name: 'Finalizado', value: contagem.finalizado },
     ].filter((item) => item.value > 0)
   }, [estagios])
 

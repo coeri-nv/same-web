@@ -29,7 +29,12 @@ import { ImportEmptyState } from '@/components/ui/import-empty-state'
 import { StatsCard } from '@/components/ui/stats-card'
 import { useEstagiosFiltros } from '@/hooks/use-estagios-filtros'
 import { useExport } from '@/hooks/use-export'
-import { getRotuloPrazo, identificadorCurso, PRAZO_FILTER_OPTIONS } from '@/lib/estagios'
+import {
+  getPrazoEstagio,
+  getRotuloPrazo,
+  identificadorCurso,
+  PRAZO_FILTER_OPTIONS,
+} from '@/lib/estagios'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { formatNumber, formatPercent } from '@/lib/utils'
 
@@ -84,19 +89,18 @@ export function EstagiosGeral({ estagios, onRefresh, refreshing }: EstagiosGeral
     let cargaComDados = 0
 
     for (const estagio of sortedEstagios) {
-      const rotuloPrazo = getRotuloPrazo(estagio)
+      const prazo = getPrazoEstagio(estagio)
 
-      // Início no futuro vence fechamento: registro fechado com início futuro
-      // (data inconsistente) conta como futuro, não como finalizado — mesma
-      // regra do dashboard (ver `resumirPrazosExibicao`).
-      if (rotuloPrazo === 'Futuro') futuros++
-      else if (estagio.dataFechamento) finalizados++
+      // Fechado é finalizado (antes de início futuro); futuro é só quem ainda
+      // não começou e não tem fechamento — mesma regra do dashboard.
+      if (prazo === 'finalizado') finalizados++
+      else if (prazo === 'futuro') futuros++
       else emAndamento++
 
       if (estagio.tipo === 'Obrigatório') obrigatorios++
       else if (estagio.tipo === 'Não Obrigatório') naoObrigatorios++
 
-      if (rotuloPrazo === 'Atrasado') atrasados++
+      if (prazo === 'atrasado') atrasados++
 
       if (estagio.cargaHoraria != null) {
         cargaTotal += estagio.cargaHoraria
@@ -182,7 +186,7 @@ export function EstagiosGeral({ estagios, onRefresh, refreshing }: EstagiosGeral
       sortable: true,
       sortValue: (row) => getRotuloPrazo(row),
       tooltip:
-        'Status de prazo: Atrasado (previsão vencida sem fechamento), Finalizado com atraso, Sem previsão, No prazo, Finalizado no prazo ou Futuro (início futuro)',
+        'Status de prazo: Atrasado (previsão vencida sem fechamento), Finalizado (com data de fechamento), Sem previsão, No prazo ou Futuro (início futuro)',
     },
     {
       accessorKey: 'orientador',
@@ -320,7 +324,7 @@ export function EstagiosGeral({ estagios, onRefresh, refreshing }: EstagiosGeral
             description={`${formatPercent(stats.finalizados, stats.total)} dos estágios`}
             icon={CheckCircle2}
             title="Finalizados"
-            tooltip="Estágios com data de fechamento registrada (exceto os de início futuro, que contam como Futuros)"
+            tooltip="Estágios com data de fechamento registrada, no prazo ou com atraso"
             value={stats.finalizados}
             variant="emerald"
           />

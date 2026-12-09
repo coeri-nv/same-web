@@ -3,27 +3,21 @@ import type { ApiEstagioDTO as Estagio } from '@/types/api'
 /**
  * Status de prazo de um estágio, calculado a partir das datas do relatório:
  *
+ * - `finalizado`: tem data de fechamento (não importa se fechou antes ou depois
+ *   da previsão, nem o início)
  * - `futuro`: ainda não começou (data de início no futuro)
  * - `atrasado`: em andamento (sem data de fechamento) com a previsão de
  *   encerramento no passado
  * - `no_prazo`: em andamento com previsão vigente
- * - `finalizado_no_prazo`: fechado até a previsão de encerramento
- * - `finalizado_com_atraso`: fechado depois da previsão de encerramento
- * - `sem_previsao`: sem previsão de encerramento (não há como avaliar o prazo)
+ * - `sem_previsao`: em andamento sem previsão de encerramento (não há como
+ *   avaliar o prazo)
  */
-export type PrazoEstagio =
-  | 'atrasado'
-  | 'finalizado_com_atraso'
-  | 'finalizado_no_prazo'
-  | 'futuro'
-  | 'no_prazo'
-  | 'sem_previsao'
+export type PrazoEstagio = 'atrasado' | 'finalizado' | 'futuro' | 'no_prazo' | 'sem_previsao'
 
 /** Rótulo exibido no filtro, badge e gráficos (cascata usa o rótulo como valor). */
 export const PRAZO_LABELS: Record<PrazoEstagio, string> = {
   atrasado: 'Atrasado',
-  finalizado_com_atraso: 'Finalizado com atraso',
-  finalizado_no_prazo: 'Finalizado no prazo',
+  finalizado: 'Finalizado',
   futuro: 'Futuro',
   no_prazo: 'No prazo',
   sem_previsao: 'Sem previsão',
@@ -32,11 +26,10 @@ export const PRAZO_LABELS: Record<PrazoEstagio, string> = {
 /** Ordenação estável para exibição (cards, donut): o que exige atenção primeiro. */
 export const PRAZO_ORDEM: PrazoEstagio[] = [
   'atrasado',
-  'finalizado_com_atraso',
   'sem_previsao',
   'no_prazo',
-  'finalizado_no_prazo',
   'futuro',
+  'finalizado',
 ]
 
 /**
@@ -55,8 +48,7 @@ export function contarPorPrazo(
 ): Record<PrazoEstagio, number> {
   const contagem: Record<PrazoEstagio, number> = {
     atrasado: 0,
-    finalizado_com_atraso: 0,
-    finalizado_no_prazo: 0,
+    finalizado: 0,
     futuro: 0,
     no_prazo: 0,
     sem_previsao: 0,
@@ -93,28 +85,25 @@ export function duracaoEstagioDias(estagio: Estagio): null | number {
 }
 
 /**
- * Classifica o prazo de um estágio a partir das datas do relatório:
+ * Classifica o prazo de um estágio a partir das datas do relatório, nesta
+ * ordem:
  *
- * - início no futuro → "Futuro" (independe de fechamento na origem);
- * - finalizado → compara o fechamento com a previsão (no prazo ou com atraso).
- *   Sem previsão não há como afirmar que cumpriu o prazo: fica "Sem previsão";
+ * - tem data de fechamento → "Finalizado" (fechado no prazo ou com atraso são
+ *   a mesma categoria; fechado com início no futuro é dado inconsistente do
+ *   relatório e também conta como finalizado);
+ * - início no futuro → "Futuro";
  * - em andamento sem previsão → "Sem previsão" (não há prazo para comparar);
  * - em andamento com previsão vencida → "Atrasado";
- * - em andamento com previsão vigente → "No prazo".
+ * - em andamento com previsão vigente (inclusive vencendo hoje) → "No prazo".
  *
  * A data de hoje é comparada em ISO `YYYY-MM-DD` no fuso local (ver
  * `hojeISO`), e pode ser injetada para testes.
  */
 export function getPrazoEstagio(estagio: Estagio, hoje = hojeISO()): PrazoEstagio {
-  const previsao = estagio.dataPrevisaoEncerramento
-
+  if (estagio.dataFechamento) return 'finalizado'
   if (estagio.dataInicio && estagio.dataInicio > hoje) return 'futuro'
 
-  if (estagio.dataFechamento) {
-    if (!previsao) return 'sem_previsao'
-    return estagio.dataFechamento > previsao ? 'finalizado_com_atraso' : 'finalizado_no_prazo'
-  }
-
+  const previsao = estagio.dataPrevisaoEncerramento
   if (!previsao) return 'sem_previsao'
 
   return previsao < hoje ? 'atrasado' : 'no_prazo'
@@ -153,72 +142,6 @@ export function identificadorCurso(estagio: Estagio): string {
 export function mediaArredondada(valores: readonly number[]): null | number {
   if (valores.length === 0) return null
   return Math.round(valores.reduce((acc, v) => acc + v, 0) / valores.length)
-}
-
-/**
- * Resumo de exibição dos prazos, usado pelos cards e pelo gráfico "Estágios por
- * Prazo". As categorias somam o total (nenhum registro conta duas vezes) e
- * diferem de `contarPorPrazo` em dois pontos, de propósito:
- *
- * - **início futuro vence fechamento**: um registro com início no futuro conta
- *   como futuro mesmo que tenha `dataFechamento` (dado inconsistente do
- *   relatório) — ele ainda não começou, então não pode estar concluído;
- * - **fechados sem previsão entram em `finalizados`**, não em `semPrevisao`, que
- *   fica só com os estágios em andamento;
- * - **`fechadosComAtraso` compara as datas direto** (`dataFechamento`
- *   posterior a `dataPrevisaoEncerramento`), e não o status de
- *   `getPrazoEstagio`: assim a proporção é sempre "atrasados / fechados com
- *   data de fechamento", inclusive para o registro inconsistentemente fechado
- *   com início no futuro.
- */
-export function resumirPrazosExibicao(estagios: readonly Estagio[], hoje = hojeISO()) {
-  const resumo = {
-    atrasados: 0,
-    fechadosComAtraso: 0,
-    finalizados: 0,
-    futuros: 0,
-    noPrazo: 0,
-    semPrevisao: 0,
-    total: estagios.length,
-  }
-
-  for (const estagio of estagios) {
-    const prazo = getPrazoEstagio(estagio, hoje)
-
-    // Início no futuro vem antes de fechamento: registro fechado com início
-    // futuro (data inconsistente do relatório) aparece como futuro.
-    if (prazo === 'futuro') {
-      resumo.futuros++
-      continue
-    }
-
-    if (estagio.dataFechamento) {
-      resumo.finalizados++
-      if (
-        estagio.dataPrevisaoEncerramento &&
-        estagio.dataFechamento > estagio.dataPrevisaoEncerramento
-      )
-        resumo.fechadosComAtraso++
-      continue
-    }
-
-    switch (prazo) {
-      case 'atrasado':
-        resumo.atrasados++
-        break
-      case 'no_prazo':
-        resumo.noPrazo++
-        break
-      case 'sem_previsao':
-        resumo.semPrevisao++
-        break
-      default:
-        // Inalcançável: sem `dataFechamento` não existe status finalizado.
-        resumo.finalizados++
-    }
-  }
-
-  return resumo
 }
 
 /**
