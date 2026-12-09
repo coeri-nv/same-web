@@ -1,6 +1,16 @@
 'use client'
 
-import { Activity, BarChart3, CalendarClock, Clock, FileQuestion, Layers, Tag } from 'lucide-react'
+import {
+  Activity,
+  BarChart3,
+  Calendar,
+  CalendarClock,
+  Clock,
+  FileQuestion,
+  GraduationCap,
+  Layers,
+  Tag,
+} from 'lucide-react'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
@@ -50,20 +60,25 @@ interface FaixaData {
  */
 export function EstagiosCargas({ estagios, onRefresh, refreshing }: EstagiosCargasProps) {
   const {
+    ano,
+    anoOptions,
     curso,
     cursoOptions,
     filteredEstagios,
     hasActiveFilters,
     limpar,
     opcoesCascata,
+    orientador,
     prazo,
+    setAno,
     setCurso,
+    setOrientador,
     setPrazo,
     setSituacao,
     setTipo,
     situacao,
     tipo,
-  } = useEstagiosFiltros({ estagios })
+  } = useEstagiosFiltros({ comFiltroAno: true, estagios })
 
   const data = useMemo<FaixaData[]>(() => {
     const contagens = new Map<
@@ -259,6 +274,15 @@ export function EstagiosCargas({ estagios, onRefresh, refreshing }: EstagiosCarg
           courseFilter={{ onChange: setCurso, options: cursoOptions, value: curso }}
           customFilters={[
             {
+              allLabel: 'Todos os anos',
+              icon: Calendar,
+              label: 'Ano de início',
+              onChange: (v) => setAno(v),
+              options: anoOptions,
+              placeholder: 'Ano de início',
+              value: ano,
+            },
+            {
               allLabel: 'Todos os prazos',
               icon: CalendarClock,
               label: 'Prazo',
@@ -284,6 +308,15 @@ export function EstagiosCargas({ estagios, onRefresh, refreshing }: EstagiosCarg
               options: opcoesCascata.tipo,
               placeholder: 'Tipo',
               value: tipo,
+            },
+            {
+              allLabel: 'Todos os orientadores',
+              icon: GraduationCap,
+              label: 'Orientador',
+              onChange: (v) => setOrientador(v),
+              options: opcoesCascata.orientador,
+              placeholder: 'Orientador',
+              value: orientador,
             },
           ]}
           hasActiveFilters={hasActiveFilters}

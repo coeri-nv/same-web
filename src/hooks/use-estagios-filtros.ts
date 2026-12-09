@@ -14,11 +14,12 @@ import { getRotuloPrazo, identificadorCurso } from '@/lib/estagios'
  * URL (nuqs), no mesmo padrão dos filtros comuns de frequências.
  *
  * Inclui o filtro por nome (do estudante), o filtro-mestre de curso e a
- * cascata prazo → ano → situação → tipo aplicada sobre os estágios carregados.
+ * cascata orientador → prazo → ano → situação → tipo aplicada sobre os estágios
+ * carregados.
  *
- * O filtro por ano de início é opcional (`comFiltroAno`) porque nem toda aba se
- * beneficia dele: Cargas não varia por ano e Por Período já tem o seu próprio
- * recorte (inclusive o modo de anos sobrepostos).
+ * O filtro por ano de início é opcional (`comFiltroAno`) porque a aba Por
+ * Período já tem o seu próprio recorte de anos (inclusive o modo de anos
+ * sobrepostos, com o seletor de anos na URL).
  */
 export function useEstagiosFiltros({
   comFiltroAno = false,
@@ -36,6 +37,7 @@ export function useEstagiosFiltros({
   const [prazo, setPrazo] = useQueryState('prazo', parseAsString.withDefault('all'))
   const [situacao, setSituacao] = useQueryState('situacao', parseAsString.withDefault('all'))
   const [tipo, setTipo] = useQueryState('tipo', parseAsString.withDefault('all'))
+  const [orientador, setOrientador] = useQueryState('orientador', parseAsString.withDefault('all'))
 
   // Filtros em cascata: o curso é o filtro-mestre (lista completa, nunca
   // sanitizado); os demais campos mostram apenas valores que coexistem com a
@@ -45,6 +47,8 @@ export function useEstagiosFiltros({
   const campos = useMemo<Array<FiltroCascataCampo<Estagio>>>(
     () => [
       { getValue: identificadorCurso, key: 'curso' },
+      // Sem orientador informado o registro não entra na lista de opções
+      { getValue: (row: Estagio) => row.orientador?.trim() || undefined, key: 'orientador' },
       { getValue: getRotuloPrazo, key: 'prazo' },
       ...(comFiltroAno
         ? [
@@ -61,15 +65,22 @@ export function useEstagiosFiltros({
   )
 
   const filtros = useMemo(
-    () => ({ ano, curso, prazo, situacao, tipo }),
-    [ano, curso, prazo, situacao, tipo],
+    () => ({ ano, curso, orientador, prazo, situacao, tipo }),
+    [ano, curso, orientador, prazo, situacao, tipo],
   )
 
   // Setters usados pela sanitização: não registram a alteração como uma escolha
   // do usuário (por isso não alimentam `ultimoAlterado`).
   const setters = useMemo(
-    () => ({ ano: setAno, curso: setCurso, prazo: setPrazo, situacao: setSituacao, tipo: setTipo }),
-    [setAno, setCurso, setPrazo, setSituacao, setTipo],
+    () => ({
+      ano: setAno,
+      curso: setCurso,
+      orientador: setOrientador,
+      prazo: setPrazo,
+      situacao: setSituacao,
+      tipo: setTipo,
+    }),
+    [setAno, setCurso, setOrientador, setPrazo, setSituacao, setTipo],
   )
 
   // Filtro escolhido mais recentemente: nunca é descartado pela cascata. Assim
@@ -92,11 +103,12 @@ export function useEstagiosFiltros({
     return {
       ano: marcar('ano', setAno),
       curso: marcar('curso', setCurso),
+      orientador: marcar('orientador', setOrientador),
       prazo: marcar('prazo', setPrazo),
       situacao: marcar('situacao', setSituacao),
       tipo: marcar('tipo', setTipo),
     }
-  }, [setAno, setCurso, setPrazo, setSituacao, setTipo])
+  }, [setAno, setCurso, setOrientador, setPrazo, setSituacao, setTipo])
 
   const opcoesCascata = useFiltrosCascata({
     campos,
@@ -141,6 +153,8 @@ export function useEstagiosFiltros({
         return false
       // Course filter applies to the snapshot course label
       if (curso !== 'all' && identificadorCurso(estagio) !== curso) return false
+      // Advisor filter applies to the advisor name from the report
+      if (orientador !== 'all' && (estagio.orientador?.trim() ?? '') !== orientador) return false
       // Situation filter applies to the estágio situation
       if (situacao !== 'all' && estagio.situacao !== situacao) return false
       // Type filter applies to the estágio type
@@ -149,17 +163,18 @@ export function useEstagiosFiltros({
       if (prazo !== 'all' && getRotuloPrazo(estagio) !== prazo) return false
       return true
     })
-  }, [estagios, ano, comFiltroAno, curso, nome, prazo, situacao, tipo])
+  }, [estagios, ano, comFiltroAno, curso, nome, orientador, prazo, situacao, tipo])
 
   const hasActiveFilters = useMemo(
     () =>
       (comFiltroAno && ano !== 'all') ||
       nome !== '' ||
       curso !== 'all' ||
+      orientador !== 'all' ||
       prazo !== 'all' ||
       situacao !== 'all' ||
       tipo !== 'all',
-    [ano, comFiltroAno, nome, curso, prazo, situacao, tipo],
+    [ano, comFiltroAno, nome, curso, orientador, prazo, situacao, tipo],
   )
 
   /** Limpa todos os filtros de uma vez. */
@@ -168,6 +183,7 @@ export function useEstagiosFiltros({
     if (comFiltroAno) void setAno('all')
     void setCurso('all')
     void setNome('')
+    void setOrientador('all')
     void setPrazo('all')
     void setSituacao('all')
     void setTipo('all')
@@ -184,10 +200,12 @@ export function useEstagiosFiltros({
     limpar,
     nome,
     opcoesCascata,
+    orientador,
     prazo,
     setAno: settersUsuario.ano,
     setCurso: settersUsuario.curso,
     setNome,
+    setOrientador: settersUsuario.orientador,
     setPrazo: settersUsuario.prazo,
     setSituacao: settersUsuario.situacao,
     setTipo: settersUsuario.tipo,

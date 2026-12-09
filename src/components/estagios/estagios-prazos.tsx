@@ -8,6 +8,7 @@ import {
   CalendarPlus,
   CheckCircle2,
   FileQuestion,
+  GraduationCap,
   Tag,
   Timer,
 } from 'lucide-react'
@@ -90,9 +91,11 @@ export function EstagiosPrazos({ estagios, onRefresh, refreshing }: EstagiosPraz
     hasActiveFilters,
     limpar,
     opcoesCascata,
+    orientador,
     prazo,
     setAno,
     setCurso,
+    setOrientador,
     setPrazo,
     setSituacao,
     setTipo,
@@ -404,6 +407,15 @@ export function EstagiosPrazos({ estagios, onRefresh, refreshing }: EstagiosPraz
               options: opcoesCascata.tipo,
               placeholder: 'Tipo',
               value: tipo,
+            },
+            {
+              allLabel: 'Todos os orientadores',
+              icon: GraduationCap,
+              label: 'Orientador',
+              onChange: (v) => setOrientador(v),
+              options: opcoesCascata.orientador,
+              placeholder: 'Orientador',
+              value: orientador,
             },
           ]}
           hasActiveFilters={hasActiveFilters}

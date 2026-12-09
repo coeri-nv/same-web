@@ -62,9 +62,11 @@ export function EstagiosCursos({ estagios, onRefresh, refreshing }: EstagiosCurs
     hasActiveFilters,
     limpar,
     opcoesCascata,
+    orientador,
     prazo,
     setAno,
     setCurso,
+    setOrientador,
     setPrazo,
     setSituacao,
     setTipo,
@@ -395,6 +397,15 @@ export function EstagiosCursos({ estagios, onRefresh, refreshing }: EstagiosCurs
               options: opcoesCascata.tipo,
               placeholder: 'Tipo',
               value: tipo,
+            },
+            {
+              allLabel: 'Todos os orientadores',
+              icon: GraduationCap,
+              label: 'Orientador',
+              onChange: (v) => setOrientador(v),
+              options: opcoesCascata.orientador,
+              placeholder: 'Orientador',
+              value: orientador,
             },
           ]}
           hasActiveFilters={hasActiveFilters}

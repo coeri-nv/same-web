@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   ClipboardList,
   FileQuestion,
+  GraduationCap,
   Tag,
 } from 'lucide-react'
 import { useMemo } from 'react'
@@ -59,9 +60,11 @@ export function EstagiosPlanoAtividades({
     hasActiveFilters,
     limpar,
     opcoesCascata,
+    orientador,
     prazo,
     setAno,
     setCurso,
+    setOrientador,
     setPrazo,
     setSituacao,
     setTipo,
@@ -281,6 +284,15 @@ export function EstagiosPlanoAtividades({
               options: opcoesCascata.tipo,
               placeholder: 'Tipo',
               value: tipo,
+            },
+            {
+              allLabel: 'Todos os orientadores',
+              icon: GraduationCap,
+              label: 'Orientador',
+              onChange: (v) => setOrientador(v),
+              options: opcoesCascata.orientador,
+              placeholder: 'Orientador',
+              value: orientador,
             },
           ]}
           hasActiveFilters={hasActiveFilters}

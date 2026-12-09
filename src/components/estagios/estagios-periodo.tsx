@@ -8,6 +8,7 @@ import {
   CalendarClock,
   CalendarDays,
   CheckCircle2,
+  GraduationCap,
   Layers,
   Tag,
 } from 'lucide-react'
@@ -93,8 +94,10 @@ export function EstagiosPeriodo({ estagios, onRefresh, refreshing }: EstagiosPer
     hasActiveFilters,
     limpar,
     opcoesCascata,
+    orientador,
     prazo,
     setCurso,
+    setOrientador,
     setPrazo,
     setSituacao,
     setTipo,
@@ -422,6 +425,15 @@ export function EstagiosPeriodo({ estagios, onRefresh, refreshing }: EstagiosPer
               options: opcoesCascata.tipo,
               placeholder: 'Tipo',
               value: tipo,
+            },
+            {
+              allLabel: 'Todos os orientadores',
+              icon: GraduationCap,
+              label: 'Orientador',
+              onChange: (v) => setOrientador(v),
+              options: opcoesCascata.orientador,
+              placeholder: 'Orientador',
+              value: orientador,
             },
           ]}
           hasActiveFilters={hasActiveFilters || (!sobrepor && ano !== 'all')}

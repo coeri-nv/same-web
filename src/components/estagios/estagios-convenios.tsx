@@ -1,6 +1,15 @@
 'use client'
 
-import { Activity, Building2, Calendar, CalendarClock, Hourglass, Tag, Users } from 'lucide-react'
+import {
+  Activity,
+  Building2,
+  Calendar,
+  CalendarClock,
+  GraduationCap,
+  Hourglass,
+  Tag,
+  Users,
+} from 'lucide-react'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
@@ -59,9 +68,11 @@ export function EstagiosConvenios({ estagios, onRefresh, refreshing }: EstagiosC
     hasActiveFilters,
     limpar,
     opcoesCascata,
+    orientador,
     prazo,
     setAno,
     setCurso,
+    setOrientador,
     setPrazo,
     setSituacao,
     setTipo,
@@ -362,6 +373,15 @@ export function EstagiosConvenios({ estagios, onRefresh, refreshing }: EstagiosC
               ),
               placeholder: 'Tipo',
               value: tipo,
+            },
+            {
+              allLabel: 'Todos os orientadores',
+              icon: GraduationCap,
+              label: 'Orientador',
+              onChange: (v) => setOrientador(v),
+              options: opcoesCascata.orientador,
+              placeholder: 'Orientador',
+              value: orientador,
             },
           ]}
           hasActiveFilters={hasActiveFilters}

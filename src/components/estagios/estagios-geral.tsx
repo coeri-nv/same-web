@@ -56,10 +56,12 @@ export function EstagiosGeral({ estagios, onRefresh, refreshing }: EstagiosGeral
     limpar,
     nome,
     opcoesCascata,
+    orientador,
     prazo,
     setAno,
     setCurso,
     setNome,
+    setOrientador,
     setPrazo,
     setSituacao,
     setTipo,
@@ -416,6 +418,15 @@ export function EstagiosGeral({ estagios, onRefresh, refreshing }: EstagiosGeral
               options: opcoesCascata.tipo,
               placeholder: 'Tipo',
               value: tipo,
+            },
+            {
+              allLabel: 'Todos os orientadores',
+              icon: GraduationCap,
+              label: 'Orientador',
+              onChange: (v) => setOrientador(v),
+              options: opcoesCascata.orientador,
+              placeholder: 'Orientador',
+              value: orientador,
             },
           ]}
           hasActiveFilters={hasActiveFilters}
