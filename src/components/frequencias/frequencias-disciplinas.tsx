@@ -1,8 +1,7 @@
 'use client'
 
-import { AlertTriangle, BookOpen, ListChecks } from 'lucide-react'
+import { AlertTriangle, BookOpen, GraduationCap, ListChecks, Users } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
@@ -21,8 +20,7 @@ import { FilterBar } from '@/components/ui/filter-bar'
 import { ImportEmptyState } from '@/components/ui/import-empty-state'
 import { StatsCard } from '@/components/ui/stats-card'
 import { useExport } from '@/hooks/use-export'
-import { useFrequenciasFiltrosCascata } from '@/hooks/use-frequencias-filtros-cascata'
-import { useFrequenciasFiltrosComuns } from '@/hooks/use-frequencias-filtros-comuns'
+import { useFrequenciasFiltros } from '@/hooks/use-frequencias-filtros'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import { countReprovadoPorFalta, countReprovadoPorFaltaPorChave } from '@/lib/frequencias'
 import { formatNumber, formatPercentValue } from '@/lib/utils'
@@ -59,42 +57,32 @@ export function FrequenciasDisciplinas({
     setMounted(true)
   }, [])
 
+  // Filtros compartilhados com TODAS as abas + cascata com a última escolha vencendo.
   const {
-    clearFiltrosComuns,
-    cursoFilter,
+    classe,
+    classeOptions,
+    curso,
     cursoOptions,
+    disciplina,
+    disciplinaOptions,
     filteredFrequencias,
     hasActiveFilters,
-    matriculaPeriodMap,
-    periodoFilter,
-    setCursoFilter,
-    setPeriodoFilter,
-  } = useFrequenciasFiltrosComuns({ cursos, frequencias, students })
-
-  const [situacaoFilter, setSituacaoFilter] = useQueryState(
-    'situacao',
-    parseAsString.withDefault('all'),
-  )
-
-  // Opções em cascata + sanitização automática (ver hook compartilhado): situação
-  // e período mostram apenas valores que coexistem com o curso/período/situação
-  // selecionados, e valores que deixaram de existir voltam para "Todas".
-  const { periodoOptions, situacaoOptions } = useFrequenciasFiltrosCascata({
-    curso: cursoFilter,
-    frequencias,
-    matriculaPeriodMap,
-    periodo: periodoFilter,
-    setPeriodo: setPeriodoFilter,
-    setSituacao: setSituacaoFilter,
-    situacao: situacaoFilter,
-  })
-
-  // Registros após curso/período (comuns) e situação UC (específico da aba)
-  const dadosFiltrados = useMemo(() => {
-    return situacaoFilter === 'all'
-      ? filteredFrequencias
-      : filteredFrequencias.filter((f) => f.situacaoUC === situacaoFilter)
-  }, [filteredFrequencias, situacaoFilter])
+    limpar,
+    nome,
+    periodo,
+    periodoOptions,
+    professor,
+    professorOptions,
+    setClasse,
+    setCurso,
+    setDisciplina,
+    setNome,
+    setPeriodo,
+    setProfessor,
+    setSituacao,
+    situacao,
+    situacaoOptions,
+  } = useFrequenciasFiltros({ cursos, frequencias, students })
 
   const data = useMemo<DisciplinaData[]>(() => {
     const map = new Map<
@@ -108,7 +96,7 @@ export function FrequenciasDisciplinas({
       }
     >()
 
-    for (const f of dadosFiltrados) {
+    for (const f of filteredFrequencias) {
       const entry = map.get(f.unidadeCurricular) ?? {
         faltas: 0,
         professores: new Set<string>(),
@@ -125,7 +113,7 @@ export function FrequenciasDisciplinas({
     }
 
     const reprovadosPorDisciplina = countReprovadoPorFaltaPorChave(
-      dadosFiltrados,
+      filteredFrequencias,
       (f) => f.unidadeCurricular,
     )
 
@@ -144,15 +132,15 @@ export function FrequenciasDisciplinas({
         reprovados: reprovadosPorDisciplina.get(name) ?? 0,
       }))
       .sort((a, b) => b.mediaPercentual - a.mediaPercentual)
-  }, [dadosFiltrados])
+  }, [filteredFrequencias])
 
   const stats = useMemo(() => {
     return {
       disciplinas: data.length,
       registros: data.reduce((acc, d) => acc + d.registros, 0),
-      reprovados: countReprovadoPorFalta(dadosFiltrados),
+      reprovados: countReprovadoPorFalta(filteredFrequencias),
     }
-  }, [data, dadosFiltrados])
+  }, [data, filteredFrequencias])
 
   const columns: Column<DisciplinaData>[] = [
     {
@@ -309,27 +297,52 @@ export function FrequenciasDisciplinas({
       {/* Filters */}
       <FadeIn delay={100}>
         <FilterBar
-          courseFilter={{ onChange: setCursoFilter, options: cursoOptions, value: cursoFilter }}
+          courseFilter={{ onChange: setCurso, options: cursoOptions, value: curso }}
           customFilters={[
+            {
+              allLabel: 'Todas as disciplinas',
+              icon: BookOpen,
+              label: 'Disciplina',
+              onChange: setDisciplina,
+              options: disciplinaOptions,
+              placeholder: 'Disciplina',
+              value: disciplina,
+            },
+            {
+              allLabel: 'Todas as classes',
+              icon: GraduationCap,
+              label: 'Classe',
+              onChange: setClasse,
+              options: classeOptions,
+              placeholder: 'Classe',
+              value: classe,
+            },
+            {
+              allLabel: 'Todos os professores',
+              icon: Users,
+              label: 'Professor',
+              onChange: setProfessor,
+              options: professorOptions,
+              placeholder: 'Professor',
+              value: professor,
+            },
             {
               allLabel: 'Todas as situações',
               icon: AlertTriangle,
               label: 'Situação UC',
-              onChange: setSituacaoFilter,
+              onChange: setSituacao,
               options: situacaoOptions,
               placeholder: 'Situação',
-              value: situacaoFilter,
+              value: situacao,
             },
           ]}
-          hasActiveFilters={hasActiveFilters || situacaoFilter !== 'all'}
-          onClear={() => {
-            clearFiltrosComuns()
-            setSituacaoFilter('all')
-          }}
+          hasActiveFilters={hasActiveFilters}
+          nameFilter={{ onChange: setNome, value: nome }}
+          onClear={limpar}
           periodFilter={{
-            onChange: setPeriodoFilter,
+            onChange: setPeriodo,
             options: periodoOptions,
-            value: periodoFilter,
+            value: periodo,
           }}
         />
       </FadeIn>

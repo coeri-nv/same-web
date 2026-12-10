@@ -1,6 +1,6 @@
 'use client'
 
-import { AlertTriangle, BarChart3, ListChecks, Users } from 'lucide-react'
+import { AlertTriangle, BarChart3, BookOpen, GraduationCap, ListChecks, Users } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 
@@ -20,8 +20,7 @@ import { FilterBar } from '@/components/ui/filter-bar'
 import { ImportEmptyState } from '@/components/ui/import-empty-state'
 import { StatsCard } from '@/components/ui/stats-card'
 import { useExport } from '@/hooks/use-export'
-import { useFrequenciasFiltrosCascata } from '@/hooks/use-frequencias-filtros-cascata'
-import { useFrequenciasFiltrosComuns } from '@/hooks/use-frequencias-filtros-comuns'
+import { useFrequenciasFiltros } from '@/hooks/use-frequencias-filtros'
 import { columnsToExportColumns } from '@/lib/export/column-helper'
 import {
   countReprovadoPorFalta,
@@ -80,28 +79,32 @@ export function FrequenciasFaixas({
     setMounted(true)
   }, [])
 
+  // Filtros compartilhados com TODAS as abas + cascata com a última escolha vencendo.
   const {
-    clearFiltrosComuns,
-    cursoFilter,
+    classe,
+    classeOptions,
+    curso,
     cursoOptions,
+    disciplina,
+    disciplinaOptions,
     filteredFrequencias,
     hasActiveFilters,
-    matriculaPeriodMap,
-    periodoFilter,
-    setCursoFilter,
-    setPeriodoFilter,
-  } = useFrequenciasFiltrosComuns({ cursos, frequencias, students })
-
-  // Opções em cascata + sanitização automática (ver hook compartilhado): o
-  // período mostra apenas valores que coexistem com o curso selecionado, e
-  // valores que deixaram de existir voltam para "Todas".
-  const { periodoOptions } = useFrequenciasFiltrosCascata({
-    curso: cursoFilter,
-    frequencias,
-    matriculaPeriodMap,
-    periodo: periodoFilter,
-    setPeriodo: setPeriodoFilter,
-  })
+    limpar,
+    nome,
+    periodo,
+    periodoOptions,
+    professor,
+    professorOptions,
+    setClasse,
+    setCurso,
+    setDisciplina,
+    setNome,
+    setPeriodo,
+    setProfessor,
+    setSituacao,
+    situacao,
+    situacaoOptions,
+  } = useFrequenciasFiltros({ cursos, frequencias, students })
 
   const faixas = useMemo<FaixaData[]>(() => {
     const total = filteredFrequencias.length
@@ -242,13 +245,52 @@ export function FrequenciasFaixas({
       {/* Filters */}
       <FadeIn delay={100}>
         <FilterBar
-          courseFilter={{ onChange: setCursoFilter, options: cursoOptions, value: cursoFilter }}
+          courseFilter={{ onChange: setCurso, options: cursoOptions, value: curso }}
+          customFilters={[
+            {
+              allLabel: 'Todas as disciplinas',
+              icon: BookOpen,
+              label: 'Disciplina',
+              onChange: setDisciplina,
+              options: disciplinaOptions,
+              placeholder: 'Disciplina',
+              value: disciplina,
+            },
+            {
+              allLabel: 'Todas as classes',
+              icon: GraduationCap,
+              label: 'Classe',
+              onChange: setClasse,
+              options: classeOptions,
+              placeholder: 'Classe',
+              value: classe,
+            },
+            {
+              allLabel: 'Todos os professores',
+              icon: Users,
+              label: 'Professor',
+              onChange: setProfessor,
+              options: professorOptions,
+              placeholder: 'Professor',
+              value: professor,
+            },
+            {
+              allLabel: 'Todas as situações',
+              icon: AlertTriangle,
+              label: 'Situação UC',
+              onChange: setSituacao,
+              options: situacaoOptions,
+              placeholder: 'Situação',
+              value: situacao,
+            },
+          ]}
           hasActiveFilters={hasActiveFilters}
-          onClear={clearFiltrosComuns}
+          nameFilter={{ onChange: setNome, value: nome }}
+          onClear={limpar}
           periodFilter={{
-            onChange: setPeriodoFilter,
+            onChange: setPeriodo,
             options: periodoOptions,
-            value: periodoFilter,
+            value: periodo,
           }}
         />
       </FadeIn>
