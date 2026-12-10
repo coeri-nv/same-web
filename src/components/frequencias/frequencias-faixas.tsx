@@ -1,6 +1,14 @@
 'use client'
 
-import { AlertTriangle, BarChart3, BookOpen, GraduationCap, ListChecks, Users } from 'lucide-react'
+import {
+  AlertTriangle,
+  BarChart3,
+  BookOpen,
+  GraduationCap,
+  ListChecks,
+  Percent,
+  Users,
+} from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 
@@ -87,6 +95,8 @@ export function FrequenciasFaixas({
     cursoOptions,
     disciplina,
     disciplinaOptions,
+    faixa,
+    faixaOptions,
     filteredFrequencias,
     hasActiveFilters,
     limpar,
@@ -98,6 +108,7 @@ export function FrequenciasFaixas({
     setClasse,
     setCurso,
     setDisciplina,
+    setFaixa,
     setNome,
     setPeriodo,
     setProfessor,
@@ -282,6 +293,15 @@ export function FrequenciasFaixas({
               options: situacaoOptions,
               placeholder: 'Situação',
               value: situacao,
+            },
+            {
+              allLabel: 'Todas as faixas',
+              icon: Percent,
+              label: 'Faixa de Faltas',
+              onChange: setFaixa,
+              options: faixaOptions,
+              placeholder: 'Faixa de faltas',
+              value: faixa,
             },
           ]}
           hasActiveFilters={hasActiveFilters}

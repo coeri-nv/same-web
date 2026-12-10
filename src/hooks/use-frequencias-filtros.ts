@@ -11,7 +11,11 @@ import type {
 } from '@/types/api'
 
 import { ORDENACAO_PERIODO_DESC, useFiltrosCascata } from '@/hooks/use-filtros-cascata'
-import { getFrequenciasCascataCampos } from '@/lib/frequencias'
+import {
+  estaNaFaixaFaltasFiltro,
+  FAIXAS_FALTAS_FILTRO,
+  getFrequenciasCascataCampos,
+} from '@/lib/frequencias'
 import { rotuloCursoComMatriz } from '@/lib/utils'
 
 interface UseFrequenciasFiltrosOptions {
@@ -24,7 +28,8 @@ interface UseFrequenciasFiltrosOptions {
  * Filtros da página de Frequências compartilhados por TODAS as abas via
  * parâmetros de URL (nuqs), no mesmo padrão de `useEstagiosFiltros`.
  *
- * Inclui o filtro por nome (do estudante), o filtro-mestre de curso e a cascata
+ * Inclui o filtro por nome (do estudante), o filtro-mestre de curso, o filtro
+ * por faixa de faltas (as mesmas faixas da aba "Faixas") e a cascata
  * curso → período (de entrada, via matrícula) → disciplina → classe → professor
  * → situação aplicada sobre as frequências carregadas.
  *
@@ -45,6 +50,7 @@ export function useFrequenciasFiltros({
   const [classe, setClasse] = useQueryState('classe', parseAsString.withDefault('all'))
   const [professor, setProfessor] = useQueryState('professor', parseAsString.withDefault('all'))
   const [situacao, setSituacao] = useQueryState('situacao', parseAsString.withDefault('all'))
+  const [faixa, setFaixa] = useQueryState('faixa', parseAsString.withDefault('all'))
 
   // Map matrícula → período de entrada (o período não faz parte do contrato da
   // frequência; vem do vínculo do estudante).
@@ -137,6 +143,7 @@ export function useFrequenciasFiltros({
       if (classe !== 'all' && f.classe !== classe) return false
       if (professor !== 'all' && f.professor !== professor) return false
       if (situacao !== 'all' && f.situacaoUC !== situacao) return false
+      if (!estaNaFaixaFaltasFiltro(f.percentualFaltasTotal ?? 0, faixa)) return false
       if (termo && !f.estudante.nome.toLowerCase().includes(termo)) return false
       return true
     })
@@ -149,6 +156,7 @@ export function useFrequenciasFiltros({
     classe,
     professor,
     situacao,
+    faixa,
     nome,
   ])
 
@@ -160,8 +168,9 @@ export function useFrequenciasFiltros({
       disciplina !== 'all' ||
       classe !== 'all' ||
       professor !== 'all' ||
-      situacao !== 'all',
-    [nome, curso, periodo, disciplina, classe, professor, situacao],
+      situacao !== 'all' ||
+      faixa !== 'all',
+    [nome, curso, periodo, disciplina, classe, professor, situacao, faixa],
   )
 
   /** Limpa todos os filtros da página, inclusive os de outras abas. */
@@ -174,6 +183,7 @@ export function useFrequenciasFiltros({
     void setClasse('all')
     void setProfessor('all')
     void setSituacao('all')
+    void setFaixa('all')
   }
 
   return {
@@ -183,6 +193,8 @@ export function useFrequenciasFiltros({
     cursoOptions,
     disciplina,
     disciplinaOptions: opcoesCascata.disciplina,
+    faixa,
+    faixaOptions: FAIXAS_FALTAS_FILTRO,
     filteredFrequencias,
     hasActiveFilters,
     limpar,
@@ -194,6 +206,7 @@ export function useFrequenciasFiltros({
     setClasse: settersUsuario.classe,
     setCurso: settersUsuario.curso,
     setDisciplina: settersUsuario.disciplina,
+    setFaixa,
     setNome,
     setPeriodo: settersUsuario.periodo,
     setProfessor: settersUsuario.professor,

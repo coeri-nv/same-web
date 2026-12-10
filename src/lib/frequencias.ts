@@ -96,6 +96,15 @@ export const FAIXAS_FALTAS: FaixaFaltas[] = [
   },
 ]
 
+/**
+ * Opções do filtro por faixa de faltas: uma por faixa de `FAIXAS_FALTAS`, com
+ * o limite inferior da faixa como valor (chave estável usada na URL).
+ */
+export const FAIXAS_FALTAS_FILTRO = FAIXAS_FALTAS.map((faixa) => ({
+  label: faixa.label,
+  value: String(faixa.min),
+}))
+
 /** Campos de `ApiFrequenciaDTO` que podem ser cruzados com o curso via `cursoId`. */
 export type CampoDistintoPorCurso = 'classe' | 'professor' | 'unidadeCurricular'
 
@@ -150,6 +159,15 @@ export function countReprovadoPorFaltaPorChave<K extends string>(
   return map
 }
 
+/**
+ * Verifica se um percentual de faltas acumulado está dentro da faixa escolhida
+ * no filtro (valor = limite inferior da faixa; `'all'` desativa o filtro).
+ */
+export function estaNaFaixaFaltasFiltro(percentualFaltasTotal: number, valor: string): boolean {
+  const faixa = getFaixaFaltasFiltro(valor)
+  return faixa ? percentualEmFaixaFaltas(percentualFaltasTotal, faixa) : true
+}
+
 /** Classes distintas de um curso. */
 export function getClassesPorCurso(
   frequencias: ReadonlyArray<ApiFrequenciaDTO>,
@@ -164,6 +182,11 @@ export function getDisciplinasPorCurso(
   cursoId: string,
 ): Set<string> {
   return getValoresDistintosPorCurso(frequencias, cursoId, 'unidadeCurricular')
+}
+
+/** Faixa de faltas correspondente ao valor do filtro (`'all'` ou inválido → `undefined`). */
+export function getFaixaFaltasFiltro(valor: string): FaixaFaltas | undefined {
+  return FAIXAS_FALTAS.find((faixa) => String(faixa.min) === valor)
 }
 
 /**

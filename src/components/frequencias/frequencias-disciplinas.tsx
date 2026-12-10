@@ -1,6 +1,6 @@
 'use client'
 
-import { AlertTriangle, BookOpen, GraduationCap, ListChecks, Users } from 'lucide-react'
+import { AlertTriangle, BookOpen, GraduationCap, ListChecks, Percent, Users } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useEffect, useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -65,6 +65,8 @@ export function FrequenciasDisciplinas({
     cursoOptions,
     disciplina,
     disciplinaOptions,
+    faixa,
+    faixaOptions,
     filteredFrequencias,
     hasActiveFilters,
     limpar,
@@ -76,6 +78,7 @@ export function FrequenciasDisciplinas({
     setClasse,
     setCurso,
     setDisciplina,
+    setFaixa,
     setNome,
     setPeriodo,
     setProfessor,
@@ -180,19 +183,6 @@ export function FrequenciasDisciplinas({
       sortValue: (row) => row.reprovados,
       tooltip:
         'Registros desta disciplina com mais de 25% de faltas acumuladas — reprovados por frequência (25% exato não reprova)',
-    },
-    {
-      accessorKey: 'mediaPercentual',
-      cell: (row) => (
-        <span className="tabular-nums">{formatPercentValue(row.mediaPercentual, 1)}</span>
-      ),
-      className: 'hidden md:table-cell',
-      exportFormat: 'percentage',
-      exportType: 'number',
-      header: 'Média % Período',
-      sortable: true,
-      sortValue: (row) => row.mediaPercentual,
-      tooltip: 'Média do percentual de faltas no período da disciplina',
     },
     {
       accessorKey: 'mediaPercentualTotal',
@@ -334,6 +324,15 @@ export function FrequenciasDisciplinas({
               options: situacaoOptions,
               placeholder: 'Situação',
               value: situacao,
+            },
+            {
+              allLabel: 'Todas as faixas',
+              icon: Percent,
+              label: 'Faixa de Faltas',
+              onChange: setFaixa,
+              options: faixaOptions,
+              placeholder: 'Faixa de faltas',
+              value: faixa,
             },
           ]}
           hasActiveFilters={hasActiveFilters}

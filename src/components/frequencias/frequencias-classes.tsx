@@ -1,6 +1,6 @@
 'use client'
 
-import { AlertTriangle, BookOpen, GraduationCap, Users } from 'lucide-react'
+import { AlertTriangle, BookOpen, GraduationCap, Percent, Users } from 'lucide-react'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
@@ -29,8 +29,6 @@ import { formatNumber, formatPercentValue } from '@/lib/utils'
 
 interface ClasseData {
   classe: string
-  /** Média do percentual de faltas no período (exibição) */
-  mediaPercentual: number
   /** Média do percentual de faltas acumulado total — base para a regra de reprovação */
   mediaPercentualTotal: number
   registros: number
@@ -61,6 +59,8 @@ export function FrequenciasClasses({
     cursoOptions,
     disciplina,
     disciplinaOptions,
+    faixa,
+    faixaOptions,
     filteredFrequencias,
     hasActiveFilters,
     limpar,
@@ -72,6 +72,7 @@ export function FrequenciasClasses({
     setClasse,
     setCurso,
     setDisciplina,
+    setFaixa,
     setNome,
     setPeriodo,
     setProfessor,
@@ -81,20 +82,12 @@ export function FrequenciasClasses({
   } = useFrequenciasFiltros({ cursos, frequencias, students })
 
   const data = useMemo<ClasseData[]>(() => {
-    const map = new Map<
-      string,
-      { registros: number; somaPercentual: number; somaPercentualTotal: number }
-    >()
+    const map = new Map<string, { registros: number; somaPercentualTotal: number }>()
 
     for (const f of filteredFrequencias) {
       const classe = f.classe ?? 'Sem classe'
-      const entry = map.get(classe) ?? {
-        registros: 0,
-        somaPercentual: 0,
-        somaPercentualTotal: 0,
-      }
+      const entry = map.get(classe) ?? { registros: 0, somaPercentualTotal: 0 }
       entry.registros += 1
-      entry.somaPercentual += f.percentualFaltasNoPeriodo ?? 0
       entry.somaPercentualTotal += f.percentualFaltasTotal ?? 0
       map.set(classe, entry)
     }
@@ -107,8 +100,6 @@ export function FrequenciasClasses({
     return [...map.entries()]
       .map(([classe, entry]) => ({
         classe,
-        mediaPercentual:
-          entry.registros > 0 ? Number((entry.somaPercentual / entry.registros).toFixed(1)) : 0,
         mediaPercentualTotal:
           entry.registros > 0
             ? Number((entry.somaPercentualTotal / entry.registros).toFixed(1))
@@ -154,21 +145,6 @@ export function FrequenciasClasses({
       sortable: true,
       sortValue: (row) => row.reprovados,
       tooltip: `Registros desta classe com mais de ${FALTAS_LIMIT_PERCENT}% de faltas acumuladas — reprovados por frequência (25% exato não reprova)`,
-    },
-    {
-      accessorKey: 'mediaPercentual',
-      cell: (row) => (
-        <span className="text-muted-foreground tabular-nums">
-          {formatPercentValue(row.mediaPercentual, 1)}
-        </span>
-      ),
-      className: 'hidden md:table-cell',
-      exportFormat: 'percentage',
-      exportType: 'number',
-      header: 'Média % Período',
-      sortable: true,
-      sortValue: (row) => row.mediaPercentual,
-      tooltip: 'Média do percentual de faltas no período da classe',
     },
     {
       accessorKey: 'mediaPercentualTotal',
@@ -282,6 +258,15 @@ export function FrequenciasClasses({
               options: situacaoOptions,
               placeholder: 'Situação',
               value: situacao,
+            },
+            {
+              allLabel: 'Todas as faixas',
+              icon: Percent,
+              label: 'Faixa de Faltas',
+              onChange: setFaixa,
+              options: faixaOptions,
+              placeholder: 'Faixa de faltas',
+              value: faixa,
             },
           ]}
           hasActiveFilters={hasActiveFilters}

@@ -49,6 +49,8 @@ export function FrequenciasGeral({
     cursoOptions,
     disciplina,
     disciplinaOptions,
+    faixa,
+    faixaOptions,
     filteredFrequencias,
     hasActiveFilters,
     limpar,
@@ -60,6 +62,7 @@ export function FrequenciasGeral({
     setClasse,
     setCurso,
     setDisciplina,
+    setFaixa,
     setNome,
     setPeriodo,
     setProfessor,
@@ -170,17 +173,6 @@ export function FrequenciasGeral({
       sortable: true,
       sortValue: (row) => row.faltas,
       tooltip: 'Total de faltas do estudante na disciplina',
-    },
-    {
-      accessorKey: 'percentualFaltasNoPeriodo',
-      cell: (row) => <FaltasPercentCell percent={row.percentualFaltasNoPeriodo} />,
-      exportFormat: 'percentage',
-      exportType: 'number',
-      header: '% Período',
-      sortable: true,
-      sortValue: (row) => row.percentualFaltasNoPeriodo ?? 0,
-      tooltip:
-        'Percentual de faltas no período (a reprovação por frequência é avaliada pelo percentual total)',
     },
     {
       accessorKey: 'percentualFaltasTotal',
@@ -327,6 +319,15 @@ export function FrequenciasGeral({
               placeholder: 'Situação',
               value: situacao,
             },
+            {
+              allLabel: 'Todas as faixas',
+              icon: Percent,
+              label: 'Faixa de Faltas',
+              onChange: setFaixa,
+              options: faixaOptions,
+              placeholder: 'Faixa de faltas',
+              value: faixa,
+            },
           ]}
           hasActiveFilters={hasActiveFilters}
           nameFilter={{ onChange: setNome, value: nome }}
@@ -363,23 +364,5 @@ export function FrequenciasGeral({
         />
       </FadeIn>
     </div>
-  )
-}
-
-function FaltasPercentCell({ percent }: { percent: null | number }) {
-  // Célula apenas informativa — a regra de reprovação (> 25%) é avaliada pelo percentual total
-  if (percent === null) {
-    return <span className="text-muted-foreground text-xs tabular-nums">—</span>
-  }
-  return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium tabular-nums">
-      <div className="bg-muted h-1.5 w-full max-w-12 overflow-hidden rounded-full">
-        <div
-          className="bg-muted-foreground/40 h-full rounded-full"
-          style={{ width: `${Math.min(100, percent)}%` }}
-        />
-      </div>
-      {formatPercentValue(percent, 1)}
-    </span>
   )
 }

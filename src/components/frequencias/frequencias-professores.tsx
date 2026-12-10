@@ -1,6 +1,6 @@
 'use client'
 
-import { AlertTriangle, BookOpen, GraduationCap, Users } from 'lucide-react'
+import { AlertTriangle, BookOpen, GraduationCap, Percent, Users } from 'lucide-react'
 import { useMemo } from 'react'
 
 import type { Column } from '@/components/ui/data-table'
@@ -56,6 +56,8 @@ export function FrequenciasProfessores({
     cursoOptions,
     disciplina,
     disciplinaOptions,
+    faixa,
+    faixaOptions,
     filteredFrequencias,
     hasActiveFilters,
     limpar,
@@ -67,6 +69,7 @@ export function FrequenciasProfessores({
     setClasse,
     setCurso,
     setDisciplina,
+    setFaixa,
     setNome,
     setPeriodo,
     setProfessor,
@@ -167,19 +170,6 @@ export function FrequenciasProfessores({
       sortValue: (row) => row.reprovados,
       tooltip:
         'Registros do professor com mais de 25% de faltas acumuladas — reprovados por frequência (25% exato não reprova)',
-    },
-    {
-      accessorKey: 'mediaPercentual',
-      cell: (row) => (
-        <span className="tabular-nums">{formatPercentValue(row.mediaPercentual, 1)}</span>
-      ),
-      className: 'hidden md:table-cell',
-      exportFormat: 'percentage',
-      exportType: 'number',
-      header: 'Média % Período',
-      sortable: true,
-      sortValue: (row) => row.mediaPercentual,
-      tooltip: 'Média do percentual de faltas no período das disciplinas do professor',
     },
     {
       accessorKey: 'mediaPercentualTotal',
@@ -294,6 +284,15 @@ export function FrequenciasProfessores({
               options: situacaoOptions,
               placeholder: 'Situação',
               value: situacao,
+            },
+            {
+              allLabel: 'Todas as faixas',
+              icon: Percent,
+              label: 'Faixa de Faltas',
+              onChange: setFaixa,
+              options: faixaOptions,
+              placeholder: 'Faixa de faltas',
+              value: faixa,
             },
           ]}
           hasActiveFilters={hasActiveFilters}

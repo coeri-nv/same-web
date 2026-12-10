@@ -219,9 +219,6 @@ export function StudentFrequencias({ cursoId, cursoNome, frequencias }: StudentF
                 <ThWithTooltip tooltip="Total de faltas em relação às aulas do período (faltas / aulas)">
                   Faltas
                 </ThWithTooltip>
-                <ThWithTooltip tooltip="Percentual de faltas no período — a reprovação por frequência é avaliada pelo percentual total">
-                  % Período
-                </ThWithTooltip>
                 <ThWithTooltip
                   className="hidden sm:table-cell"
                   tooltip={`Percentual de faltas acumulado — acima de ${FALTAS_LIMIT_PERCENT}% indica reprovação por frequência (25% exato não reprova)`}
@@ -246,9 +243,6 @@ export function StudentFrequencias({ cursoId, cursoNome, frequencias }: StudentF
                   </TableCell>
                   <TableCell className="text-xs tabular-nums">
                     {f.faltas} / {f.quantidadeAulas ?? '—'}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground text-xs tabular-nums">
-                    {formatPercentValue(f.percentualFaltasNoPeriodo ?? 0, 1)}
                   </TableCell>
                   <TableCell className="hidden text-xs sm:table-cell">
                     <FaltasBadge percent={f.percentualFaltasTotal} />
