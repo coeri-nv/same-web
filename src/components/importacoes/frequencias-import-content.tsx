@@ -3,10 +3,12 @@
 import confetti from 'canvas-confetti'
 import {
   AlertTriangle,
+  CalendarClock,
   CheckCircle2,
   ChevronDown,
   Columns,
   FileSpreadsheet,
+  Filter,
   ListX,
   Loader2,
   RefreshCw,
@@ -14,6 +16,7 @@ import {
   Upload,
   X,
 } from 'lucide-react'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -720,7 +723,38 @@ export function FrequenciasImportContent() {
 
       <Card className="mt-6">
         <CardHeader>
-          <CardTitle className="text-sm font-medium">Upload de Relatório de Frequências</CardTitle>
+          <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Filter className="size-4" />
+            Filtros necessários no sistema acadêmico
+          </CardTitle>
+          <CardDescription className="text-xs">
+            Antes de exportar o relatório, aplique os filtros abaixo no sistema acadêmico para que o
+            arquivo .xlsx contenha todas as colunas obrigatórias da importação.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="bg-muted/30 rounded-lg border p-3">
+            <Image
+              alt="Relatório 10. Faltas por estudante por Unidade Curricular com os campos adicionais selecionados: Matrícula, Professor da Classe e Email institucional (@estudante.ifms.edu.br)"
+              className="h-auto w-full rounded-md"
+              height={142}
+              src="/filtros-de-frequencias.jpeg"
+              width={804}
+            />
+          </div>
+          <p className="text-muted-foreground mt-3 text-[11px]">
+            Selecione o relatório <strong>10. Faltas por estudante por Unidade Curricular</strong> e
+            adicione em <strong>Campos Adicionais</strong> todos os campos exibidos na imagem.
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <CalendarClock className="size-4" />
+            Upload de Relatório de Frequências
+          </CardTitle>
           <CardDescription className="text-xs">
             Selecione o arquivo .xlsx do relatório de frequências para importar os dados de
             frequência

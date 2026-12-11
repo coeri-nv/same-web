@@ -8,6 +8,7 @@ import {
   ChevronDown,
   Columns,
   FileSpreadsheet,
+  Filter,
   GraduationCap,
   ListX,
   Loader2,
@@ -16,6 +17,7 @@ import {
   Upload,
   X,
 } from 'lucide-react'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -744,7 +746,38 @@ export function MatriculasImportContent() {
 
       <Card className="mt-6">
         <CardHeader>
-          <CardTitle className="text-sm font-medium">Upload de Relatório de Matrículas</CardTitle>
+          <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Filter className="size-4" />
+            Filtros necessários no sistema acadêmico
+          </CardTitle>
+          <CardDescription className="text-xs">
+            Antes de exportar o relatório, aplique os filtros abaixo no sistema acadêmico para que o
+            arquivo .xlsx contenha todas as colunas obrigatórias da importação.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="bg-muted/30 rounded-lg border p-3">
+            <Image
+              alt="Relatório 1. Lista de estudantes por Campus com os campos adicionais selecionados: Celular, Email institucional, Data de ingresso, Período letivo de entrada, Data provável de conclusão, Matrícula, Matriz de vínculo, Integralização % (Disciplinas), situacao_tcc, situacao_estagio, situacao_atividade_complementar, Período Atual e Data da última modificação do status matrícula"
+              className="h-auto w-full rounded-md"
+              height={268}
+              src="/filtros-de-matriculas.jpeg"
+              width={1600}
+            />
+          </div>
+          <p className="text-muted-foreground mt-3 text-[11px]">
+            Selecione o relatório <strong>1. Lista de estudantes por Campus</strong> e adicione em{' '}
+            <strong>Campos Adicionais</strong> todos os campos exibidos na imagem.
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <FileSpreadsheet className="size-4" />
+            Upload de Relatório de Matrículas
+          </CardTitle>
           <CardDescription className="text-xs">
             Selecione o arquivo .xlsx do relatório de matrículas para importar os dados estudantis
           </CardDescription>

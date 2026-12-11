@@ -3,6 +3,7 @@
 import confetti from 'canvas-confetti'
 import {
   AlertTriangle,
+  Briefcase,
   CheckCircle2,
   ChevronDown,
   Columns,
@@ -736,7 +737,10 @@ export function EstagiosImportContent() {
 
       <Card className="mt-6">
         <CardHeader>
-          <CardTitle className="text-sm font-medium">Upload de Relatório de Estágios</CardTitle>
+          <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Briefcase className="size-4" />
+            Upload de Relatório de Estágios
+          </CardTitle>
           <CardDescription className="text-xs">
             Selecione o arquivo .xlsx do relatório de estágios para importar os dados de estágio
           </CardDescription>
